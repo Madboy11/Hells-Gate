@@ -257,6 +257,8 @@ class HellGateTests(unittest.TestCase):
             post_json("/api/study/topic/toggle", {"id": tid, "done": True})
             st_code, state = get_json("/api/state")
             self.assertEqual(st_code, 200)
+            self.assertIn("vaultCatalog", state)
+            self.assertIsInstance(state["vaultCatalog"], list)
             found_pw = next(p for p in state["pathways"] if p["id"] == pw["id"])
             self.assertEqual(found_pw["completedTopics"], 1)
 
@@ -504,6 +506,26 @@ class HellGateTests(unittest.TestCase):
             self.assertEqual(cli.main(["--root", str(self.root), "key", "list"]), 0)
         self.assertEqual(cli.main(["--root", str(self.root), "agent", "disconnect", "codex"]), 0)
         self.assertFalse(self.app.platforms.get_platform("codex")["connected"])
+
+    def test_vault_catalog_hierarchy_and_canvas_indexing(self) -> None:
+        ws = self.app.workspaces.get_default_workspace()
+        ws_root = Path(ws["rootPath"])
+        (ws_root / "notes").mkdir(parents=True, exist_ok=True)
+        (ws_root / "whiteboards").mkdir(parents=True, exist_ok=True)
+        (ws_root / "notes" / "draft-guide.md").write_text("---\nstatus: draft-by-gemini\n---\n# Draft\n", encoding="utf-8")
+        (ws_root / "whiteboards" / "Arch.canvas").write_text('{"nodes":[],"edges":[]}', encoding="utf-8")
+        (ws_root / "whiteboards" / "Sketch.excalidraw.md").write_text("## Drawing\n```compressed-json\n{}\n```", encoding="utf-8")
+
+        cat = self.app.workspaces.scan_catalog()
+        self.assertIn("vaultCatalog", cat)
+        entry = next(v for v in cat["vaultCatalog"] if v["id"] == ws["id"])
+        by_rel = {f["relPath"]: f for f in entry["files"]}
+        self.assertIn("notes/draft-guide.md", by_rel)
+        self.assertTrue(by_rel["notes/draft-guide.md"]["isDraft"])
+        self.assertEqual(by_rel["notes/draft-guide.md"]["folder"], "notes")
+        self.assertEqual(by_rel["notes/draft-guide.md"]["ext"], "md")
+        self.assertEqual(by_rel["whiteboards/Arch.canvas"]["ext"], "canvas")
+        self.assertEqual(by_rel["whiteboards/Sketch.excalidraw.md"]["ext"], "excalidraw")
 
 
 if __name__ == "__main__":

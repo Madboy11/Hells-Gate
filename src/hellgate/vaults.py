@@ -125,14 +125,15 @@ class WorkspaceManager:
         if not res:
             return None
         _, fp, _ = res
-        return {"path": rel_spec, "content": fp.read_text(encoding="utf-8", errors="ignore")[:65536]}
+        return {"path": rel_spec, "content": fp.read_text(encoding="utf-8", errors="ignore")[:262144]}
 
     def scan_catalog(self) -> dict[str, Any]:
-        """Collect recent notes, drafts, canvas diagrams, and raw inbox items across workspaces."""
+        """Collect hierarchical workspace files, recent notes, drafts, canvas diagrams, and raw inbox items."""
         wss = [w for w in self.list_workspaces() if w["exists"]]
         recent: list[tuple[float, str]] = []
         canvases: list[tuple[float, str]] = []
         drafts: list[str] = []
+        vault_catalog: list[dict[str, Any]] = []
 
         raw_inbox_ws = next((w for w in wss if w["name"] == "Agent-Memory"), None) or self.get_default_workspace()
         raw_dir = Path(raw_inbox_ws["rootPath"]) / "raw"
@@ -151,14 +152,21 @@ class WorkspaceManager:
             root = w["rootPath"]
             label = w["name"]
             escaped_root = glob.escape(root)
+            ws_files: list[dict[str, Any]] = []
+
             for p in glob.glob(os.path.join(escaped_root, "**", "*.md"), recursive=True):
                 norm = p.replace("\\", "/")
                 if "/raw/" in norm or "/.obsidian/" in norm or "/.git/" in norm:
                     continue
-                rel = f"{label}/{os.path.relpath(p, root).replace(os.sep, '/')}"
+                inner = os.path.relpath(p, root).replace(os.sep, "/")
+                rel = f"{label}/{inner}"
+                folder = inner.rsplit("/", 1)[0] if "/" in inner else ""
+                category = inner.split("/", 1)[0] if "/" in inner else "root"
                 try:
                     mtime = os.path.getmtime(p)
-                    if norm.endswith(".excalidraw.md"):
+                    is_exc = norm.endswith(".excalidraw.md")
+                    is_draft = False
+                    if is_exc:
                         canvases.append((mtime, rel))
                     else:
                         recent.append((mtime, rel))
@@ -166,14 +174,59 @@ class WorkspaceManager:
                             head = f.read(400)
                         if "status: draft-by-gemini" in head:
                             drafts.append(rel)
+                            is_draft = True
+                    ws_files.append(
+                        {
+                            "path": rel,
+                            "relPath": inner,
+                            "name": os.path.basename(inner),
+                            "folder": folder,
+                            "category": category,
+                            "ext": "excalidraw" if is_exc else "md",
+                            "isDraft": is_draft,
+                            "mtime": mtime,
+                        }
+                    )
                 except OSError:
                     pass
+
             for p in glob.glob(os.path.join(escaped_root, "**", "*.canvas"), recursive=True):
+                norm = p.replace("\\", "/")
+                if "/raw/" in norm or "/.obsidian/" in norm or "/.git/" in norm:
+                    continue
                 try:
-                    rel = f"{label}/{os.path.relpath(p, root).replace(os.sep, '/')}"
-                    canvases.append((os.path.getmtime(p), rel))
+                    inner = os.path.relpath(p, root).replace(os.sep, "/")
+                    rel = f"{label}/{inner}"
+                    folder = inner.rsplit("/", 1)[0] if "/" in inner else ""
+                    category = inner.split("/", 1)[0] if "/" in inner else "root"
+                    mtime = os.path.getmtime(p)
+                    canvases.append((mtime, rel))
+                    ws_files.append(
+                        {
+                            "path": rel,
+                            "relPath": inner,
+                            "name": os.path.basename(inner),
+                            "folder": folder,
+                            "category": category,
+                            "ext": "canvas",
+                            "isDraft": False,
+                            "mtime": mtime,
+                        }
+                    )
                 except OSError:
                     pass
+
+            ws_files.sort(key=lambda item: (item["folder"].lower(), item["name"].lower()))
+            vault_catalog.append(
+                {
+                    "id": w["id"],
+                    "name": label,
+                    "kind": w["kind"],
+                    "isDefault": w["isDefault"],
+                    "fileCount": len(ws_files),
+                    "files": ws_files[:350],
+                }
+            )
 
         recent.sort(reverse=True)
         canvases.sort(reverse=True)
@@ -183,6 +236,7 @@ class WorkspaceManager:
             "draftNotes": sorted(drafts)[:40],
             "canvasFiles": [r for _, r in canvases[:24]],
             "recentNotes": [r for _, r in recent[:32]],
+            "vaultCatalog": vault_catalog,
         }
 
     def raw_inbox_dir(self) -> Path:

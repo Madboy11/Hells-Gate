@@ -212,6 +212,7 @@ class HellGateApp:
             "draftNotes": catalog["draftNotes"],
             "canvasFiles": catalog["canvasFiles"],
             "recentNotes": catalog["recentNotes"],
+            "vaultCatalog": catalog["vaultCatalog"],
             "jobs": self.jobs.list_jobs(),
         }
 

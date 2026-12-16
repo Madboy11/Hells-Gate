@@ -7,7 +7,12 @@ let SELECTED_DAY = null;
 let ACTIVE_PATHWAY_ID = "gate-cs-2027";
 let PREVIEW_DRAFT = null;
 let CURRENT_PREVIEW = "";
+let PREVIEW_RAW = "";
+let PREVIEW_MODE = "rendered";
+let PREVIEW_FS = false;
+let VAULT_CAT = "all";
 const OPEN_UNITS = new Set(["05-Programming-DS"]);
+const OPEN_TREE_KEYS = new Set();
 
 const TAB_HEADERS = {
   overview: {
@@ -194,6 +199,7 @@ function initChronoTicks() {
 
 function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
+  if (PREVIEW_FS && valid !== "vaults") toggleVaultFullscreen(false);
   document.querySelectorAll("#nav button").forEach(b => {
     const isAct = b.dataset.tab === valid;
     b.classList.toggle("active", isAct);
@@ -211,6 +217,14 @@ function switchTab(name, syncHash = true) {
   if (pt) pt.textContent = meta.title;
   if (ps) ps.textContent = meta.sub;
   if (topBtn) topBtn.style.display = valid === "overview" ? "inline-flex" : "none";
+
+  const nav = document.getElementById("nav");
+  if (nav && nav.scrollWidth > nav.clientWidth) {
+    const actBtn = nav.querySelector("button.active");
+    if (actBtn) {
+      nav.scrollLeft = Math.max(0, actBtn.offsetLeft - (nav.clientWidth - actBtn.clientWidth) / 2);
+    }
+  }
 
   if (syncHash && location.hash !== "#" + valid) {
     history.replaceState(null, "", "#" + valid);
@@ -518,7 +532,7 @@ function renderOverview() {
   }
   if (missingPlats.length > 0) {
     ovAgents.appendChild(
-      el("div", { className: "profile-row", style: "margin-top:4px;border-style:dashed;opacity:0.75;" }, [
+      el("div", { className: "profile-row", style: "margin-top:4px;border-style:dashed;" }, [
         el("div", { className: "sub", style: "margin:0;", textContent: `Not installed: ${missingPlats.map(p => p.label).join(", ")}` }),
         el("span", { className: "pill muted", textContent: "Not installed" }),
       ])
@@ -808,26 +822,582 @@ function renderWorkspacesTab() {
     rawBox.appendChild(dRow);
   }
 
-  const bList = document.getElementById("browser-list");
-  clearNode(bList);
-  const files = [...(STATE.canvasFiles || []).slice(0, 8), ...(STATE.recentNotes || [])];
-  if (files.length === 0) {
-    bList.appendChild(el("span", { className: "sub", textContent: "No Markdown notes or Canvas diagrams found yet" }));
-  } else {
-    files.forEach(p => {
-      bList.appendChild(
-        el("button", { type: "button", className: "chip", style: "text-align:left;", textContent: p, onClick: () => safeAction(() => previewNote(p)) })
+  renderVaultTree();
+}
+
+function getAllVaultFiles() {
+  const out = [];
+  (STATE && STATE.vaultCatalog ? STATE.vaultCatalog : []).forEach(ws => {
+    (ws.files || []).forEach(f => out.push({ ...f, wsName: ws.name }));
+  });
+  return out;
+}
+
+function fileMatchesCategory(file, cat) {
+  if (cat === "all") return true;
+  const relLow = (file.relPath || file.path || "").toLowerCase();
+  const isLog = relLow.startsWith("logs/") || relLow.includes("/logs/") || relLow.startsWith("daily/") || relLow.includes("error-log/");
+  if (cat === "canvas") return file.ext === "canvas" || file.ext === "excalidraw";
+  if (cat === "logs") return isLog;
+  if (cat === "drafts") return Boolean(file.isDraft);
+  if (cat === "notes") return file.ext === "md" && !isLog;
+  return true;
+}
+
+function renderVaultTree() {
+  const host = document.getElementById("browser-list");
+  if (!host) return;
+  clearNode(host);
+
+  const qEl = document.getElementById("vault-search");
+  const query = ((qEl && qEl.value) || "").trim().toLowerCase();
+  const catalog = (STATE && STATE.vaultCatalog) || [];
+
+  // Fallback for older API payloads lacking vaultCatalog
+  if (catalog.length === 0) {
+    const flat = [...(STATE.canvasFiles || []), ...(STATE.recentNotes || [])];
+    const filtered = flat.filter(p => !query || p.toLowerCase().includes(query));
+    document.getElementById("vault-file-count").textContent = `${filtered.length} files`;
+    if (filtered.length === 0) {
+      host.appendChild(el("div", { className: "sub", textContent: "No matching notes or Canvas diagrams" }));
+      return;
+    }
+    filtered.forEach(p => {
+      const ext = p.endsWith(".canvas") ? "CVS" : "MD";
+      host.appendChild(makeTreeFileBtn({ path: p, name: p.split("/").pop(), ext: ext === "CVS" ? "canvas" : "md" }));
+    });
+    return;
+  }
+
+  let totalShown = 0;
+  if (OPEN_TREE_KEYS.size === 0) {
+    const firstNonEmpty = catalog.find(w => w.isDefault && (w.files || []).length) || catalog.find(w => (w.files || []).length);
+    if (firstNonEmpty) OPEN_TREE_KEYS.add(`ws:${firstNonEmpty.name}`);
+  }
+
+  catalog.forEach(ws => {
+    const matching = (ws.files || []).filter(f => {
+      if (!fileMatchesCategory(f, VAULT_CAT)) return false;
+      if (!query) return true;
+      return (f.path || "").toLowerCase().includes(query) || (f.name || "").toLowerCase().includes(query);
+    });
+    if (matching.length === 0) return;
+    totalShown += matching.length;
+
+    const wsKey = `ws:${ws.name}`;
+    const hasCurrent = CURRENT_PREVIEW && matching.some(f => f.path === CURRENT_PREVIEW);
+    const wsOpen = Boolean(query || VAULT_CAT !== "all" || hasCurrent || OPEN_TREE_KEYS.has(wsKey));
+    const wsDet = el("details", { className: "tree-ws", open: wsOpen });
+    wsDet.addEventListener("toggle", () => {
+      if (wsDet.open) OPEN_TREE_KEYS.add(wsKey);
+      else OPEN_TREE_KEYS.delete(wsKey);
+    });
+    wsDet.appendChild(
+      el("summary", { className: "tree-ws-sum" }, [
+        el("span", { className: "tree-ws-name", textContent: ws.name }),
+        el("span", { className: "count-mono", textContent: String(matching.length) }),
+      ])
+    );
+
+    const wsBody = el("div", { className: "tree-ws-body" });
+    // Group into nested folders cleanly inside each workspace
+    const rootNode = { files: [], folders: new Map() };
+    matching.forEach(f => {
+      const segs = f.folder ? f.folder.split("/").filter(Boolean) : [];
+      let cur = rootNode;
+      segs.forEach((seg, idx) => {
+        if (!cur.folders.has(seg)) {
+          cur.folders.set(seg, { name: seg, key: `${wsKey}/${segs.slice(0, idx + 1).join("/")}`, files: [], folders: new Map() });
+        }
+        cur = cur.folders.get(seg);
+      });
+      cur.files.push(f);
+    });
+
+    const appendNode = (node, target, depth) => {
+      const folderKeys = [...node.folders.keys()].sort((a, b) => a.localeCompare(b));
+      folderKeys.forEach(fk => {
+        const sub = node.folders.get(fk);
+        const subHasCurr = CURRENT_PREVIEW && subMatchesPath(sub, CURRENT_PREVIEW);
+        const fOpen = Boolean(query || VAULT_CAT !== "all" || subHasCurr || OPEN_TREE_KEYS.has(sub.key));
+        const fDet = el("details", { className: "tree-folder", open: fOpen });
+        fDet.addEventListener("toggle", () => {
+          if (fDet.open) OPEN_TREE_KEYS.add(sub.key);
+          else OPEN_TREE_KEYS.delete(sub.key);
+        });
+        fDet.appendChild(
+          el("summary", { className: "tree-folder-sum" }, [
+            svgIcon("i-folder"),
+            el("span", { className: "tree-folder-name", textContent: sub.name }),
+            el("span", { className: "count-mono", textContent: String(countNodeFiles(sub)) }),
+          ])
+        );
+        const subBody = el("div", { className: "tree-folder-body" });
+        appendNode(sub, subBody, depth + 1);
+        fDet.appendChild(subBody);
+        target.appendChild(fDet);
+      });
+
+      node.files.forEach(f => target.appendChild(makeTreeFileBtn(f)));
+    };
+
+    appendNode(rootNode, wsBody, 0);
+    wsDet.appendChild(wsBody);
+    host.appendChild(wsDet);
+  });
+
+  document.getElementById("vault-file-count").textContent = `${totalShown} files`;
+  if (totalShown === 0) {
+    host.appendChild(el("div", { className: "sub", style: "padding:8px 4px;", textContent: "No matching notes or Canvas files in this category" }));
+  }
+}
+
+function countNodeFiles(node) {
+  let n = node.files.length;
+  node.folders.forEach(f => { n += countNodeFiles(f); });
+  return n;
+}
+
+function subMatchesPath(node, targetPath) {
+  if (node.files.some(f => f.path === targetPath)) return true;
+  for (const sub of node.folders.values()) {
+    if (subMatchesPath(sub, targetPath)) return true;
+  }
+  return false;
+}
+
+function makeTreeFileBtn(f) {
+  const isAct = f.path === CURRENT_PREVIEW;
+  const tagText = f.ext === "canvas" ? "CVS" : (f.ext === "excalidraw" ? "EXC" : (f.isDraft ? "DRF" : "MD"));
+  return el("button", {
+    type: "button",
+    className: `tree-file ${isAct ? "active" : ""}`,
+    title: f.path,
+    onClick: () => safeAction(() => previewNote(f.path)),
+  }, [
+    el("span", { className: "tree-file-name", textContent: f.name.replace(/\.excalidraw\.md$/i, ".excalidraw") }),
+    el("span", { className: `tree-ext ${f.ext}`, textContent: tagText }),
+  ]);
+}
+
+function resolveWikilink(target) {
+  const baseTarget = String(target || "").split("#")[0].split("|")[0].trim().replace(/\\/g, "/");
+  if (!baseTarget) return null;
+  const all = getAllVaultFiles();
+  const candidates = [baseTarget.toLowerCase(), `${baseTarget.toLowerCase()}.md`, `${baseTarget.toLowerCase()}.canvas`];
+  for (const f of all) {
+    const pLow = f.path.toLowerCase();
+    const rLow = (f.relPath || "").toLowerCase();
+    const nLow = (f.name || "").toLowerCase();
+    const nStem = nLow.replace(/\.(md|canvas)$/i, "");
+    if (candidates.includes(pLow) || candidates.includes(rLow) || candidates.includes(nLow) || nStem === baseTarget.toLowerCase()) {
+      return f.path;
+    }
+  }
+  return null;
+}
+
+function renderInlineMd(parent, text) {
+  // Tokenize code spans, bold, italic, strike, markdown links, and [[wikilinks]] strictly using DOM nodes (zero innerHTML).
+  const re = /(`[^`\n]+`|\[\[[^\]]+\]\]|\[[^\]]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|\*[^*\n]+\*|~~[^~\n]+~~)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const tok = m[0];
+    if (tok.startsWith("`")) {
+      parent.appendChild(el("code", { className: "md-inline-code", textContent: tok.slice(1, -1) }));
+    } else if (tok.startsWith("[[")) {
+      const inner = tok.slice(2, -2);
+      const parts = inner.split("|");
+      const target = parts[0].trim();
+      const label = (parts[1] || parts[0]).trim();
+      const resolved = resolveWikilink(target);
+      if (resolved) {
+        parent.appendChild(el("button", {
+          type: "button",
+          className: "md-wikilink",
+          title: `Open ${resolved}`,
+          textContent: label,
+          onClick: () => safeAction(() => previewNote(resolved)),
+        }));
+      } else {
+        parent.appendChild(el("span", { className: "md-wikilink missing", textContent: label }));
+      }
+    } else if (tok.startsWith("[")) {
+      const splitIdx = tok.indexOf("](");
+      const lbl = tok.slice(1, splitIdx);
+      const href = tok.slice(splitIdx + 2, -1).trim();
+      const safeProto = /^(https?:|mailto:)/i.test(href);
+      if (safeProto) {
+        parent.appendChild(el("a", { href, target: "_blank", rel: "noopener noreferrer", className: "md-link", textContent: lbl }));
+      } else if (href.startsWith("file://")) {
+        const fname = decodeURIComponent(href.split("/").pop() || "").split("#")[0];
+        const resolved = resolveWikilink(fname);
+        if (resolved) {
+          parent.appendChild(el("button", {
+            type: "button",
+            className: "md-wikilink",
+            textContent: lbl,
+            onClick: () => safeAction(() => previewNote(resolved)),
+          }));
+        } else {
+          parent.appendChild(el("span", { className: "md-link-muted", textContent: lbl }));
+        }
+      } else {
+        parent.appendChild(document.createTextNode(lbl));
+      }
+    } else if (tok.startsWith("**")) {
+      const strong = el("strong");
+      renderInlineMd(strong, tok.slice(2, -2));
+      parent.appendChild(strong);
+    } else if (tok.startsWith("~~")) {
+      const del = el("del");
+      renderInlineMd(del, tok.slice(2, -2));
+      parent.appendChild(del);
+    } else if (tok.startsWith("*")) {
+      const em = el("em");
+      renderInlineMd(em, tok.slice(1, -1));
+      parent.appendChild(em);
+    }
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function parseFrontmatter(raw) {
+  const txt = String(raw || "").replace(/\r\n/g, "\n");
+  if (!txt.startsWith("---\n")) return { meta: [], body: txt };
+  const endIdx = txt.indexOf("\n---", 4);
+  if (endIdx < 0) return { meta: [], body: txt };
+  const head = txt.slice(4, endIdx).trim();
+  const body = txt.slice(endIdx + 4).replace(/^\n+/, "");
+  const meta = [];
+  head.split("\n").forEach(line => {
+    const colon = line.indexOf(":");
+    if (colon > 0) {
+      const k = line.slice(0, colon).trim();
+      const v = line.slice(colon + 1).trim();
+      if (k && v) meta.push([k, v]);
+    }
+  });
+  return { meta, body };
+}
+
+function renderMarkdownInto(container, rawText) {
+  clearNode(container);
+  const { body } = parseFrontmatter(rawText);
+  const lines = body.split("\n");
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!trimmed) { i++; continue; }
+
+    // Fenced code blocks
+    if (trimmed.startsWith("```")) {
+      const lang = trimmed.slice(3).trim() || "text";
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      container.appendChild(
+        el("div", { className: "md-code-block" }, [
+          el("div", { className: "md-code-head", textContent: lang }),
+          el("pre", null, [el("code", { textContent: codeLines.join("\n") })]),
+        ])
+      );
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      container.appendChild(el("hr", { className: "md-hr" }));
+      i++;
+      continue;
+    }
+
+    // Headings
+    const hm = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+    if (hm) {
+      const tag = "h" + hm[1].length;
+      const hEl = el(tag, { className: "md-h" });
+      renderInlineMd(hEl, hm[2].trim());
+      container.appendChild(hEl);
+      i++;
+      continue;
+    }
+
+    // Blockquotes & Obsidian callouts
+    if (trimmed.startsWith(">")) {
+      const quoteLines = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i++;
+      }
+      const callMatch = /^\[!([A-Za-z-]+)\]\s*(.*)$/.exec(quoteLines[0] || "");
+      if (callMatch) {
+        const kind = callMatch[1].toLowerCase();
+        const box = el("div", { className: `md-callout kind-${kind}` });
+        box.appendChild(el("div", { className: "md-callout-title", textContent: (callMatch[2] || callMatch[1]).trim() }));
+        quoteLines.slice(1).forEach(ql => {
+          if (ql.trim()) {
+            const p = el("p");
+            renderInlineMd(p, ql);
+            box.appendChild(p);
+          }
+        });
+        container.appendChild(box);
+      } else {
+        const bq = el("blockquote", { className: "md-quote" });
+        const p = el("p");
+        renderInlineMd(p, quoteLines.join(" "));
+        bq.appendChild(p);
+        container.appendChild(bq);
+      }
+      continue;
+    }
+
+    // Markdown table
+    if (trimmed.includes("|") && i + 1 < lines.length && /^\s*\|?\s*[-:]+(\s*\|\s*[-:]+)+\s*\|?\s*$/.test(lines[i + 1])) {
+      const parseRow = r => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+      const headers = parseRow(trimmed);
+      i += 2;
+      const tbody = el("tbody");
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+        const cells = parseRow(lines[i]);
+        tbody.appendChild(el("tr", null, headers.map((_, idx) => {
+          const td = el("td");
+          renderInlineMd(td, cells[idx] || "");
+          return td;
+        })));
+        i++;
+      }
+      const thead = el("thead", null, [
+        el("tr", null, headers.map(h => {
+          const th = el("th");
+          renderInlineMd(th, h);
+          return th;
+        })),
+      ]);
+      container.appendChild(el("div", { className: "md-table-wrap" }, [el("table", { className: "list-table" }, [thead, tbody])]));
+      continue;
+    }
+
+    // Lists & Task checklists
+    if (/^(\s*[-*+]|\s*\d+\.)\s+/.test(line)) {
+      const ordered = /^\s*\d+\.\s+/.test(line);
+      const listEl = el(ordered ? "ol" : "ul", { className: "md-list" });
+      while (i < lines.length && /^(\s*[-*+]|\s*\d+\.)\s+/.test(lines[i])) {
+        const rawItem = lines[i].replace(/^(\s*[-*+]|\s*\d+\.)\s+/, "");
+        const taskMatch = /^\[([ xX])\]\s+(.*)$/.exec(rawItem);
+        const li = el("li", { className: taskMatch ? "md-task-item" : "" });
+        if (taskMatch) {
+          const done = taskMatch[1].toLowerCase() === "x";
+          li.appendChild(el("span", { className: `md-check ${done ? "done" : ""}`, textContent: done ? "✓" : "" }));
+          const span = el("span", { className: done ? "done-text" : "" });
+          renderInlineMd(span, taskMatch[2]);
+          li.appendChild(span);
+        } else {
+          renderInlineMd(li, rawItem);
+        }
+        listEl.appendChild(li);
+        i++;
+      }
+      container.appendChild(listEl);
+      continue;
+    }
+
+    // Paragraph (gather consecutive plain lines)
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !lines[i].trim().startsWith("#") &&
+      !lines[i].trim().startsWith(">") &&
+      !lines[i].trim().startsWith("```") &&
+      !/^(\s*[-*+]|\s*\d+\.)\s+/.test(lines[i]) &&
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim())
+    ) {
+      para.push(lines[i].trim());
+      i++;
+    }
+    const pEl = el("p");
+    renderInlineMd(pEl, para.join(" "));
+    container.appendChild(pEl);
+  }
+
+  if (!container.firstChild) {
+    container.appendChild(el("div", { className: "sub", textContent: "Empty Markdown file" }));
+  }
+}
+
+const CANVAS_COLORS = {
+  "1": "#df6159",
+  "2": "#e08c45",
+  "3": "#d9b650",
+  "4": "#48b884",
+  "5": "#569cd6",
+  "6": "#a982e8",
+};
+
+function renderCanvasInto(container, rawText) {
+  clearNode(container);
+  let data;
+  try {
+    data = JSON.parse(rawText);
+  } catch (e) {
+    container.appendChild(el("div", { className: "sub", textContent: "Invalid Canvas JSON — switch to Source view to inspect" }));
+    return;
+  }
+  const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+  const edges = Array.isArray(data.edges) ? data.edges : [];
+  const byId = new Map(nodes.map(n => [n.id, n]));
+
+  container.appendChild(
+    el("div", { className: "canvas-summary" }, [
+      el("span", { className: "pill ok", textContent: `${nodes.length} nodes` }),
+      el("span", { className: "pill", textContent: `${edges.length} connections` }),
+      el("span", { className: "count-mono", textContent: "Structured whiteboard preview" }),
+    ])
+  );
+
+  const sortedNodes = [...nodes].sort((a, b) => ((a.y || 0) - (b.y || 0)) || ((a.x || 0) - (b.x || 0)));
+  const grid = el("div", { className: "canvas-grid" });
+  sortedNodes.forEach(n => {
+    const accent = CANVAS_COLORS[String(n.color || "")] || "#9f968e";
+    const card = el("div", { className: "canvas-node-card", style: `border-left: 3px solid ${accent};` });
+    const kindLbl = n.type === "group" ? "Group" : (n.type === "file" ? "Linked file" : (n.type === "link" ? "Web link" : "Note block"));
+    card.appendChild(
+      el("div", { className: "canvas-node-meta" }, [
+        el("span", { className: "count-mono", textContent: n.label ? `${kindLbl} · ${n.label}` : kindLbl }),
+      ])
+    );
+    if (n.type === "file" && n.file) {
+      const target = resolveWikilink(n.file);
+      if (target) {
+        card.appendChild(el("button", { type: "button", className: "md-wikilink", textContent: n.file, onClick: () => safeAction(() => previewNote(target)) }));
+      } else {
+        card.appendChild(el("div", { className: "count-mono", textContent: n.file }));
+      }
+    } else if (n.type === "link" && n.url) {
+      const safe = /^https?:/i.test(n.url);
+      card.appendChild(safe ? el("a", { href: n.url, target: "_blank", rel: "noopener noreferrer", className: "md-link", textContent: n.url }) : el("div", { className: "count-mono", textContent: n.url }));
+    } else if (n.text) {
+      const mdBox = el("div", { className: "md-prose compact" });
+      renderMarkdownInto(mdBox, n.text);
+      card.appendChild(mdBox);
+    }
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+
+  if (edges.length > 0) {
+    const eTitle = el("h3", { style: "margin:18px 0 8px;", textContent: "Node connections" });
+    container.appendChild(eTitle);
+    const eList = el("div", { className: "canvas-edges" });
+    const snippet = id => {
+      const nd = byId.get(id);
+      if (!nd) return id;
+      const firstLine = String(nd.label || nd.file || nd.text || id).split("\n")[0].replace(/^#+\s*/, "").trim();
+      return firstLine.slice(0, 42);
+    };
+    edges.forEach(ed => {
+      eList.appendChild(
+        el("div", { className: "canvas-edge-row" }, [
+          el("span", { className: "canvas-edge-end", textContent: snippet(ed.fromNode) }),
+          el("span", { className: "pill muted", textContent: ed.label ? `→ ${ed.label} →` : "→" }),
+          el("span", { className: "canvas-edge-end", textContent: snippet(ed.toNode) }),
+        ])
       );
     });
+    container.appendChild(eList);
   }
+}
+
+function renderActivePreviewBody() {
+  const renderedEl = document.getElementById("preview-rendered");
+  const rawEl = document.getElementById("preview-body");
+  const metaEl = document.getElementById("preview-meta");
+  const btnRend = document.getElementById("btn-preview-rendered");
+  const btnSrc = document.getElementById("btn-preview-source");
+
+  btnRend.classList.toggle("active", PREVIEW_MODE === "rendered");
+  btnSrc.classList.toggle("active", PREVIEW_MODE === "source");
+
+  if (!CURRENT_PREVIEW) {
+    metaEl.style.display = "none";
+    renderedEl.style.display = PREVIEW_MODE === "rendered" ? "block" : "none";
+    rawEl.style.display = PREVIEW_MODE === "source" ? "block" : "none";
+    return;
+  }
+
+  rawEl.textContent = PREVIEW_RAW || "";
+  const { meta } = parseFrontmatter(PREVIEW_RAW);
+  clearNode(metaEl);
+  if (meta.length > 0 && PREVIEW_MODE === "rendered") {
+    meta.forEach(([k, v]) => {
+      metaEl.appendChild(el("span", { className: "pill", textContent: `${k}: ${v}` }));
+    });
+    metaEl.style.display = "flex";
+  } else {
+    metaEl.style.display = "none";
+  }
+
+  if (PREVIEW_MODE === "source") {
+    renderedEl.style.display = "none";
+    rawEl.style.display = "block";
+    return;
+  }
+
+  rawEl.style.display = "none";
+  renderedEl.style.display = "block";
+
+  if (CURRENT_PREVIEW.endsWith(".canvas")) {
+    renderCanvasInto(renderedEl, PREVIEW_RAW);
+  } else if (CURRENT_PREVIEW.endsWith(".excalidraw.md")) {
+    clearNode(renderedEl);
+    renderedEl.appendChild(
+      el("div", { className: "md-callout kind-note" }, [
+        el("div", { className: "md-callout-title", textContent: "Excalidraw diagram" }),
+        el("p", { textContent: "This file stores compressed Excalidraw scene data. Switch to Source to inspect raw payload or click Open file to edit it visually in Obsidian." }),
+      ])
+    );
+  } else {
+    renderMarkdownInto(renderedEl, PREVIEW_RAW);
+  }
+}
+
+function toggleVaultFullscreen(force) {
+  const wb = document.getElementById("vault-workbench");
+  const btn = document.getElementById("btn-preview-fullscreen");
+  if (!wb || !btn) return;
+  PREVIEW_FS = typeof force === "boolean" ? force : !PREVIEW_FS;
+  wb.classList.toggle("is-fullscreen", PREVIEW_FS);
+  document.documentElement.classList.toggle("hg-reader-fs", PREVIEW_FS);
+  clearNode(btn);
+  btn.appendChild(svgIcon(PREVIEW_FS ? "i-compress" : "i-expand"));
+  btn.appendChild(el("span", { textContent: PREVIEW_FS ? "Exit fullscreen" : "Fullscreen" }));
+  if (PREVIEW_FS) wb.classList.remove("sidebar-collapsed");
+}
+
+function toggleVaultSidebar() {
+  const wb = document.getElementById("vault-workbench");
+  if (wb) wb.classList.toggle("sidebar-collapsed");
 }
 
 async function previewNote(relPath) {
   const data = await apiGet("/api/note?path=" + encodeURIComponent(relPath));
   CURRENT_PREVIEW = relPath;
+  PREVIEW_RAW = data.content || "";
   document.getElementById("preview-title").textContent = relPath;
-  document.getElementById("preview-body").textContent = data.content || "";
   document.getElementById("preview-open-btn").style.display = "inline-flex";
+  renderActivePreviewBody();
+  renderVaultTree();
 }
 
 // ── AGENTS, MULTI-ACCOUNT & EXTERNAL KEYS ──────────────────────────────────
@@ -1823,6 +2393,24 @@ function wireStaticListeners() {
   document.getElementById("preview-open-btn").addEventListener("click", () => safeAction(async () => {
     if (CURRENT_PREVIEW) await apiPost("/api/open-obsidian", { path: CURRENT_PREVIEW });
   }));
+  document.getElementById("btn-preview-rendered").addEventListener("click", () => {
+    PREVIEW_MODE = "rendered";
+    renderActivePreviewBody();
+  });
+  document.getElementById("btn-preview-source").addEventListener("click", () => {
+    PREVIEW_MODE = "source";
+    renderActivePreviewBody();
+  });
+  document.getElementById("btn-preview-fullscreen").addEventListener("click", () => toggleVaultFullscreen());
+  document.getElementById("btn-vault-sidebar-toggle").addEventListener("click", () => toggleVaultSidebar());
+  document.getElementById("vault-search").addEventListener("input", renderVaultTree);
+  document.querySelectorAll("#vault-cats [data-vcat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      VAULT_CAT = btn.dataset.vcat || "all";
+      document.querySelectorAll("#vault-cats [data-vcat]").forEach(b => b.classList.toggle("active", b === btn));
+      renderVaultTree();
+    });
+  });
 
   document.getElementById("btn-agy-refresh").addEventListener("click", () => safeAction(() => loadAgy(true)));
   document.getElementById("btn-cp-add").addEventListener("click", () => safeAction(async () => {
@@ -1878,6 +2466,9 @@ function wireStaticListeners() {
     if (document.documentElement.classList.contains("hg-gate-boot") && (ev.key === "Escape" || ev.key === " " || ev.key === "Enter")) {
       ev.preventDefault();
       skipGateIntro();
+    } else if (ev.key === "Escape" && PREVIEW_FS) {
+      ev.preventDefault();
+      toggleVaultFullscreen(false);
     }
   });
   const replayNavBtn = document.getElementById("btn-replay-gate");
