@@ -18,6 +18,16 @@ let CWD_MODAL_DIR = "~";
 let GRAPH_DATA = null;
 let GRAPH_POS = new Map();
 let GRAPH_SELECTED = null;
+let GRAPH_HOVER = null;
+let GRAPH_DRAG = null;
+let GRAPH_ANIM_ID = 0;
+let GRAPH_ALPHA = 0;
+let GRAPH_PHASE = 0;
+let GRAPH_VIS_NODES = [];
+let GRAPH_VIS_EDGES = [];
+let GRAPH_ANCHORS = new Map();
+let GRAPH_NODE_ELS = new Map();
+let GRAPH_EDGE_ELS = [];
 let GRAPH_AGENT_FILTER = "all";
 let GRAPH_TF = { tx: 0, ty: 0, scale: 1 };
 const OPEN_UNITS = new Set(["05-Programming-DS"]);
@@ -210,8 +220,11 @@ function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
   CURRENT_TAB = valid;
   if (PREVIEW_FS && valid !== "vaults") toggleVaultFullscreen(false);
-  if (valid === "vaults" && VAULT_VIEW === "graph" && !GRAPH_DATA) {
-    safeAction(loadVaultGraph);
+  if (valid === "vaults" && VAULT_VIEW === "graph") {
+    if (!GRAPH_DATA) safeAction(() => loadVaultGraph(false));
+    else startGraphLoop();
+  } else {
+    stopGraphLoop();
   }
   document.querySelectorAll("#nav button").forEach(b => {
     const isAct = b.dataset.tab === valid;
@@ -630,27 +643,105 @@ function getActiveLaunchCwd() {
   return LAUNCH_CWD || (STATE && STATE.settings && STATE.settings.launchCwd) || "~";
 }
 
+function formatCwdShort(pathStr) {
+  if (!pathStr || pathStr === "~") return "Home (~)";
+  const clean = String(pathStr).replace(/\/+$/, "");
+  const home = (STATE && STATE.suggestedCwds && STATE.suggestedCwds[0] && STATE.suggestedCwds[0].path) || "";
+  if (home && clean === home) return `Home (~) · ${clean}`;
+  if (home && clean.startsWith(home + "/")) return `~/${clean.slice(home.length + 1)}`;
+  return clean;
+}
+
+function closeCwdMenus() {
+  ["ov-cwd-menu", "agent-cwd-menu"].forEach(id => {
+    const m = document.getElementById(id);
+    if (m) m.style.display = "none";
+  });
+  ["ov-cwd-btn", "agent-cwd-btn"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.setAttribute("aria-expanded", "false");
+  });
+}
+
+function toggleCwdMenu(menuId, btnId) {
+  const menu = document.getElementById(menuId);
+  const btn = document.getElementById(btnId);
+  if (!menu || !btn) return;
+  const wasOpen = menu.style.display !== "none";
+  closeCwdMenus();
+  if (!wasOpen) {
+    menu.style.display = "flex";
+    btn.setAttribute("aria-expanded", "true");
+  }
+}
+
 function populateLaunchCwdSelects() {
   if (!STATE) return;
   const saved = (STATE.settings && STATE.settings.launchCwd) || "";
   if (!LAUNCH_CWD && saved) LAUNCH_CWD = saved;
   const current = getActiveLaunchCwd();
-  const list = STATE.suggestedCwds || [{ path: "~", label: "Home (~)" }];
+  const list = STATE.suggestedCwds || [{ path: "~", label: "Home (~)", group: "home" }];
 
-  ["ov-cwd-select", "agent-cwd"].forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    clearNode(sel);
-    let hasCurrent = false;
-    list.forEach(item => {
-      if (item.path === current) hasCurrent = true;
-      sel.appendChild(el("option", { value: item.path, textContent: item.label }));
-    });
-    if (current && current !== "~" && !hasCurrent) {
-      sel.insertBefore(el("option", { value: current, textContent: `Selected · ${current}` }), sel.firstChild);
+  const shortCurrent = formatCwdShort(current);
+  ["ov-cwd-label", "agent-cwd-label"].forEach(id => {
+    const lbl = document.getElementById(id);
+    if (lbl) lbl.textContent = shortCurrent;
+  });
+
+  const groupNames = { home: "Default", recent: "Recent", project: "Projects", workspace: "Workspaces" };
+  ["ov-cwd-menu", "agent-cwd-menu"].forEach(id => {
+    const menu = document.getElementById(id);
+    if (!menu) return;
+    clearNode(menu);
+
+    const browseOpt = el("button", {
+      type: "button",
+      className: "cwd-menu-opt",
+      onClick: () => {
+        closeCwdMenus();
+        safeAction(() => openCwdModal());
+      },
+    }, [
+      el("span", { className: "cwd-menu-opt-name", style: "color:var(--accent-text);font-weight:600;", textContent: "+ Browse any folder..." }),
+      el("span", { className: "cwd-menu-opt-path", textContent: "explorer" }),
+    ]);
+    menu.appendChild(browseOpt);
+    menu.appendChild(el("div", { className: "cwd-menu-sep" }));
+
+    let lastGroup = "";
+    const addOpt = (item) => {
+      const grp = item.group || "other";
+      if (grp !== lastGroup && groupNames[grp]) {
+        menu.appendChild(el("div", { className: "cwd-menu-grp", textContent: groupNames[grp] }));
+        lastGroup = grp;
+      }
+      const isAct = current === item.path || (current === "~" && grp === "home");
+      const namePart = item.label
+        .replace(/^(Current|Recent|Workspace|Projects root)\s·\s/, "")
+        .replace(/\s*\([^)]*\)$/, "")
+        .split(" · ")[0] || item.path;
+      menu.appendChild(
+        el("button", {
+          type: "button",
+          className: `cwd-menu-opt ${isAct ? "active" : ""}`,
+          role: "option",
+          "aria-selected": isAct ? "true" : "false",
+          title: item.path,
+          onClick: () => {
+            closeCwdMenus();
+            safeAction(() => selectLaunchCwd(item.path, true));
+          },
+        }, [
+          el("span", { className: "cwd-menu-opt-name", textContent: namePart }),
+          el("span", { className: "cwd-menu-opt-path", textContent: item.path }),
+        ])
+      );
+    };
+
+    if (current && current !== "~" && !list.some(item => item.path === current)) {
+      addOpt({ path: current, label: current.split("/").pop() || current, group: "recent" });
     }
-    sel.appendChild(el("option", { value: "__browse__", textContent: "Browse other folder..." }));
-    sel.value = [...sel.options].some(o => o.value === current) ? current : (sel.options[0] ? sel.options[0].value : "~");
+    list.forEach(addOpt);
   });
 }
 
@@ -1812,10 +1903,14 @@ function setVaultView(mode) {
   const bGraph = document.getElementById("btn-vaults-view-graph");
   if (bRead) bRead.classList.toggle("active", VAULT_VIEW === "reader");
   if (bGraph) bGraph.classList.toggle("active", VAULT_VIEW === "graph");
-  if (VAULT_VIEW === "graph") safeAction(loadVaultGraph);
+  if (VAULT_VIEW === "graph") {
+    safeAction(() => loadVaultGraph(Boolean(GRAPH_DATA)));
+  } else {
+    stopGraphLoop();
+  }
 }
 
-async function loadVaultGraph() {
+async function loadVaultGraph(preserveLayout = false) {
   GRAPH_DATA = await apiGet("/api/graph?hours=72");
   const wsSel = document.getElementById("graph-ws-filter");
   if (wsSel) {
@@ -1830,12 +1925,13 @@ async function loadVaultGraph() {
   const agEl = document.getElementById("graph-stat-agents");
   agEl.textContent = `${sum.liveAgents || 0} live agents · ${sum.timelineCount || 0} events`;
   agEl.className = `pill ${(sum.liveAgents || 0) > 0 ? "ok" : ""}`;
-  computeGraphLayout(GRAPH_DATA);
+  computeGraphLayout(GRAPH_DATA, preserveLayout);
   renderVaultGraph();
   renderGraphSidebars();
+  startGraphLoop();
 }
 
-function computeGraphLayout(data) {
+function computeGraphLayout(data, preserveExisting = false) {
   const nodes = data.nodes || [];
   const edges = data.edges || [];
   const W = 960;
@@ -1847,112 +1943,262 @@ function computeGraphLayout(data) {
   const anchorMap = new Map();
   wsNames.forEach((ws, idx) => {
     const ang = (idx / Math.max(1, wsNames.length)) * Math.PI * 2 - Math.PI / 2;
-    anchorMap.set(ws, { x: cx + Math.cos(ang) * 305, y: cy + Math.sin(ang) * 205 });
+    anchorMap.set(ws, { x: cx + Math.cos(ang) * 285, y: cy + Math.sin(ang) * 195 });
   });
   anchorMap.set("_agents", { x: cx, y: cy - 35 });
   anchorMap.set("_projects", { x: cx + 95, y: cy + 45 });
   anchorMap.set("_active_dirs", { x: cx - 95, y: cy + 45 });
+  GRAPH_ANCHORS = anchorMap;
 
-  // Deterministic initial placement around workspace cluster centers
-  GRAPH_POS = new Map();
+  const nextPos = new Map();
   nodes.forEach((n, idx) => {
+    if (preserveExisting && GRAPH_POS.has(n.id)) {
+      const old = GRAPH_POS.get(n.id);
+      nextPos.set(n.id, { x: old.x, y: old.y, vx: old.vx * 0.4, vy: old.vy * 0.4, fx: old.fx ?? null, fy: old.fy ?? null });
+      return;
+    }
     if (n.kind === "agent") {
       const agIdx = nodes.filter((x, j) => j < idx && x.kind === "agent").length;
       const agTot = Math.max(1, nodes.filter(x => x.kind === "agent").length);
       const ang = (agIdx / agTot) * Math.PI * 2;
-      GRAPH_POS.set(n.id, {
+      nextPos.set(n.id, {
         x: cx + Math.cos(ang) * (agTot > 1 ? 110 : 0),
         y: cy + Math.sin(ang) * (agTot > 1 ? 80 : 0),
         vx: 0,
         vy: 0,
+        fx: null,
+        fy: null,
       });
       return;
     }
     const anc = anchorMap.get(n.workspace) || { x: cx, y: cy };
     const hash = [...n.id].reduce((a, ch) => ((a * 31 + ch.charCodeAt(0)) & 0xffff), 7);
     const a = (hash % 360) * (Math.PI / 180);
-    const r = 36 + (hash % 98);
-    GRAPH_POS.set(n.id, {
+    const r = 38 + (hash % 105);
+    nextPos.set(n.id, {
       x: anc.x + Math.cos(a) * r,
       y: anc.y + Math.sin(a) * r,
       vx: 0,
       vy: 0,
+      fx: null,
+      fy: null,
     });
   });
+  GRAPH_POS = nextPos;
 
-  const idxEdges = edges
-    .map(e => [GRAPH_POS.get(e.source), GRAPH_POS.get(e.target), e.kind])
-    .filter(([a, b]) => a && b);
-  const posList = nodes.map(n => ({ node: n, p: GRAPH_POS.get(n.id) }));
+  // Run quick warmup passes only on fresh layout; keep live rAF for interactive motion
+  const warmup = preserveExisting ? 12 : 70;
+  for (let s = 0; s < warmup; s++) {
+    tickForceStep(nodes, edges, 0.55);
+  }
+  GRAPH_ALPHA = Math.max(GRAPH_ALPHA, preserveExisting ? 0.35 : 0.72);
+}
 
-  // Spacious force simulation for clear separation and legible labels
-  for (let step = 0; step < 110; step++) {
-    for (let i = 0; i < posList.length; i++) {
-      const pi = posList[i].p;
-      const ni = posList[i].node;
-      const anc = anchorMap.get(ni.workspace) || { x: cx, y: cy };
-      pi.vx += (anc.x - pi.x) * 0.0065;
-      pi.vy += (anc.y - pi.y) * 0.0065;
-      for (let j = i + 1; j < posList.length; j++) {
-        const pj = posList[j].p;
-        let dx = pi.x - pj.x;
-        let dy = pi.y - pj.y;
-        const d2 = dx * dx + dy * dy + 0.01;
-        if (d2 > 42000) continue;
-        const dist = Math.sqrt(d2);
-        const rep = (ni.kind === "agent" || posList[j].node.kind === "agent") ? 1450 : 880;
-        const force = rep / d2;
-        dx = (dx / dist) * force;
-        dy = (dy / dist) * force;
-        pi.vx += dx;
-        pi.vy += dy;
-        pj.vx -= dx;
-        pj.vy -= dy;
+function tickForceStep(nodes, edges, energy) {
+  const W = 960;
+  const H = 620;
+  const cx = W / 2;
+  const cy = H / 2;
+  const posList = [];
+  for (const n of nodes) {
+    const p = GRAPH_POS.get(n.id);
+    if (p) posList.push({ node: n, p });
+  }
+
+  for (let i = 0; i < posList.length; i++) {
+    const pi = posList[i].p;
+    const ni = posList[i].node;
+    if (pi.fx !== null && pi.fx !== undefined) {
+      pi.x = pi.fx;
+      pi.y = pi.fy;
+      pi.vx = 0;
+      pi.vy = 0;
+      continue;
+    }
+    const anc = GRAPH_ANCHORS.get(ni.workspace) || { x: cx, y: cy };
+    pi.vx += (anc.x - pi.x) * 0.0052 * energy;
+    pi.vy += (anc.y - pi.y) * 0.0052 * energy;
+    // Soft global centering keep-inside pull
+    pi.vx += (cx - pi.x) * 0.0012 * energy;
+    pi.vy += (cy - pi.y) * 0.0012 * energy;
+
+    for (let j = i + 1; j < posList.length; j++) {
+      const pj = posList[j].p;
+      let dx = pi.x - pj.x;
+      let dy = pi.y - pj.y;
+      const d2 = dx * dx + dy * dy + 0.05;
+      if (d2 > 52000) continue;
+      const dist = Math.sqrt(d2);
+      const isAg = ni.kind === "agent" || posList[j].node.kind === "agent";
+      const rep = (isAg ? 1650 : 960) * energy;
+      let force = rep / d2;
+      if (dist < 26) force += (26 - dist) * 0.16;
+      const fx = (dx / dist) * force;
+      const fy = (dy / dist) * force;
+      pi.vx += fx;
+      pi.vy += fy;
+      if (pj.fx === null || pj.fx === undefined) {
+        pj.vx -= fx;
+        pj.vy -= fy;
       }
     }
-    for (const [pa, pb, kind] of idxEdges) {
-      const dx = pb.x - pa.x;
-      const dy = pb.y - pa.y;
-      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const targetLen = kind.startsWith("agent-") ? 132 : 96;
-      const pull = (dist - targetLen) * (kind.startsWith("agent-") ? 0.036 : 0.024);
-      const fx = (dx / dist) * pull;
-      const fy = (dy / dist) * pull;
+  }
+
+  for (const e of edges) {
+    const pa = GRAPH_POS.get(e.source);
+    const pb = GRAPH_POS.get(e.target);
+    if (!pa || !pb) continue;
+    const dx = pb.x - pa.x;
+    const dy = pb.y - pa.y;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    const targetLen = e.kind.startsWith("agent-") ? 124 : 88;
+    const stiffness = (e.kind.startsWith("agent-") ? 0.045 : 0.03) * Math.max(0.18, energy);
+    const pull = (dist - targetLen) * stiffness;
+    const fx = (dx / dist) * pull;
+    const fy = (dy / dist) * pull;
+    if (pa.fx === null || pa.fx === undefined) {
       pa.vx += fx;
       pa.vy += fy;
+    }
+    if (pb.fx === null || pb.fx === undefined) {
       pb.vx -= fx;
       pb.vy -= fy;
     }
-    for (const item of posList) {
-      const p = item.p;
-      p.x = Math.max(46, Math.min(W - 46, p.x + p.vx * 0.55));
-      p.y = Math.max(46, Math.min(H - 46, p.y + p.vy * 0.55));
-      p.vx *= 0.65;
-      p.vy *= 0.65;
-    }
   }
 
-  // Fit graph gently into the visible stage frame while preserving aspect proportions
-  if (posList.length > 2) {
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    posList.forEach(({ p }) => {
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
-    });
-    const spanX = Math.max(140, maxX - minX);
-    const spanY = Math.max(140, maxY - minY);
-    const padX = 82, padTop = 58, padBot = 72;
-    const scale = Math.min(1.45, Math.min((W - padX * 2) / spanX, (H - padTop - padBot) / spanY));
-    const midX = (minX + maxX) / 2;
-    const midY = (minY + maxY) / 2;
-    const targetCy = padTop + (H - padTop - padBot) / 2;
-    posList.forEach(({ p }) => {
-      p.x = cx + (p.x - midX) * scale;
-      p.y = targetCy + (p.y - midY) * scale;
+  for (let i = 0; i < posList.length; i++) {
+    const item = posList[i];
+    const p = item.p;
+    if (p.fx !== null && p.fx !== undefined) {
+      p.x = p.fx;
+      p.y = p.fy;
+      continue;
+    }
+    // Gentle organic float on active/agent nodes
+    if (energy <= 0.12 && (item.node.kind === "agent" || item.node.live)) {
+      p.vx += Math.sin(GRAPH_PHASE + i * 1.3) * 0.04;
+      p.vy += Math.cos(GRAPH_PHASE * 0.8 + i * 1.7) * 0.04;
+    }
+    p.vx = Math.max(-18, Math.min(18, p.vx * 0.78));
+    p.vy = Math.max(-18, Math.min(18, p.vy * 0.78));
+    p.x = Math.max(36, Math.min(W - 36, p.x + p.vx));
+    p.y = Math.max(36, Math.min(H - 36, p.y + p.vy));
+  }
+}
+
+function reheatVaultGraph() {
+  GRAPH_ALPHA = 1.0;
+  const cx = 480;
+  const cy = 310;
+  GRAPH_POS.forEach((p) => {
+    if (p.fx !== null && p.fx !== undefined) return;
+    const dx = p.x - cx || (Math.random() - 0.5);
+    const dy = p.y - cy || (Math.random() - 0.5);
+    const d = Math.hypot(dx, dy) || 1;
+    p.vx += (dx / d) * 3.2 + (Math.random() - 0.5) * 2.4;
+    p.vy += (dy / d) * 3.2 + (Math.random() - 0.5) * 2.4;
+  });
+  startGraphLoop();
+}
+
+function syncGraphGeometryToSvg() {
+  for (const item of GRAPH_EDGE_ELS) {
+    const pa = GRAPH_POS.get(item.edge.source);
+    const pb = GRAPH_POS.get(item.edge.target);
+    if (!pa || !pb) continue;
+    const mx = (pa.x + pb.x) / 2 + (pb.y - pa.y) * 0.08;
+    const my = (pa.y + pb.y) / 2 - (pb.x - pa.x) * 0.08;
+    item.el.setAttribute("d", `M ${pa.x.toFixed(1)} ${pa.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${pb.x.toFixed(1)} ${pb.y.toFixed(1)}`);
+  }
+  GRAPH_NODE_ELS.forEach((entry, id) => {
+    const p = GRAPH_POS.get(id);
+    if (p) entry.el.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+  });
+}
+
+function stopGraphLoop() {
+  if (GRAPH_ANIM_ID) {
+    cancelAnimationFrame(GRAPH_ANIM_ID);
+    GRAPH_ANIM_ID = 0;
+  }
+}
+
+function startGraphLoop() {
+  if (GRAPH_ANIM_ID) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frame = () => {
+    GRAPH_ANIM_ID = 0;
+    if (CURRENT_TAB !== "vaults" || VAULT_VIEW !== "graph" || !GRAPH_DATA) return;
+    const activeNodes = GRAPH_VIS_NODES.length ? GRAPH_VIS_NODES : (GRAPH_DATA.nodes || []);
+    const activeEdges = GRAPH_VIS_EDGES.length ? GRAPH_VIS_EDGES : (GRAPH_DATA.edges || []);
+
+    if (reduced && !GRAPH_DRAG && GRAPH_ALPHA <= 0.04) {
+      return;
+    }
+
+    GRAPH_PHASE += 0.025;
+    if (GRAPH_DRAG) {
+      GRAPH_ALPHA = Math.max(GRAPH_ALPHA, 0.55);
+    } else {
+      const floor = reduced ? 0 : 0.045;
+      GRAPH_ALPHA = Math.max(floor, GRAPH_ALPHA * 0.965);
+    }
+    tickForceStep(activeNodes, activeEdges, GRAPH_ALPHA);
+    syncGraphGeometryToSvg();
+    GRAPH_ANIM_ID = requestAnimationFrame(frame);
+  };
+  GRAPH_ANIM_ID = requestAnimationFrame(frame);
+}
+
+function svgWorldCoords(svg, clientX, clientY) {
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width || !rect.height) return { x: 480, y: 310 };
+  const vx = ((clientX - rect.left) / rect.width) * 960;
+  const vy = ((clientY - rect.top) / rect.height) * 620;
+  return {
+    x: (vx - GRAPH_TF.tx) / GRAPH_TF.scale,
+    y: (vy - GRAPH_TF.ty) / GRAPH_TF.scale,
+  };
+}
+
+function updateGraphHighlight() {
+  const focusId = GRAPH_HOVER || GRAPH_SELECTED;
+  const neighbors = new Set();
+  if (focusId) {
+    neighbors.add(focusId);
+    GRAPH_VIS_EDGES.forEach(e => {
+      if (e.source === focusId) neighbors.add(e.target);
+      if (e.target === focusId) neighbors.add(e.source);
     });
   }
+
+  for (const item of GRAPH_EDGE_ELS) {
+    const e = item.edge;
+    const isHl = Boolean(focusId && (e.source === focusId || e.target === focusId));
+    const isDim = Boolean(focusId && !isHl);
+    let cls = "hg-edge";
+    if (e.kind === "agent-live") cls += " is-live";
+    else if (e.kind === "agent-edit") cls += " is-edit";
+    if (isHl) cls += " highlight";
+    else if (isDim) cls += " dim";
+    item.el.setAttribute("class", cls);
+  }
+
+  GRAPH_NODE_ELS.forEach((entry, id) => {
+    const n = entry.node;
+    const isSel = GRAPH_SELECTED === id;
+    const isHov = GRAPH_HOVER === id;
+    const isDrag = GRAPH_DRAG && GRAPH_DRAG.id === id;
+    const isDim = Boolean(focusId && !neighbors.has(id));
+    entry.el.setAttribute(
+      "class",
+      `hg-node ${n.kind === "agent" ? "is-agent" : ""} ${isSel ? "selected" : ""} ${isHov ? "hovered" : ""} ${isDrag ? "dragging-node" : ""} ${isDim ? "dim" : ""}`
+    );
+    if (entry.labelEl) {
+      const alwaysShow = n.kind === "agent" || n.live || isSel || isHov || (neighbors.has(id) && neighbors.size <= 16) || (n.inDegree + n.outDegree >= 6) || GRAPH_VIS_NODES.length <= 22;
+      entry.labelEl.style.display = alwaysShow ? "block" : "none";
+    }
+  });
 }
 
 function getWorkspaceColor(wsName) {
@@ -1996,7 +2242,6 @@ function renderVaultGraph() {
     visibleIds.add(n.id);
   });
 
-  // Include direct neighbors of matched query nodes so connections remain coherent
   if (q) {
     allEdges.forEach(e => {
       if (visibleIds.has(e.source) && (showAgents || !e.target.startsWith("agent:"))) visibleIds.add(e.target);
@@ -2004,16 +2249,10 @@ function renderVaultGraph() {
     });
   }
 
-  const visEdges = allEdges.filter(e => visibleIds.has(e.source) && visibleIds.has(e.target));
-  const visNodes = allNodes.filter(n => visibleIds.has(n.id));
-  const selNeighbors = new Set();
-  if (GRAPH_SELECTED) {
-    selNeighbors.add(GRAPH_SELECTED);
-    visEdges.forEach(e => {
-      if (e.source === GRAPH_SELECTED) selNeighbors.add(e.target);
-      if (e.target === GRAPH_SELECTED) selNeighbors.add(e.source);
-    });
-  }
+  GRAPH_VIS_EDGES = allEdges.filter(e => visibleIds.has(e.source) && visibleIds.has(e.target));
+  GRAPH_VIS_NODES = allNodes.filter(n => visibleIds.has(n.id));
+  GRAPH_NODE_ELS = new Map();
+  GRAPH_EDGE_ELS = [];
 
   const NS = "http://www.w3.org/2000/svg";
   const rootG = document.createElementNS(NS, "g");
@@ -2023,32 +2262,22 @@ function renderVaultGraph() {
   const edgeG = document.createElementNS(NS, "g");
   const nodeG = document.createElementNS(NS, "g");
 
-  visEdges.forEach(e => {
+  GRAPH_VIS_EDGES.forEach(e => {
     const pa = GRAPH_POS.get(e.source);
     const pb = GRAPH_POS.get(e.target);
     if (!pa || !pb) return;
-    const isHl = GRAPH_SELECTED && (e.source === GRAPH_SELECTED || e.target === GRAPH_SELECTED);
-    const isDim = GRAPH_SELECTED && !isHl;
     const mx = (pa.x + pb.x) / 2 + (pb.y - pa.y) * 0.08;
     const my = (pa.y + pb.y) / 2 - (pb.x - pa.x) * 0.08;
     const pathEl = document.createElementNS(NS, "path");
     pathEl.setAttribute("d", `M ${pa.x.toFixed(1)} ${pa.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${pb.x.toFixed(1)} ${pb.y.toFixed(1)}`);
-    let cls = "hg-edge";
-    if (e.kind === "agent-live") cls += " is-live";
-    else if (e.kind === "agent-edit") cls += " is-edit";
-    if (isHl) cls += " highlight";
-    else if (isDim) cls += " dim";
-    pathEl.setAttribute("class", cls);
     edgeG.appendChild(pathEl);
+    GRAPH_EDGE_ELS.push({ edge: e, el: pathEl });
   });
 
-  visNodes.forEach(n => {
+  GRAPH_VIS_NODES.forEach(n => {
     const p = GRAPH_POS.get(n.id);
     if (!p) return;
     const g = document.createElementNS(NS, "g");
-    const isSel = GRAPH_SELECTED === n.id;
-    const isDim = GRAPH_SELECTED && !selNeighbors.has(n.id);
-    g.setAttribute("class", `hg-node ${n.kind === "agent" ? "is-agent" : ""} ${isSel ? "selected" : ""} ${isDim ? "dim" : ""}`);
     g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
 
     if (n.kind === "agent") {
@@ -2085,37 +2314,54 @@ function renderVaultGraph() {
       const c = document.createElementNS(NS, "circle");
       c.setAttribute("r", String(r.toFixed(1)));
       c.setAttribute("fill", fill);
-      c.setAttribute("stroke", isSel || n.live ? "#ea622c" : "#121010");
-      c.setAttribute("stroke-width", isSel || n.live ? "2.2" : "1.2");
+      c.setAttribute("stroke", n.live ? "#ea622c" : "#121010");
+      c.setAttribute("stroke-width", n.live ? "2.2" : "1.2");
       g.appendChild(c);
     }
 
     const titleNode = document.createElementNS(NS, "title");
     titleNode.textContent = n.kind === "agent"
-      ? `${n.label}${n.cwd ? " · " + n.cwd : ""}`
-      : `${n.label} (${n.path || n.absPath || ""})`;
+      ? `${n.label}${n.cwd ? " · " + n.cwd : ""} (drag to move, click to inspect)`
+      : `${n.label} (${n.path || n.absPath || ""}) (drag to move, double-click to open)`;
     g.appendChild(titleNode);
 
-    const showLabel = n.kind === "agent" || n.live || isSel || (selNeighbors.has(n.id) && selNeighbors.size <= 16) || (n.inDegree + n.outDegree >= 6) || visNodes.length <= 22;
-    if (showLabel) {
-      const txt = document.createElementNS(NS, "text");
-      txt.setAttribute("class", "hg-node-lbl");
-      txt.setAttribute("x", "0");
-      txt.setAttribute("y", n.kind === "agent" ? "25" : "18");
-      txt.setAttribute("text-anchor", "middle");
-      txt.textContent = (n.label || "").slice(0, 26);
-      g.appendChild(txt);
-    }
+    const txt = document.createElementNS(NS, "text");
+    txt.setAttribute("class", "hg-node-lbl");
+    txt.setAttribute("x", "0");
+    txt.setAttribute("y", n.kind === "agent" ? "25" : "18");
+    txt.setAttribute("text-anchor", "middle");
+    txt.textContent = (n.label || "").slice(0, 26);
+    g.appendChild(txt);
 
-    g.addEventListener("click", ev => {
-      ev.stopPropagation();
-      GRAPH_SELECTED = GRAPH_SELECTED === n.id ? null : n.id;
-      if (n.kind === "agent" && GRAPH_SELECTED === n.id && n.agent) {
-        GRAPH_AGENT_FILTER = n.agent;
-        document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === GRAPH_AGENT_FILTER));
-        renderGraphSidebars();
+    g.addEventListener("mouseenter", () => {
+      GRAPH_HOVER = n.id;
+      updateGraphHighlight();
+    });
+    g.addEventListener("mouseleave", () => {
+      if (GRAPH_HOVER === n.id) {
+        GRAPH_HOVER = null;
+        updateGraphHighlight();
       }
-      renderVaultGraph();
+    });
+    g.addEventListener("mousedown", ev => {
+      if (ev.button !== 0) return;
+      ev.stopPropagation();
+      const pos = GRAPH_POS.get(n.id);
+      if (!pos) return;
+      const world = svgWorldCoords(svg, ev.clientX, ev.clientY);
+      pos.fx = pos.x;
+      pos.fy = pos.y;
+      GRAPH_DRAG = {
+        id: n.id,
+        offsetX: pos.x - world.x,
+        offsetY: pos.y - world.y,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        moved: false,
+      };
+      GRAPH_ALPHA = Math.max(GRAPH_ALPHA, 0.55);
+      startGraphLoop();
+      updateGraphHighlight();
     });
     g.addEventListener("dblclick", ev => {
       ev.stopPropagation();
@@ -2125,52 +2371,59 @@ function renderVaultGraph() {
       }
     });
     nodeG.appendChild(g);
+    GRAPH_NODE_ELS.set(n.id, { node: n, el: g, labelEl: txt });
   });
 
   rootG.appendChild(edgeG);
   rootG.appendChild(nodeG);
   svg.appendChild(rootG);
 
+  updateGraphHighlight();
+  renderGraphInspector();
+  startGraphLoop();
+}
+
+function renderGraphInspector() {
   const insp = document.getElementById("graph-inspector");
-  if (insp) {
-    const sel = GRAPH_SELECTED ? allNodes.find(x => x.id === GRAPH_SELECTED) : null;
-    if (!sel) {
-      insp.style.display = "none";
-      clearNode(insp);
-    } else {
-      insp.style.display = "flex";
-      clearNode(insp);
-      const desc = sel.kind === "agent"
-        ? `${sel.live ? "LIVE" : "Recent"} · ${sel.pids && sel.pids.length ? "PID " + sel.pids.join(", ") : ""} ${sel.cwd ? "· cwd " + sel.cwd : ""}`
-        : `${sel.path || sel.absPath || ""} · ${sel.inDegree} in / ${sel.outDegree} out links`;
-      insp.appendChild(el("div", { style: "min-width:0;flex:1;" }, [
-        el("strong", { textContent: sel.label, style: "display:block;font-size:13px;" }),
-        el("span", { className: "count-mono", textContent: desc.trim() }),
-      ]));
-      const acts = el("div", { className: "row-actions" });
-      if ((sel.kind === "vault-note" || sel.kind === "vault-canvas") && sel.path) {
-        acts.appendChild(el("button", {
-          type: "button",
-          className: "btn sm primary",
-          textContent: "Open in Reader",
-          onClick: () => {
-            setVaultView("reader");
-            safeAction(() => previewNote(sel.path));
-          },
-        }));
-      }
-      acts.appendChild(el("button", {
-        type: "button",
-        className: "btn sm",
-        textContent: "Clear",
-        onClick: () => {
-          GRAPH_SELECTED = null;
-          renderVaultGraph();
-        },
-      }));
-      insp.appendChild(acts);
-    }
+  if (!insp || !GRAPH_DATA) return;
+  const sel = GRAPH_SELECTED ? (GRAPH_DATA.nodes || []).find(x => x.id === GRAPH_SELECTED) : null;
+  if (!sel) {
+    insp.style.display = "none";
+    clearNode(insp);
+    return;
   }
+  insp.style.display = "flex";
+  clearNode(insp);
+  const desc = sel.kind === "agent"
+    ? `${sel.live ? "LIVE" : "Recent"} · ${sel.pids && sel.pids.length ? "PID " + sel.pids.join(", ") : ""} ${sel.cwd ? "· cwd " + sel.cwd : ""}`
+    : `${sel.path || sel.absPath || ""} · ${sel.inDegree} in / ${sel.outDegree} out links`;
+  insp.appendChild(el("div", { style: "min-width:0;flex:1;" }, [
+    el("strong", { textContent: sel.label, style: "display:block;font-size:13px;" }),
+    el("span", { className: "count-mono", textContent: desc.trim() }),
+  ]));
+  const acts = el("div", { className: "row-actions" });
+  if ((sel.kind === "vault-note" || sel.kind === "vault-canvas") && sel.path) {
+    acts.appendChild(el("button", {
+      type: "button",
+      className: "btn sm primary",
+      textContent: "Open in Reader",
+      onClick: () => {
+        setVaultView("reader");
+        safeAction(() => previewNote(sel.path));
+      },
+    }));
+  }
+  acts.appendChild(el("button", {
+    type: "button",
+    className: "btn sm",
+    textContent: "Clear",
+    onClick: () => {
+      GRAPH_SELECTED = null;
+      updateGraphHighlight();
+      renderGraphInspector();
+    },
+  }));
+  insp.appendChild(acts);
 }
 
 function fmtTimeShort(ts) {
@@ -3258,18 +3511,19 @@ function wireStaticListeners() {
     });
   });
 
-  // Launch directory selectors & modal browser
-  ["ov-cwd-select", "agent-cwd"].forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    sel.addEventListener("change", () => {
-      if (sel.value === "__browse__") {
-        populateLaunchCwdSelects();
-        safeAction(() => openCwdModal());
-      } else {
-        safeAction(() => selectLaunchCwd(sel.value, true));
-      }
-    });
+  // Custom dark Launch directory dropdowns & modal browser
+  document.getElementById("ov-cwd-btn").addEventListener("click", ev => {
+    ev.stopPropagation();
+    toggleCwdMenu("ov-cwd-menu", "ov-cwd-btn");
+  });
+  document.getElementById("agent-cwd-btn").addEventListener("click", ev => {
+    ev.stopPropagation();
+    toggleCwdMenu("agent-cwd-menu", "agent-cwd-btn");
+  });
+  document.addEventListener("click", ev => {
+    if (!ev.target || !ev.target.closest || !ev.target.closest(".cwd-picker")) {
+      closeCwdMenus();
+    }
   });
   document.getElementById("btn-ov-browse-cwd").addEventListener("click", () => safeAction(() => openCwdModal()));
   document.getElementById("btn-agent-browse-cwd").addEventListener("click", () => safeAction(() => openCwdModal()));
@@ -3307,6 +3561,7 @@ function wireStaticListeners() {
   document.getElementById("graph-ws-filter").addEventListener("change", renderVaultGraph);
   document.getElementById("graph-show-agents").addEventListener("change", renderVaultGraph);
   document.getElementById("graph-hide-orphans").addEventListener("change", renderVaultGraph);
+  document.getElementById("btn-graph-reheat").addEventListener("click", () => reheatVaultGraph());
   document.getElementById("btn-graph-zoom-in").addEventListener("click", () => {
     GRAPH_TF.scale = Math.min(3.5, GRAPH_TF.scale * 1.25);
     applyGraphTransform();
@@ -3318,9 +3573,10 @@ function wireStaticListeners() {
   document.getElementById("btn-graph-reset").addEventListener("click", () => {
     GRAPH_TF = { tx: 0, ty: 0, scale: 1 };
     GRAPH_SELECTED = null;
+    GRAPH_HOVER = null;
     GRAPH_AGENT_FILTER = "all";
     document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === "all"));
-    if (GRAPH_DATA) computeGraphLayout(GRAPH_DATA);
+    if (GRAPH_DATA) computeGraphLayout(GRAPH_DATA, false);
     renderVaultGraph();
     renderGraphSidebars();
   });
@@ -3337,24 +3593,67 @@ function wireStaticListeners() {
     let panStart = null;
     graphSvg.addEventListener("mousedown", ev => {
       if (ev.target && ev.target.closest && ev.target.closest(".hg-node")) return;
-      panStart = { x: ev.clientX - GRAPH_TF.tx, y: ev.clientY - GRAPH_TF.ty };
+      panStart = { lastX: ev.clientX, lastY: ev.clientY, startX: ev.clientX, startY: ev.clientY };
       graphSvg.classList.add("dragging");
     });
     window.addEventListener("mousemove", ev => {
+      if (GRAPH_DRAG) {
+        const pos = GRAPH_POS.get(GRAPH_DRAG.id);
+        if (pos) {
+          if (Math.hypot(ev.clientX - GRAPH_DRAG.startX, ev.clientY - GRAPH_DRAG.startY) >= 4) {
+            GRAPH_DRAG.moved = true;
+          }
+          const world = svgWorldCoords(graphSvg, ev.clientX, ev.clientY);
+          pos.fx = Math.max(36, Math.min(924, world.x + GRAPH_DRAG.offsetX));
+          pos.fy = Math.max(36, Math.min(584, world.y + GRAPH_DRAG.offsetY));
+          pos.x = pos.fx;
+          pos.y = pos.fy;
+          GRAPH_ALPHA = Math.max(GRAPH_ALPHA, 0.55);
+          startGraphLoop();
+          syncGraphGeometryToSvg();
+        }
+        return;
+      }
       if (!panStart) return;
-      GRAPH_TF.tx = ev.clientX - panStart.x;
-      GRAPH_TF.ty = ev.clientY - panStart.y;
+      const rect = graphSvg.getBoundingClientRect();
+      const sx = rect.width ? (960 / rect.width) : 1;
+      const sy = rect.height ? (620 / rect.height) : 1;
+      GRAPH_TF.tx += (ev.clientX - panStart.lastX) * sx;
+      GRAPH_TF.ty += (ev.clientY - panStart.lastY) * sy;
+      panStart.lastX = ev.clientX;
+      panStart.lastY = ev.clientY;
       applyGraphTransform();
     });
-    window.addEventListener("mouseup", () => {
+    window.addEventListener("mouseup", ev => {
+      if (GRAPH_DRAG) {
+        const drag = GRAPH_DRAG;
+        GRAPH_DRAG = null;
+        const pos = GRAPH_POS.get(drag.id);
+        if (pos) {
+          pos.fx = null;
+          pos.fy = null;
+        }
+        if (!drag.moved) {
+          const clickedEntry = GRAPH_NODE_ELS.get(drag.id);
+          GRAPH_SELECTED = GRAPH_SELECTED === drag.id ? null : drag.id;
+          if (clickedEntry && clickedEntry.node.kind === "agent" && GRAPH_SELECTED === drag.id && clickedEntry.node.agent) {
+            GRAPH_AGENT_FILTER = clickedEntry.node.agent;
+            document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === GRAPH_AGENT_FILTER));
+            renderGraphSidebars();
+          }
+          renderGraphInspector();
+        }
+        updateGraphHighlight();
+        return;
+      }
       if (!panStart) return;
+      const p = panStart;
       panStart = null;
       graphSvg.classList.remove("dragging");
-    });
-    graphSvg.addEventListener("click", () => {
-      if (GRAPH_SELECTED) {
+      if (Math.hypot(ev.clientX - p.startX, ev.clientY - p.startY) < 4 && GRAPH_SELECTED) {
         GRAPH_SELECTED = null;
-        renderVaultGraph();
+        updateGraphHighlight();
+        renderGraphInspector();
       }
     });
     graphSvg.addEventListener("wheel", ev => {
@@ -3427,6 +3726,8 @@ function wireStaticListeners() {
       } else if (PREVIEW_FS) {
         ev.preventDefault();
         toggleVaultFullscreen(false);
+      } else {
+        closeCwdMenus();
       }
     }
   });
@@ -3485,3 +3786,9 @@ setInterval(() => {
 setInterval(() => {
   apiGet("/api/focus").then(renderFocusUI).catch(() => {});
 }, 1000);
+
+setInterval(() => {
+  if (CURRENT_TAB === "vaults" && VAULT_VIEW === "graph" && !GRAPH_DRAG) {
+    loadVaultGraph(true).catch(() => {});
+  }
+}, 10000);

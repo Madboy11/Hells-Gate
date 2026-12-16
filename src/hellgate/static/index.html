@@ -341,7 +341,13 @@
             <div class="cwd-bar" style="margin-bottom:10px;">
               <svg class="ico cwd-ico"><use href="#i-folder"/></svg>
               <span class="count-mono cwd-tag">Dir</span>
-              <select id="ov-cwd-select" aria-label="Launch directory on Overview"></select>
+              <div class="cwd-picker" id="ov-cwd-picker">
+                <button type="button" class="cwd-picker-btn" id="ov-cwd-btn" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="cwd-picker-text" id="ov-cwd-label">Home (~)</span>
+                  <span class="cwd-picker-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="cwd-menu" id="ov-cwd-menu" role="listbox" style="display:none;"></div>
+              </div>
               <button type="button" class="btn sm" id="btn-ov-browse-cwd">Browse</button>
             </div>
             <div id="ov-agents-box" class="sub">Loading agents</div>
@@ -777,6 +783,7 @@
             <label class="graph-chk"><input type="checkbox" id="graph-show-agents" checked> Agents &amp; code files</label>
             <label class="graph-chk"><input type="checkbox" id="graph-hide-orphans"> Connected only</label>
             <div class="row-actions">
+              <button type="button" class="btn sm" id="btn-graph-reheat" title="Re-energize spring layout">Shake</button>
               <button type="button" class="btn sm" id="btn-graph-zoom-in" title="Zoom in">+</button>
               <button type="button" class="btn sm" id="btn-graph-zoom-out" title="Zoom out">-</button>
               <button type="button" class="btn sm" id="btn-graph-reset" title="Reset view">Reset</button>
@@ -865,9 +872,13 @@
           <div class="row-actions">
             <div class="cwd-bar compact">
               <svg class="ico cwd-ico"><use href="#i-folder"/></svg>
-              <select id="agent-cwd" style="width:auto;min-width:190px;max-width:300px;" aria-label="Launch directory">
-                <option value="~">Home (~)</option>
-              </select>
+              <div class="cwd-picker" id="agent-cwd-picker" style="min-width:190px;max-width:290px;">
+                <button type="button" class="cwd-picker-btn" id="agent-cwd-btn" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="cwd-picker-text" id="agent-cwd-label">Home (~)</span>
+                  <span class="cwd-picker-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="cwd-menu" id="agent-cwd-menu" role="listbox" style="display:none;"></div>
+              </div>
               <button type="button" class="btn sm" id="btn-agent-browse-cwd">Browse</button>
             </div>
             <button type="button" class="btn sm" id="btn-agy-refresh" style="display:none;"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh AGY quotas</span></button>
