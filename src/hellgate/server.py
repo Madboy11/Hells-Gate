@@ -1,0 +1,1060 @@
+"""HellGate HTTP server & application container dispatching Study, Agents, Keys, Routine & Workspaces."""
+from __future__ import annotations
+
+import base64
+import importlib.resources
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import threading
+import urllib.parse
+import uuid
+from collections.abc import Callable
+from datetime import date, datetime
+from functools import partial
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .config import AppPaths, load_settings, resolve_paths, save_settings
+from .db import Database
+from .keys import PROVIDERS, ExternalKeyManager
+from .linux_ryoku import FocusTracker
+from .media import MediaExtractor
+from .platforms import PlatformManager
+from .router import TaskRouter
+from .schedule import ScheduleStore
+from .secrets import SecretStore
+from .study import StudyManager
+from .terminal import build_gui_env, spawn_terminal
+from .vaults import WorkspaceManager
+
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".json": "application/json; charset=utf-8",
+}
+
+
+class JobRunner:
+    """In-memory background job queue streaming stdout logs cleanly."""
+
+    def __init__(self) -> None:
+        self._jobs: dict[str, dict[str, Any]] = {}
+        self._lock = threading.Lock()
+
+    def list_jobs(self) -> list[dict[str, Any]]:
+        with self._lock:
+            return list(reversed(list(self._jobs.values())))
+
+    def _register(self, title: str, header: str) -> dict[str, Any]:
+        jid = uuid.uuid4().hex[:8]
+        job = {
+            "id": jid,
+            "title": title,
+            "status": "running",
+            "startedAt": datetime.now().strftime("%H:%M:%S"),
+            "log": header,
+        }
+        with self._lock:
+            if len(self._jobs) > 25:
+                for k in list(self._jobs.keys())[:-25]:
+                    self._jobs.pop(k, None)
+            self._jobs[jid] = job
+        return job
+
+    def start_cmd(self, title: str, cmd: list[str], *, cwd: Path | str | None = None, env: dict[str, str] | None = None) -> dict[str, Any]:
+        preview = " ".join(shlex.quote(c) for c in cmd[:4])
+        job = self._register(title, f"$ {preview} ...\n")
+
+        def run() -> None:
+            try:
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(cwd) if cwd else str(Path.home()),
+                    env=env or build_gui_env(),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+                assert proc.stdout is not None
+                for ln in proc.stdout:
+                    with self._lock:
+                        job["log"] = (job["log"] + ln)[-14000:]
+                rc = proc.wait()
+                with self._lock:
+                    job["status"] = "done" if rc == 0 else f"failed (exit {rc})"
+            except Exception as exc:
+                with self._lock:
+                    job["log"] += f"\n[Error] {exc}\n"
+                    job["status"] = "failed"
+
+        threading.Thread(target=run, daemon=True).start()
+        return job
+
+    def start_fn(self, title: str, fn: Callable[[], str]) -> dict[str, Any]:
+        job = self._register(title, f"Running {title}...\n")
+
+        def run() -> None:
+            try:
+                msg = fn()
+                with self._lock:
+                    job["log"] = (job["log"] + "\n" + msg)[-14000:]
+                    job["status"] = "done"
+            except Exception as exc:
+                with self._lock:
+                    job["log"] += f"\n[Error] {exc}\n"
+                    job["status"] = "failed"
+
+        threading.Thread(target=run, daemon=True).start()
+        return job
+
+
+def _safe_int(raw: Any, default: int, *, minimum: int | None = None, maximum: int | None = None) -> int:
+    if raw is None or isinstance(raw, bool):
+        raise ValueError("Expected an integer value.")
+    try:
+        val = int(default if raw == "" else raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid integer: {raw!r}") from exc
+    if minimum is not None:
+        val = max(minimum, val)
+    if maximum is not None:
+        val = min(maximum, val)
+    return val
+
+
+class HellGateApp:
+    """Core dependency container coordinating storage, Study, Agents, Keys, Schedule & HTTP API."""
+
+    def __init__(self, paths: AppPaths | None = None, *, allow_os_keyring: bool | None = None) -> None:
+        self.paths = paths or resolve_paths()
+        self.db = Database(self.paths)
+        self.secrets = SecretStore(self.paths, allow_os_keyring=allow_os_keyring)
+        self.keys = ExternalKeyManager(self.db, self.secrets)
+        self.platforms = PlatformManager(self.paths, self.db)
+        self.router = TaskRouter(self.platforms, self.keys)
+        self.study = StudyManager(self.db, self.router)
+        self.schedule = ScheduleStore(self.paths.schedule_path)
+        self.workspaces = WorkspaceManager(self.db)
+        self.media = MediaExtractor()
+        self.focus = FocusTracker(self.paths, self.schedule)
+        self.jobs = JobRunner()
+
+    def _gemini_fallback_key(self) -> str:
+        route = self.keys.get_route("yt_fallback")
+        if route and route["targetType"] == "key":
+            meta = self.keys.get_key_meta(route["targetId"])
+            if meta and meta.get("provider") == "gemini" and meta.get("enabled"):
+                sec = self.secrets.get_secret(meta["id"])
+                if sec:
+                    return sec
+        for k in self.keys.list_keys():
+            if k["provider"] == "gemini" and k["enabled"]:
+                sec = self.secrets.get_secret(k["id"])
+                if sec:
+                    return sec
+        env_path = Path(load_settings(self.paths).get("legacyIngestEnv") or "").expanduser()
+        if env_path.is_file():
+            for ln in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if "=" in ln and not ln.strip().startswith("#"):
+                    k_n, v_n = ln.split("=", 1)
+                    if k_n.strip() in ("OBSIDIAN_GEMINI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY") and v_n.strip():
+                        return v_n.strip().strip('"').strip("'")
+        return ""
+
+    def gather_state(self) -> dict[str, Any]:
+        settings = load_settings(self.paths)
+        pathways = self.study.list_pathways(include_topics=True)
+        workspaces = self.workspaces.list_workspaces()
+        catalog = self.workspaces.scan_catalog()
+        platforms = self.platforms.list_platforms(include_agy_live=True)
+        agy_live = self.platforms.agy_manager_status(include_doctor=False) if any(
+            p["id"] == "agy" and any(pr.get("source") == "agy-cli-manager" for pr in p["profiles"])
+            for p in platforms
+        ) else {"available": False, "active": None, "accounts": [], "instances": []}
+        keys = self.keys.list_keys()
+        routes = self.keys.list_routes()
+        focus = self.focus.read_live()
+        sched = self.schedule.get_compact_summary()
+        gate_p = next((p for p in pathways if p["id"] == "gate-cs-2027"), pathways[0] if pathways else None)
+        return {
+            "appName": "HellGate",
+            "version": __version__,
+            "system": {
+                "os": platform.system(),
+                "platform": os.name,
+                "python": platform.python_version(),
+                "host": settings["host"],
+                "port": settings["port"],
+            },
+            "settings": settings,
+            "focus": focus,
+            "schedule": sched,
+            "pathways": pathways,
+            "gate": gate_p,
+            "platforms": platforms,
+            "agy": agy_live,
+            "providers": PROVIDERS,
+            "keys": keys,
+            "routes": routes,
+            "workspaces": workspaces,
+            "rawInbox": catalog["rawInbox"],
+            "totalRaw": catalog["totalRaw"],
+            "draftNotes": catalog["draftNotes"],
+            "canvasFiles": catalog["canvasFiles"],
+            "recentNotes": catalog["recentNotes"],
+            "jobs": self.jobs.list_jobs(),
+        }
+
+    def _override_from_body(self, body: dict[str, Any]) -> dict[str, Any] | None:
+        ov = body.get("routeOverride") or body.get("engineOverride")
+        if isinstance(ov, dict) and ov.get("targetType") and ov.get("targetId"):
+            return ov
+        eng = str(body.get("engine") or body.get("engineOverride") or "").strip()
+        if eng in ("agy", "opencode", "claude", "codex"):
+            return {"targetType": "agent", "targetId": eng, "accountName": str(body.get("accountName") or "")}
+        if eng.startswith("key:"):
+            return {"targetType": "key", "targetId": eng[4:], "model": str(body.get("model") or "")}
+        if eng.startswith("agent:"):
+            parts = eng.split(":", 2)
+            return {"targetType": "agent", "targetId": parts[1], "accountName": parts[2] if len(parts) > 2 else ""}
+        return None
+
+
+class HellGateRequestHandler(BaseHTTPRequestHandler):
+    """REST JSON & static asset handler backed cleanly by HellGateApp."""
+
+    app: HellGateApp
+
+    def __init__(self, app: HellGateApp, *args: Any, **kwargs: Any) -> None:
+        self.app = app
+        super().__init__(*args, **kwargs)
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+    _CLIPPER_PATHS = ("/api/yt-transcript", "/api/clip-youtube")
+
+    def _is_loopback_origin(self, origin: str) -> bool:
+        try:
+            u = urllib.parse.urlparse(origin)
+            return u.scheme in ("http", "https") and (u.hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
+        except Exception:
+            return False
+
+    def _is_extension_origin(self, origin: str) -> bool:
+        return origin.startswith(("chrome-extension://", "moz-extension://")) and "/" not in origin.split("://", 1)[1]
+
+    def _cors_origin(self, path: str = "") -> str:
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return ""
+        if self._is_loopback_origin(origin):
+            return origin
+        if path in self._CLIPPER_PATHS and self._is_extension_origin(origin):
+            return origin
+        return ""
+
+    def _send_cors(self, path: str = "") -> None:
+        orig = self._cors_origin(path)
+        if orig:
+            self.send_header("Access-Control-Allow-Origin", orig)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+    def _send_json(self, code: int, payload: Any, *, path: str = "") -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self._send_cors(path or urllib.parse.urlparse(self.path).path)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_static(self, rel_name: str) -> None:
+        clean = rel_name.lstrip("/") or "index.html"
+        if clean in (".", "..") or ".." in clean or "/" in clean or "\\" in clean:
+            self._send_json(404, {"error": "Not found"})
+            return
+        try:
+            res = importlib.resources.files("hellgate").joinpath("static", clean)
+            data = res.read_bytes()
+        except (FileNotFoundError, IsADirectoryError, ModuleNotFoundError, OSError):
+            self._send_json(404, {"error": "Static asset not found"})
+            return
+        ext = Path(clean).suffix.lower()
+        self.send_response(200)
+        self.send_header("Content-Type", CONTENT_TYPES.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _read_json(self) -> dict[str, Any]:
+        length = _safe_int(self.headers.get("Content-Length", "0") or 0, 0, minimum=0)
+        if length > 20 * 1024 * 1024:
+            raise ValueError("Payload exceeds 20 MB limit.")
+        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if length > 0 and ctype != "application/json":
+            raise PermissionError("Content-Type must be application/json.")
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        if not raw.strip():
+            return {}
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Request JSON must be an object.")
+        return data
+
+    def do_OPTIONS(self) -> None:
+        path = urllib.parse.urlparse(self.path).path
+        self.send_response(204)
+        self._send_cors(path)
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+        try:
+            self._dispatch_get(path, qs)
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
+
+    def _dispatch_get(self, path: str, qs: dict[str, list[str]]) -> None:
+
+        if path == "/" or path == "/index.html":
+            self._send_static("index.html")
+            return
+        if path.startswith("/static/"):
+            self._send_static(path[len("/static/") :])
+            return
+        if path == "/favicon.ico":
+            self._send_static("favicon.svg")
+            return
+
+        if path == "/api/health":
+            self._send_json(200, {"ok": True, "app": "HellGate", "version": __version__})
+            return
+        if path == "/api/state":
+            self._send_json(200, self.app.gather_state())
+            return
+        if path == "/api/focus":
+            self._send_json(200, self.app.focus.read_live())
+            return
+        if path == "/api/schedule":
+            day = (qs.get("day") or [None])[0]
+            dt = (qs.get("date") or [None])[0]
+            self._send_json(200, self.app.schedule.get_day_snapshot(day, dt))
+            return
+        if path == "/api/schedule/export":
+            self._send_json(200, self.app.schedule.export_backup())
+            return
+        if path == "/api/study/pathways":
+            self._send_json(200, {"pathways": self.app.study.list_pathways()})
+            return
+        if path == "/api/platforms":
+            self._send_json(200, {"platforms": self.app.platforms.list_platforms(include_agy_live=True)})
+            return
+        if path == "/api/agy":
+            refresh = (qs.get("refresh") or ["0"])[0] == "1"
+            self._send_json(200, self.app.platforms.agy_manager_status(refresh=refresh, include_doctor=True))
+            return
+        if path == "/api/keys":
+            self._send_json(200, {"keys": self.app.keys.list_keys(), "providers": PROVIDERS})
+            return
+        if path == "/api/routing":
+            self._send_json(200, {"routes": self.app.keys.list_routes()})
+            return
+        if path == "/api/workspaces":
+            self._send_json(200, {"workspaces": self.app.workspaces.list_workspaces()})
+            return
+        if path == "/api/settings":
+            self._send_json(200, {"settings": load_settings(self.app.paths)})
+            return
+        if path == "/api/note":
+            rel = (qs.get("path") or [""])[0]
+            note = self.app.workspaces.read_note(rel)
+            if not note:
+                self._send_json(404, {"error": "Note not found"})
+                return
+            self._send_json(200, note)
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        origin = (self.headers.get("Origin") or "").strip()
+        sec_fetch = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if origin and not self._cors_origin(path):
+            self._send_json(403, {"ok": False, "error": "Disallowed Origin for HellGate API."}, path=path)
+            return
+        if sec_fetch == "cross-site" and path not in self._CLIPPER_PATHS:
+            self._send_json(403, {"ok": False, "error": "Cross-site mutation blocked."}, path=path)
+            return
+        try:
+            body = self._read_json()
+        except PermissionError as exc:
+            self._send_json(415, {"ok": False, "error": str(exc)}, path=path)
+            return
+        except ValueError as exc:
+            self._send_json(400, {"ok": False, "error": str(exc)}, path=path)
+            return
+
+        try:
+            self._dispatch_post(path, body)
+        except ValueError as exc:
+            self._send_json(400, {"ok": False, "error": str(exc)}, path=path)
+        except RuntimeError as exc:
+            self._send_json(409, {"ok": False, "error": str(exc)}, path=path)
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
+
+    def _dispatch_post(self, path: str, body: dict[str, Any]) -> None:
+        # ── Focus & Routine ────────────────────────────────────────────────
+        if path == "/api/focus":
+            err = self.app.focus.send_command(str(body.get("action") or "").strip())
+            if err:
+                self._send_json(429, {"ok": False, "error": err})
+                return
+            self._send_json(200, {"ok": True, "focus": self.app.focus.read_live()})
+            return
+
+        if path == "/api/schedule/task":
+            act = str(body.get("action") or "").strip()
+            day = str(body.get("day") or "")
+            dt = str(body.get("date") or "")
+            tid = str(body.get("taskId") or "")
+            if act == "add":
+                item = self.app.schedule.add_task(day, dt, body)
+                self._send_json(200, {"ok": True, "task": item})
+            elif act == "toggleDone":
+                done = self.app.schedule.toggle_task_done(dt, tid)
+                self._send_json(200, {"ok": True, "completed": done})
+            elif act == "logTime":
+                delta = _safe_int(body.get("deltaMinutes", 15), 15)
+                mins = self.app.schedule.log_task_time(dt, tid, delta)
+                self._send_json(200, {"ok": True, "timeSpentMinutes": mins})
+            elif act in ("park", "restore", "delete"):
+                scope = "all" if body.get("scope") == "all" else "today"
+                self.app.schedule.scope_task_action(act, scope, day, tid)
+                self._send_json(200, {"ok": True})
+            else:
+                raise ValueError("Unknown task action")
+            return
+
+        if path == "/api/schedule/bulk":
+            raw_txt = str(body.get("text") or "")
+            day = str(body.get("defaultDay") or "")
+            if body.get("action") == "commit":
+                cnt = self.app.schedule.bulk_commit(raw_txt, day)
+                self._send_json(200, {"ok": True, "added": cnt})
+            else:
+                from .schedule import DAY_KEYS, day_key_for_date, parse_bulk_text
+
+                dk = day if day in DAY_KEYS else day_key_for_date()
+                self._send_json(200, {"drafts": parse_bulk_text(raw_txt, dk)})
+            return
+
+        if path == "/api/schedule/day":
+            act = "restoreAll" if body.get("action") == "restoreAll" else "parkAll"
+            self.app.schedule.day_park_restore(str(body.get("day") or ""), act)
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/schedule/template":
+            name = "clean_slate" if body.get("name") == "clean_slate" else "gate_sprint"
+            self.app.schedule.apply_template(name)
+            self._send_json(200, {"ok": True, "template": name})
+            return
+
+        if path == "/api/schedule/history-edit":
+            self.app.schedule.edit_history_task(
+                str(body.get("date") or ""),
+                str(body.get("taskId") or ""),
+                _safe_int(body.get("deltaMinutes", 0), 0),
+                bool(body.get("toggleDone", False)),
+            )
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/schedule/stopwatch":
+            act = "stop" if body.get("action") == "stop" else "start"
+            res = self.app.schedule.stopwatch_action(act, str(body.get("taskId") or ""))
+            self._send_json(200, {"ok": True, **res})
+            return
+
+        if path == "/api/schedule/import":
+            raw = body.get("data") if isinstance(body.get("data"), dict) else body
+            self.app.schedule.import_backup(raw)
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/todos":
+            act = str(body.get("action") or "")
+            if act == "toTutor":
+                title = str(body.get("title") or "").strip()
+                ws = self.app.workspaces.get_default_workspace()
+                res = self.app.router.launch_interactive(
+                    "tutor",
+                    f"Help me complete this study/project To-Do item and write clear notes/examples: '{title}'.",
+                    title=f"To-Do: {title[:28]}",
+                    cwd=ws["rootPath"],
+                    override=self.app._override_from_body(body),
+                )
+                self._send_json(200, {"ok": True, **res})
+                return
+            self._send_json(200, {"ok": True, "todos": self.app.schedule.todo_action(act, body)})
+            return
+
+        if path == "/api/habits":
+            self._send_json(200, self.app.schedule.habit_action(str(body.get("action") or ""), body))
+            return
+
+        # ── Study Pathways & Learning Tools ────────────────────────────────
+        if path in ("/api/study/topic/toggle", "/api/syllabus/toggle"):
+            res = self.app.study.toggle_topic(str(body.get("id") or ""), bool(body.get("done", False)))
+            self._sync_pathway_markdown(res["pathwayId"])
+            self._send_json(200, res)
+            return
+
+        if path in ("/api/study/pathway/reset", "/api/syllabus/reset"):
+            pid = str(body.get("pathwayId") or "gate-cs-2027")
+            self.app.study.reset_pathway(pid)
+            self._sync_pathway_markdown(pid)
+            self._send_json(200, {"ok": True, "pathwayId": pid})
+            return
+
+        if path == "/api/study/pathway/delete":
+            self.app.study.delete_pathway(str(body.get("pathwayId") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/study/pathways/generate":
+            draft = self.app.study.generate_structured_draft(
+                title=str(body.get("title") or ""),
+                raw_input=str(body.get("rawInput") or ""),
+                category=str(body.get("category") or "custom"),
+                target_date=str(body.get("targetDate") or ""),
+                details=str(body.get("details") or ""),
+                mode=str(body.get("mode") or "ai"),
+                override=self.app._override_from_body(body),
+            )
+            if body.get("saveImmediately"):
+                ws = self._resolve_workspace_root(str(body.get("workspaceId") or ""))
+                settings = load_settings(self.app.paths)
+                saved = self.app.study.save_pathway(
+                    {**draft, "workspaceId": str(body.get("workspaceId") or "")},
+                    workspace_root=ws if settings.get("syncPathwaysToMarkdown", True) else None,
+                )
+                self._send_json(200, {"ok": True, "draft": draft, "pathway": saved})
+                return
+            self._send_json(200, {"ok": True, "draft": draft})
+            return
+
+        if path == "/api/study/pathways/save":
+            ws = self._resolve_workspace_root(str(body.get("workspaceId") or ""))
+            settings = load_settings(self.app.paths)
+            saved = self.app.study.save_pathway(
+                body,
+                workspace_root=ws if settings.get("syncPathwaysToMarkdown", True) else None,
+            )
+            self._send_json(200, {"ok": True, "pathway": saved})
+            return
+
+        if path == "/api/tutor":
+            self._handle_tutor(body)
+            return
+
+        if path == "/api/check-solution":
+            self._handle_check_solution(body)
+            return
+
+        if path == "/api/generate-pyq":
+            self._handle_generate_pyq(body)
+            return
+
+        if path == "/api/log-study":
+            topic = str(body.get("topic") or "").strip()
+            if not topic:
+                raise ValueError("Enter a topic to log.")
+            mins = _safe_int(body.get("minutes", 50), 50, minimum=5, maximum=600)
+            self._handle_log_study(topic, mins)
+            return
+
+        # ── Agentic Platforms, Accounts, Keys & Routing ────────────────────
+        if path == "/api/platforms/toggle":
+            plat = self.app.platforms.toggle_platform(str(body.get("platformId") or ""), bool(body.get("connected", True)))
+            self._send_json(200, {"ok": True, "platform": plat})
+            return
+
+        if path == "/api/platforms/config":
+            plat = self.app.platforms.update_binary_path(str(body.get("platformId") or ""), str(body.get("binaryPath") or ""))
+            self._send_json(200, {"ok": True, "platform": plat})
+            return
+
+        if path == "/api/platforms/custom":
+            plat = self.app.platforms.add_or_update_custom_platform(
+                platform_id=str(body.get("id") or body.get("label") or ""),
+                label=str(body.get("label") or ""),
+                binary_name=str(body.get("binaryName") or ""),
+                binary_path=str(body.get("binaryPath") or ""),
+                interactive_args=body.get("interactiveArgs"),
+                headless_args=body.get("headlessArgs"),
+                description=str(body.get("description") or ""),
+            )
+            self._send_json(200, {"ok": True, "platform": plat})
+            return
+
+        if path == "/api/platforms/custom/delete":
+            self.app.platforms.delete_custom_platform(str(body.get("platformId") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/platforms/profile":
+            prof = self.app.platforms.create_profile(
+                platform_id=str(body.get("platformId") or ""),
+                name=str(body.get("name") or ""),
+                label=str(body.get("label") or ""),
+                account_email=str(body.get("accountEmail") or ""),
+                is_default=bool(body.get("isDefault", False)),
+            )
+            self._send_json(200, {"ok": True, "profile": prof})
+            return
+
+        if path == "/api/platforms/profile/delete":
+            self.app.platforms.delete_profile(str(body.get("platformId") or ""), str(body.get("name") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/platforms/profile/default":
+            prof = self.app.platforms.set_default_profile(str(body.get("platformId") or ""), str(body.get("name") or ""))
+            self._send_json(200, {"ok": True, "profile": prof})
+            return
+
+        if path == "/api/platforms/launch":
+            raw_cwd = os.path.expanduser(str(body.get("cwd") or "~"))
+            cwd = raw_cwd if os.path.isdir(raw_cwd) else str(Path.home())
+            res = self.app.platforms.launch_terminal_session(
+                str(body.get("platformId") or ""),
+                account_name=str(body.get("accountName") or ""),
+                prompt=str(body.get("prompt") or ""),
+                cwd=cwd,
+                title=str(body.get("title") or ""),
+            )
+            self._send_json(200, res)
+            return
+
+        if path == "/api/agy":
+            self._handle_agy(body)
+            return
+
+        if path == "/api/keys":
+            saved = self.app.keys.save_key(
+                key_id=str(body.get("id") or ""),
+                label=str(body.get("label") or ""),
+                provider=str(body.get("provider") or ""),
+                secret=str(body.get("secret") or ""),
+                base_url=str(body.get("baseUrl") or ""),
+                default_model=str(body.get("defaultModel") or ""),
+                enabled=bool(body.get("enabled", True)),
+            )
+            self._send_json(200, {"ok": True, "key": saved})
+            return
+
+        if path == "/api/keys/toggle":
+            updated = self.app.keys.toggle_key(str(body.get("keyId") or ""), bool(body.get("enabled", True)))
+            self._send_json(200, {"ok": True, "key": updated})
+            return
+
+        if path == "/api/keys/delete":
+            self.app.keys.delete_key(str(body.get("keyId") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/keys/test":
+            res = self.app.keys.test_key(str(body.get("keyId") or ""))
+            self._send_json(200, res)
+            return
+
+        if path == "/api/routing":
+            updated = self.app.keys.set_route(
+                task_key=str(body.get("taskKey") or ""),
+                target_type=str(body.get("targetType") or ""),
+                target_id=str(body.get("targetId") or ""),
+                account_name=str(body.get("accountName") or ""),
+                model=str(body.get("model") or ""),
+            )
+            self._send_json(200, {"ok": True, "route": updated})
+            return
+
+        # ── Workspaces, Raw Inbox & Web Clipper ───────────────────────────
+        if path == "/api/workspaces":
+            ws = self.app.workspaces.add_workspace(
+                name=str(body.get("name") or ""),
+                root_path=str(body.get("rootPath") or ""),
+                kind=str(body.get("kind") or "markdown"),
+                is_default=bool(body.get("isDefault", False)),
+            )
+            self._send_json(200, {"ok": True, "workspace": ws})
+            return
+
+        if path == "/api/workspaces/delete":
+            self.app.workspaces.remove_workspace(str(body.get("id") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/open-obsidian":
+            self.app.workspaces.open_note_or_app(str(body.get("path") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/yt-transcript":
+            settings = load_settings(self.app.paths)
+            res = self.app.media.extract_transcript(
+                str(body.get("url") or ""),
+                title=str(body.get("title") or ""),
+                author=str(body.get("author") or ""),
+                language=str(body.get("language") or ""),
+                allow_gemini=bool(body.get("allowGemini", False)),
+                local_transcribe_bin=str(settings.get("localTranscribeBin") or ""),
+                gemini_api_key=self.app._gemini_fallback_key(),
+            )
+            self._send_json(200, res)
+            return
+
+        if path == "/api/clip-youtube":
+            self._handle_clip_youtube(body)
+            return
+
+        if path == "/api/convert-raw":
+            self._handle_convert_raw(body)
+            return
+
+        if path == "/api/polish-drafts":
+            ws = self.app.workspaces.get_default_workspace()
+            raw_dir = self.app.workspaces.raw_inbox_dir()
+            prompt = (
+                f"Review items inside '{raw_dir}' and notes tagged `status: draft-by-gemini` across workspaces. "
+                "Refine them with clear explanations, traps, callouts, change `status: draft-by-gemini` to `status: reviewed`, and summarize updates."
+            )
+            res = self.app.router.launch_interactive(
+                "raw_ingest" if self.app.keys.get_route("raw_ingest")["targetType"] == "agent" else "general_chat",
+                prompt,
+                title="HellGate Note Polish",
+                cwd=ws["rootPath"],
+                override=self.app._override_from_body(body),
+            )
+            self._send_json(200, res)
+            return
+
+        if path == "/api/settings":
+            updated = save_settings(self.app.paths, body)
+            self._send_json(200, {"ok": True, "settings": updated})
+            return
+
+        self._send_json(404, {"ok": False, "error": "Not found"})
+
+    # ── Dedicated Handler Helpers ──────────────────────────────────────────
+
+    def _resolve_workspace_root(self, workspace_id: str = "") -> Path:
+        if workspace_id:
+            for w in self.app.workspaces.list_workspaces():
+                if w["id"] == workspace_id and w["exists"]:
+                    return Path(w["rootPath"])
+        return Path(self.app.workspaces.get_default_workspace()["rootPath"])
+
+    def _sync_pathway_markdown(self, pathway_id: str) -> None:
+        settings = load_settings(self.app.paths)
+        if not settings.get("syncPathwaysToMarkdown", True):
+            return
+        try:
+            pw = self.app.study.get_pathway(pathway_id)
+            if not pw["isBuiltin"]:
+                ws_root = self._resolve_workspace_root("")
+                self.app.study.export_pathway_markdown(pw, ws_root)
+        except Exception:
+            pass
+
+    def _handle_tutor(self, body: dict[str, Any]) -> None:
+        topics = str(body.get("topics") or "").strip()
+        if not topics:
+            raise ValueError("Please enter at least one topic.")
+        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        unit_title = str(body.get("subject") or "General").strip()
+        mode = str(body.get("mode") or "interactive")
+        save_note = bool(body.get("saveNote", True))
+        make_canvas = bool(body.get("makeCanvas", True))
+        with_practice = bool(body.get("withPractice", True))
+
+        ws = Path(self.app.workspaces.get_default_workspace()["rootPath"])
+        dest_dir = ws / "notes" / pathway_id
+        prompt = (
+            f"Teach and explain these topic(s) for pathway '{pathway_id}' ({unit_title}): {topics}.\n"
+            "Start with core intuition, exact principles/formulas, common traps, and worked examples."
+        )
+        if save_note:
+            prompt += f" Save a clean Markdown note into '{dest_dir}'."
+        if make_canvas:
+            prompt += f" Update or create a related .canvas diagram in '{ws / 'whiteboards'}'."
+        if with_practice:
+            prompt += " Finish with 1-2 targeted practice checks."
+
+        ov = self.app._override_from_body(body)
+        target = self.app.router.resolve_target("tutor", ov)
+        if mode == "interactive" and target["targetType"] == "agent":
+            res = self.app.router.launch_interactive("tutor", prompt, title=f"Tutor · {topics[:28]}", cwd=ws, override=ov)
+            self._send_json(200, {"ok": True, **res})
+            return
+
+        def bg_fn() -> str:
+            reply, used = self.app.router.execute_text("tutor", prompt, override=ov, cwd=ws)
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            slug = re.sub(r"[^A-Za-z0-9]+", "-", topics)[:40].strip("-") or "note"
+            out = dest_dir / f"{slug}-{date.today().isoformat()}.md"
+            out.write_text(f"# {topics}\n\n{reply}\n", encoding="utf-8")
+            return f"Saved via {used['targetType']}:{used['targetId']} -> {out}"
+
+        job = self.app.jobs.start_fn(f"Tutor Notes: {topics[:32]}", bg_fn)
+        self._send_json(200, {"ok": True, "job": job})
+
+    def _handle_check_solution(self, body: dict[str, Any]) -> None:
+        topic = str(body.get("topic") or "Practice Question").strip()
+        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        subject = str(body.get("subject") or "General").strip()
+        question = str(body.get("question") or "").strip()
+        sol_text = str(body.get("solutionText") or "").strip()
+        file_name = str(body.get("fileName") or "").strip()
+        file_b64 = str(body.get("fileBase64") or "").strip()
+        mode = str(body.get("mode") or "interactive")
+        if not sol_text and not file_b64:
+            raise ValueError("Upload a solution file or paste your solution text.")
+
+        ws = Path(self.app.workspaces.get_default_workspace()["rootPath"])
+        sub_dir = ws / "submissions" / pathway_id
+        sub_dir.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+        if file_b64:
+            if "," in file_b64 and file_b64.startswith("data:"):
+                file_b64 = file_b64.split(",", 1)[1]
+            raw_bytes = base64.b64decode(file_b64)
+            if len(raw_bytes) > 15 * 1024 * 1024:
+                raise ValueError("Uploaded file exceeds 15 MB limit.")
+            safe_fn = re.sub(r"[^A-Za-z0-9._-]+", "-", file_name or "solution.png").strip(".-") or "solution.bin"
+            saved_file = sub_dir / f"{ts}-{safe_fn}"
+            saved_file.write_bytes(raw_bytes)
+        else:
+            safe_t = re.sub(r"[^A-Za-z0-9._-]+", "-", topic)[:36].strip("-") or "attempt"
+            saved_file = sub_dir / f"{ts}-{safe_t}.md"
+            saved_file.write_text(f"# Submission ({topic})\n\n## Question\n{question}\n\n## Attempt\n{sol_text}\n", encoding="utf-8")
+
+        mistakes_file = ws / "Mistakes-and-Improvements.md"
+        prompt = (
+            f"Review and grade submitted solution for '{subject}' — '{topic}'.\n"
+            f"Submission file: '{saved_file}'.\n"
+            + (f"Question: {question}\n" if question else "")
+            + (f"Attempt:\n{sol_text}\n" if sol_text else "")
+            + f"Point out conceptual/calculation gaps, give the exact fix, and append a concise improvement log to '{mistakes_file}'."
+        )
+        ov = self.app._override_from_body(body)
+        target = self.app.router.resolve_target("solution_grader", ov)
+        if mode == "interactive" and target["targetType"] == "agent":
+            res = self.app.router.launch_interactive("solution_grader", prompt, title=f"Check · {topic[:26]}", cwd=ws, override=ov)
+            self._send_json(200, {"ok": True, "savedFile": str(saved_file), **res})
+            return
+
+        def bg_fn() -> str:
+            reply, used = self.app.router.execute_text("solution_grader", prompt, override=ov, cwd=ws)
+            with open(mistakes_file, "a", encoding="utf-8") as fh:
+                fh.write(f"\n## {date.today().isoformat()} — {topic}\n\n{reply}\n")
+            return f"Graded via {used['targetType']}:{used['targetId']} -> appended {mistakes_file}"
+
+        job = self.app.jobs.start_fn(f"Check Solution: {topic[:30]}", bg_fn)
+        self._send_json(200, {"ok": True, "job": job, "savedFile": str(saved_file)})
+
+    def _handle_generate_pyq(self, body: dict[str, Any]) -> None:
+        topics = str(body.get("topics") or "").strip()
+        if not topics:
+            raise ValueError("Please enter topic(s) for question generation.")
+        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        subject = str(body.get("subject") or "General").strip()
+        hard = _safe_int(body.get("hard", 4), 4, minimum=0, maximum=30)
+        medium = _safe_int(body.get("medium", 4), 4, minimum=0, maximum=30)
+        low = _safe_int(body.get("low", 2), 2, minimum=0, maximum=30)
+        if hard + medium + low == 0:
+            raise ValueError("Total questions must be at least 1.")
+        mode = str(body.get("mode") or "interactive")
+        ws = Path(self.app.workspaces.get_default_workspace()["rootPath"])
+        pyq_dir = ws / "quizzes" / pathway_id
+        pyq_dir.mkdir(parents=True, exist_ok=True)
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", topics)[:36].strip("-") or subject
+        out_file = pyq_dir / f"{slug}-{date.today().isoformat()}.md"
+        prompt = (
+            f"Generate a practice quiz / PYQ mix for '{pathway_id}' on '{topics}' ({subject}): {hard} Hard, {medium} Medium, {low} Low difficulty.\n"
+            f"Include clear questions + collapsible answers (`> [!tip]- Answer & Solution`). Save to '{out_file}'."
+        )
+        ov = self.app._override_from_body(body)
+        target = self.app.router.resolve_target("quiz_pyq", ov)
+        if mode == "interactive" and target["targetType"] == "agent":
+            res = self.app.router.launch_interactive("quiz_pyq", prompt, title=f"Quiz · {topics[:26]}", cwd=ws, override=ov)
+            self._send_json(200, {"ok": True, "outFile": str(out_file), **res})
+            return
+
+        def bg_fn() -> str:
+            reply, used = self.app.router.execute_text("quiz_pyq", prompt, override=ov, cwd=ws)
+            out_file.write_text(f"# Quiz: {topics}\n\n{reply}\n", encoding="utf-8")
+            return f"Generated via {used['targetType']}:{used['targetId']} -> {out_file}"
+
+        job = self.app.jobs.start_fn(f"Quiz Mix ({hard}H/{medium}M/{low}L): {topics[:26]}", bg_fn)
+        self._send_json(200, {"ok": True, "job": job, "outFile": str(out_file)})
+
+    def _handle_log_study(self, topic: str, mins: int) -> None:
+        ws = Path(self.app.workspaces.get_default_workspace()["rootPath"])
+        daily_dir = ws / "daily"
+        daily_dir.mkdir(parents=True, exist_ok=True)
+        daily_file = daily_dir / f"{date.today().isoformat()}.md"
+        ts = datetime.now().strftime("%H:%M")
+        with open(daily_file, "a", encoding="utf-8") as fh:
+            if daily_file.stat().st_size == 0:
+                fh.write(f"# Daily Log — {date.today().isoformat()}\n\n## Study Log\n")
+            fh.write(f"- [{ts}] **{mins}m** — {topic}\n")
+        self._send_json(200, {"ok": True, "file": str(daily_file)})
+
+    def _handle_clip_youtube(self, body: dict[str, Any]) -> None:
+        title = str(body.get("title") or "YouTube Video").strip()
+        url = str(body.get("url") or "").strip()
+        vid, clean_url = self.app.media.normalize_youtube_url(url)
+        if not vid:
+            raise ValueError("Invalid YouTube URL")
+        raw_dir = self.app.workspaces.raw_inbox_dir()
+        safe_title = re.sub(r'[\\/:*?"<>|]+', "-", title).strip(" .-")[:120] or f"youtube-{vid}"
+        out_path = raw_dir / f"{safe_title}.md"
+        if out_path.exists():
+            out_path = raw_dir / f"{safe_title}-{vid}.md"
+        transcript = str(body.get("transcript") or "").strip()
+        has_tr = bool(body.get("hasTranscript", bool(transcript)))
+        tr_src = str(body.get("transcriptSource") or ("youtube" if has_tr else "gemini-api")).strip()
+        author = str(body.get("author") or "").strip()
+        published = str(body.get("published") or "").strip()
+        description = str(body.get("description") or "").strip()
+        tr_heading = "## Transcript (Local Whisper Turbo)" if tr_src == "local-whisper" else "## Transcript"
+        tr_section = f"\n{tr_heading}\n\n{transcript}\n" if transcript else ""
+        md = (
+            "---\n"
+            f'title: "{title.replace(chr(34), chr(92) + chr(34))}"\n'
+            f'source: "{clean_url}"\n'
+            + (f'author:\n  - "[[{author}]]"\n' if author else "")
+            + (f"published: {published}\n" if published else "")
+            + f"created: {date.today().isoformat()}\n"
+            f"has_transcript: {'true' if has_tr else 'false'}\n"
+            f"transcript_source: {tr_src}\n"
+            "tags:\n  - clippings\n  - youtube\n---\n"
+            f"![]({clean_url})\n\n{description}\n{tr_section}"
+        )
+        out_path.write_text(md, encoding="utf-8")
+        self._send_json(200, {"ok": True, "path": str(out_path)})
+
+    def _handle_convert_raw(self, body: dict[str, Any]) -> None:
+        settings = load_settings(self.app.paths)
+        ingest_bin = Path(str(settings.get("obsidianIngestBin") or "")).expanduser()
+        route = self.app.keys.get_route("raw_ingest")
+        if route and route["targetType"] == "local" and ingest_bin.is_file():
+            vault = str(body.get("vault") or "all").strip()
+            job = self.app.jobs.start_cmd("Convert Raw Inbox (obsidian-ingest)", [str(ingest_bin), vault])
+            self._send_json(200, {"ok": True, "job": job})
+            return
+
+        raw_dir = self.app.workspaces.raw_inbox_dir()
+        files = sorted(raw_dir.glob("*.md"))
+        if not files:
+            raise ValueError("Raw inbox is empty.")
+        ws = Path(self.app.workspaces.get_default_workspace()["rootPath"])
+
+        def run_ingest() -> str:
+            processed_dir = raw_dir / "_processed"
+            processed_dir.mkdir(parents=True, exist_ok=True)
+            notes_dir = ws / "notes"
+            notes_dir.mkdir(parents=True, exist_ok=True)
+            done_cnt = 0
+            for fp in files[:5]:
+                content = fp.read_text(encoding="utf-8", errors="ignore")[:16000]
+                prompt = f"Convert this clipped raw note into clean structured Obsidian/Markdown notes with key takeaways:\n\n{content}"
+                reply, _ = self.app.router.execute_text("raw_ingest", prompt, cwd=ws)
+                out = notes_dir / fp.name
+                out.write_text(f"---\ncreated: {date.today().isoformat()}\nstatus: reviewed\n---\n{reply}\n", encoding="utf-8")
+                shutil.move(str(fp), str(processed_dir / fp.name))
+                done_cnt += 1
+            return f"Converted {done_cnt} raw note(s) into {notes_dir}"
+
+        job = self.app.jobs.start_fn("Convert Raw Inbox", run_ingest)
+        self._send_json(200, {"ok": True, "job": job})
+
+    def _handle_agy(self, body: dict[str, Any]) -> None:
+        act = str(body.get("action") or "").strip()
+        account = str(body.get("account") or "").strip()
+        raw_cwd = os.path.expanduser(str(body.get("cwd") or "~"))
+        cwd = raw_cwd if os.path.isdir(raw_cwd) else str(Path.home())
+        mgr = self.app.platforms.agy_manager_bin()
+
+        if act == "refresh":
+            self._send_json(200, {"ok": True, "agy": self.app.platforms.agy_manager_status(refresh=True, include_doctor=True)})
+            return
+        if act == "run":
+            res = self.app.platforms.launch_terminal_session("agy", account_name=account, cwd=cwd, title=f"AGY · {account or 'default'}")
+            self._send_json(200, res)
+            return
+        if not mgr:
+            raise RuntimeError("agy-cli-manager was not found on PATH; use Run Parallel with HellGate profiles instead.")
+        settings = load_settings(self.app.paths)
+        pref = str(settings.get("preferredTerminal") or "auto")
+        if act == "relay":
+            spawn_terminal([mgr, "relay", "run"], title="AGY Relay (Auto-Failover)", cwd=cwd, preferred_terminal=pref)
+            self._send_json(200, {"ok": True, "launched": "relay"})
+            return
+        if act == "dashboard":
+            spawn_terminal([mgr, "dashboard"], title="AGY Manager TUI", cwd=cwd, preferred_terminal=pref)
+            self._send_json(200, {"ok": True, "launched": "dashboard"})
+            return
+        if act == "switch":
+            if not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", account):
+                raise ValueError("Valid account name is required.")
+            proc = subprocess.run([mgr, "switch", account], capture_output=True, text=True, timeout=20, check=False)
+            if proc.returncode != 0:
+                raise RuntimeError((proc.stderr or proc.stdout or f"switch exited {proc.returncode}").strip())
+            self._send_json(200, {"ok": True, "agy": self.app.platforms.agy_manager_status(include_doctor=True)})
+            return
+        raise ValueError("Unknown AGY action.")
+
+
+def create_server(host: str = "127.0.0.1", port: int = 8765, app: HellGateApp | None = None) -> tuple[ThreadingHTTPServer, HellGateApp]:
+    hg_app = app or HellGateApp()
+    handler = partial(HellGateRequestHandler, hg_app)
+    srv = ThreadingHTTPServer((host, port), handler)
+    return srv, hg_app
+
+
+def serve(host: str | None = None, port: int | None = None, *, root: str | None = None) -> None:
+    paths = resolve_paths(root)
+    settings = load_settings(paths)
+    bind_host = host or str(settings["host"])
+    bind_port = int(port or settings["port"])
+    app = HellGateApp(paths=paths)
+    app.focus.start_background_loop()
+    srv, _ = create_server(bind_host, bind_port, app=app)
+    print(f"HellGate listening at http://{bind_host}:{bind_port}")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()

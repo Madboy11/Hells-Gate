@@ -1,0 +1,1409 @@
+"use strict";
+
+let STATE = null;
+let SCHED_DATA = null;
+let AGY_DATA = null;
+let SELECTED_DAY = null;
+let ACTIVE_PATHWAY_ID = "gate-cs-2027";
+let PREVIEW_DRAFT = null;
+let CURRENT_PREVIEW = "";
+const OPEN_UNITS = new Set(["05-Programming-DS"]);
+
+function el(tag, props, children) {
+  const node = document.createElement(tag);
+  if (props) {
+    Object.entries(props).forEach(([k, v]) => {
+      if (v === null || v === undefined) return;
+      if (k === "className") node.className = v;
+      else if (k === "textContent") node.textContent = v;
+      else if (k === "onClick") node.addEventListener("click", v);
+      else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
+      else if (k in node && k !== "list") node[k] = v;
+      else node.setAttribute(k, String(v));
+    });
+  }
+  (children || []).forEach(ch => {
+    if (ch !== null && ch !== undefined) {
+      node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+    }
+  });
+  return node;
+}
+
+function clearNode(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3600);
+}
+
+async function safeAction(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    showToast(e && e.message ? e.message : String(e));
+  }
+}
+
+async function apiGet(path) {
+  const res = await fetch(path);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function apiPost(path, payload) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+function switchTab(name, syncHash = true) {
+  const valid = document.getElementById("tab-" + name) ? name : "overview";
+  document.querySelectorAll("#nav button").forEach(b => {
+    const isAct = b.dataset.tab === valid;
+    b.classList.toggle("active", isAct);
+    if (isAct) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === "tab-" + valid));
+  if (syncHash && location.hash !== "#" + valid) {
+    history.replaceState(null, "", "#" + valid);
+  }
+}
+
+function selectStudySubtab(subName) {
+  document.querySelectorAll(".subtab").forEach(b => {
+    const isAct = b.dataset.studytab === subName;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", isAct ? "true" : "false");
+  });
+  document.querySelectorAll(".study-sub").forEach(s => s.classList.toggle("active", s.id === "studysub-" + subName));
+}
+
+function showPathwayBuilder(force) {
+  const card = document.getElementById("pathway-builder-card");
+  card.style.display = (typeof force === "boolean" ? force : card.style.display === "none") ? "block" : "none";
+}
+
+function fmtMins(m) {
+  m = Math.max(0, Math.round(Number(m || 0)));
+  if (m < 60) return m + "m";
+  const h = Math.floor(m / 60), r = m % 60;
+  return r === 0 ? (h + "h") : (h + "h " + r + "m");
+}
+
+function makePctBar(val, width = 88) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) {
+    return el("span", { className: "count-mono", textContent: "-" });
+  }
+  const v = Math.max(0, Math.min(100, Math.round(Number(val))));
+  const color = v <= 10 ? "var(--warn)" : (v <= 40 ? "var(--accent)" : "var(--ok)");
+  return el("div", { style: "display:flex;align-items:center;gap:8px;" }, [
+    el("div", { className: "bar-track", style: `width:${width}px;` }, [
+      el("div", { className: `bar-fill ${v === 100 ? "done" : ""}`, style: `width:${v}%;background:${color};` }),
+    ]),
+    el("span", { className: "count-mono", textContent: `${v}%` }),
+  ]);
+}
+
+function activePathway() {
+  const list = (STATE && STATE.pathways) || [];
+  return list.find(p => p.id === ACTIVE_PATHWAY_ID) || list[0] || null;
+}
+
+async function refreshState() {
+  STATE = await apiGet("/api/state");
+  renderAll();
+}
+
+function renderAll() {
+  if (!STATE) return;
+  const pathways = STATE.pathways || [];
+  const activePw = activePathway();
+  if (activePw) ACTIVE_PATHWAY_ID = activePw.id;
+
+  const platforms = STATE.platforms || [];
+  const connPlats = platforms.filter(p => p.connected);
+  const totalAccounts = platforms.reduce((acc, p) => acc + (p.profiles || []).length, 0);
+  const keys = STATE.keys || [];
+  const enabledKeys = keys.filter(k => k.enabled);
+
+  document.getElementById("aside-sys").textContent = `${STATE.system.os} · v${STATE.version}`;
+  document.getElementById("nav-ov").textContent = `${pathways.length}p`;
+  document.getElementById("nav-study").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
+  document.getElementById("nav-raw").textContent = String(STATE.totalRaw || 0);
+  document.getElementById("nav-agents").textContent = `${connPlats.length}/${platforms.length}`;
+  document.getElementById("nav-port").textContent = String(STATE.system.port);
+
+  document.getElementById("st-cov").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
+  document.getElementById("st-cov-sub").textContent = activePw
+    ? `${activePw.title}: ${activePw.completedTopics}/${activePw.totalTopics}`
+    : "No pathways";
+  if (STATE.focus) renderFocusUI(STATE.focus);
+  document.getElementById("st-mins").textContent = `${(STATE.focus && STATE.focus.minutesToday) || 0}m`;
+  document.getElementById("st-blocks").textContent = `${(STATE.focus && STATE.focus.sessionsToday) || 0} blocks · ${(STATE.focus && STATE.focus.streakDays) || 0}d streak`;
+  document.getElementById("st-agents").textContent = String(connPlats.length);
+  document.getElementById("st-accounts").textContent = `${totalAccounts} isolated account(s)`;
+  document.getElementById("st-keys").textContent = String(enabledKeys.length);
+  document.getElementById("st-raw-sub").textContent = `${STATE.totalRaw || 0} pending clip(s)`;
+
+  document.getElementById("platforms-dot").classList.toggle("off", connPlats.length === 0 && enabledKeys.length === 0);
+  document.getElementById("platforms-aside").textContent = `${connPlats.length} agent(s) · ${enabledKeys.length} key(s)`;
+
+  renderOverview();
+  renderStudyTab();
+  renderWorkspacesTab();
+  renderAgentsAndKeys();
+  renderSettingsTab();
+}
+
+function renderJobsBox(jobs) {
+  const jBox = document.getElementById("jobs-box");
+  clearNode(jBox);
+  if (!jobs || jobs.length === 0) {
+    jBox.textContent = "No jobs started in this session yet.";
+    return;
+  }
+  jobs.slice(0, 5).forEach(j => {
+    jBox.appendChild(
+      el("div", { style: "margin-bottom:10px;" }, [
+        el("div", { style: "display:flex;justify-content:space-between;font-size:12px;" }, [
+          el("strong", { textContent: j.title }),
+          el("span", { className: "pill", textContent: `${j.status} · ${j.startedAt}` }),
+        ]),
+        el("pre", { className: "log-view", textContent: j.log }),
+      ])
+    );
+  });
+}
+
+function renderOverview() {
+  const pwBody = document.querySelector("#ov-pathways-table tbody");
+  clearNode(pwBody);
+  const pathways = STATE.pathways || [];
+  if (pathways.length === 0) {
+    pwBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No pathways created yet." })]));
+  } else {
+    pathways.forEach(p => {
+      const targetText = p.daysLeft !== null && p.daysLeft !== undefined ? `${p.daysLeft}d` : (p.targetDate || "-");
+      pwBody.appendChild(
+        el("tr", null, [
+          el("td", null, [el("strong", { textContent: p.title }), " ", el("span", { className: "pill", textContent: p.category })]),
+          el("td", null, [makePctBar(p.coveragePct, 84)]),
+          el("td", { className: "count-mono", textContent: targetText }),
+          el("td", null, [
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Open",
+              onClick: () => { ACTIVE_PATHWAY_ID = p.id; renderStudyTab(); switchTab("study"); },
+            }),
+          ]),
+        ])
+      );
+    });
+  }
+
+  const ovAgents = document.getElementById("ov-agents-box");
+  clearNode(ovAgents);
+  (STATE.platforms || []).forEach(p => {
+    const profCount = (p.profiles || []).length;
+    const cls = p.connected ? (p.available ? "ok" : "warn") : "";
+    const status = p.connected ? (p.available ? "connected" : "missing binary") : "disconnected";
+    const row = el("div", { className: "task-card", style: "margin-bottom:6px;" }, [
+      el("div", null, [el("strong", { textContent: p.label }), " ", el("span", { className: `pill ${cls}`, textContent: status })]),
+      el("div", { className: "row-actions" }, [
+        el("span", { className: "count-mono", textContent: `${profCount} acct(s)` }),
+        p.connected && p.available
+          ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+          : null,
+      ]),
+    ]);
+    ovAgents.appendChild(row);
+  });
+
+  renderJobsBox(STATE.jobs || []);
+}
+
+function populateEngineSelects() {
+  const plats = (STATE.platforms || []).filter(p => p.connected);
+  const keys = (STATE.keys || []).filter(k => k.enabled);
+  const populate = (selId, allowLocal) => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const prev = sel.value;
+    clearNode(sel);
+    sel.appendChild(el("option", { value: "", textContent: "Routed Default (Task Routing Matrix)" }));
+    plats.forEach(p => {
+      sel.appendChild(el("option", { value: `agent:${p.id}`, textContent: `Agent: ${p.label}` }));
+      (p.profiles || []).forEach(pr => {
+        sel.appendChild(el("option", { value: `agent:${p.id}:${pr.name}`, textContent: `Agent: ${p.id} [${pr.name}]` }));
+      });
+    });
+    keys.forEach(k => {
+      sel.appendChild(el("option", { value: `key:${k.id}`, textContent: `Key: ${k.label} (${k.provider})` }));
+    });
+    if (allowLocal) sel.appendChild(el("option", { value: "local", textContent: "Local Structural Parser (Offline)" }));
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  };
+  populate("pw-engine", true);
+  populate("tut-engine", false);
+  populate("pyq-engine", false);
+  populate("chk-engine", false);
+
+  const wsSel = document.getElementById("pw-workspace");
+  if (wsSel) {
+    const prevWs = wsSel.value;
+    clearNode(wsSel);
+    (STATE.workspaces || []).forEach(w => {
+      wsSel.appendChild(el("option", { value: w.id, textContent: `${w.name} (${w.kind})` }));
+    });
+    if (prevWs && [...wsSel.options].some(o => o.value === prevWs)) wsSel.value = prevWs;
+  }
+}
+
+function renderStudyTab() {
+  populateEngineSelects();
+  const chips = document.getElementById("study-pathway-chips");
+  clearNode(chips);
+  (STATE.pathways || []).forEach(p => {
+    chips.appendChild(
+      el("button", {
+        type: "button",
+        className: `chip ${p.id === ACTIVE_PATHWAY_ID ? "active" : ""}`,
+        textContent: `${p.title} (${p.coveragePct}%)`,
+        onClick: () => { ACTIVE_PATHWAY_ID = p.id; renderStudyTab(); },
+      })
+    );
+  });
+  renderActivePathway();
+}
+
+function renderActivePathway() {
+  const pw = activePathway();
+  if (!pw) return;
+  document.getElementById("active-pw-title").textContent = pw.title;
+  document.getElementById("active-pw-desc").textContent =
+    (pw.description || "") + (pw.targetDate ? ` · Target: ${pw.targetDate}` : "");
+  document.getElementById("btn-del-pathway").style.display = pw.isBuiltin ? "none" : "inline-flex";
+  document.getElementById("syl-summary").textContent = `${pw.completedTopics} / ${pw.totalTopics} topics completed`;
+  document.getElementById("syl-rem").textContent = `${pw.remainingTopics} remaining`;
+  document.getElementById("syl-pct").textContent = `${pw.coveragePct}%`;
+  document.getElementById("syl-bar").style.width = `${pw.coveragePct}%`;
+
+  const units = pw.units || [];
+  ["tut-subj", "pyq-subj", "chk-subj"].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    clearNode(sel);
+    units.forEach(u => sel.appendChild(el("option", { value: u.title, textContent: `${u.num}. ${u.title}` })));
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  });
+
+  const q = (document.getElementById("syl-search").value || "").trim().toLowerCase();
+  const host = document.getElementById("syl-sections");
+  clearNode(host);
+
+  units.forEach(u => {
+    const topics = q
+      ? (u.topics || []).filter(t => t.title.toLowerCase().includes(q) || (t.details || "").toLowerCase().includes(q) || u.title.toLowerCase().includes(q))
+      : (u.topics || []);
+    if (q && topics.length === 0) return;
+
+    const isOpen = Boolean(q || OPEN_UNITS.has(u.folder) || !pw.isBuiltin);
+    const wrap = el("div", { className: "syl-sec" + (isOpen ? " open" : "") });
+    const head = el("div", {
+      className: "syl-sec-head",
+      role: "button",
+      tabIndex: 0,
+      "aria-expanded": isOpen ? "true" : "false",
+    }, [
+      el("div", { className: "syl-sec-title", textContent: `${u.num}. ${u.title}` }),
+      el("div", { className: "syl-sec-meta" }, [
+        makePctBar(u.pct, 76),
+        el("span", { className: "count-mono", textContent: `${u.done}/${u.total}` }),
+      ]),
+    ]);
+    const toggleUnit = () => {
+      if (OPEN_UNITS.has(u.folder)) OPEN_UNITS.delete(u.folder);
+      else OPEN_UNITS.add(u.folder);
+      const nowOpen = wrap.classList.toggle("open");
+      head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+    };
+    head.addEventListener("click", toggleUnit);
+    head.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        toggleUnit();
+      }
+    });
+    wrap.appendChild(head);
+
+    const listEl = el("div", { className: "syl-topics" });
+    topics.forEach(t => {
+      const cb = el("input", { type: "checkbox", checked: !!t.done, "aria-label": t.title });
+      cb.addEventListener("change", () => safeAction(async () => {
+        await apiPost("/api/study/topic/toggle", { id: t.id, done: cb.checked });
+        await refreshState();
+      }));
+      const txtWrap = el("div", null, [
+        el("div", { className: "topic-name", textContent: t.title }),
+        t.details ? el("div", { className: "topic-details", textContent: t.details }) : null,
+      ]);
+      const row = el("div", { className: "topic-row" + (t.done ? " done" : "") }, [
+        el("div", { className: "topic-left" }, [cb, txtWrap]),
+        el("div", { className: "topic-actions" }, [
+          el("button", {
+            type: "button",
+            className: "btn sm primary",
+            textContent: "Learn",
+            onClick: () => {
+              document.getElementById("tut-subj").value = u.title;
+              document.getElementById("tut-topics").value = t.title + (t.details ? ` (${t.details})` : "");
+              selectStudySubtab("tutor");
+            },
+          }),
+          el("button", {
+            type: "button",
+            className: "btn sm",
+            textContent: "Quiz",
+            onClick: () => {
+              document.getElementById("pyq-subj").value = u.title;
+              document.getElementById("pyq-topics").value = t.title;
+              selectStudySubtab("quiz");
+            },
+          }),
+        ]),
+      ]);
+      listEl.appendChild(row);
+    });
+    wrap.appendChild(listEl);
+    host.appendChild(wrap);
+  });
+}
+
+function renderEditablePreview(draft) {
+  PREVIEW_DRAFT = draft;
+  document.getElementById("pw-preview-title").value = draft.title || "";
+  const content = document.getElementById("pw-preview-content");
+  clearNode(content);
+  (draft.units || []).forEach((u, uIdx) => {
+    const unitTitleInp = el("input", {
+      type: "text",
+      value: u.title || "",
+      "aria-label": `Unit ${uIdx + 1} title`,
+      style: "max-width:420px;",
+    });
+    unitTitleInp.addEventListener("input", () => { u.title = unitTitleInp.value; });
+
+    const topicsText = el("textarea", {
+      rows: Math.max(2, Math.min(8, (u.topics || []).length)),
+      "aria-label": `Topics for unit ${uIdx + 1}`,
+      value: (u.topics || []).map(t => t.title + (t.details ? `: ${t.details}` : "")).join("\n"),
+    });
+    topicsText.addEventListener("input", () => {
+      u.topics = topicsText.value.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
+        const idx = line.indexOf(":");
+        return idx > 0
+          ? { title: line.slice(0, idx).trim(), details: line.slice(idx + 1).trim() }
+          : { title: line, details: "" };
+      });
+    });
+
+    content.appendChild(
+      el("div", { className: "syl-sec open", style: "margin-bottom:10px;padding:12px;" }, [
+        el("div", { className: "field" }, [el("label", { textContent: `Unit ${u.num} Title` }), unitTitleInp]),
+        el("div", { className: "field", style: "margin-bottom:0;" }, [el("label", { textContent: "Topics (one per line; optional `title: details`)" }), topicsText]),
+      ])
+    );
+  });
+  document.getElementById("pw-preview-box").style.display = "block";
+}
+
+async function generatePathway(saveImmediately, forceLocal = false) {
+  const engineVal = forceLocal ? "local" : document.getElementById("pw-engine").value;
+  const mode = engineVal === "local" ? "local" : "ai";
+  const wsId = document.getElementById("pw-workspace").value;
+  showToast(mode === "ai" ? "Structuring pathway with AI..." : "Parsing outline locally...");
+  const res = await apiPost("/api/study/pathways/generate", {
+    title: document.getElementById("pw-title").value.trim(),
+    category: document.getElementById("pw-cat").value,
+    targetDate: document.getElementById("pw-date").value,
+    details: document.getElementById("pw-details").value.trim(),
+    rawInput: document.getElementById("pw-raw").value,
+    engine: engineVal,
+    workspaceId: wsId,
+    mode,
+    saveImmediately,
+  });
+  if (res.pathway) {
+    PREVIEW_DRAFT = null;
+    document.getElementById("pw-preview-box").style.display = "none";
+    ACTIVE_PATHWAY_ID = res.pathway.id;
+    showPathwayBuilder(false);
+    showToast(`Added pathway "${res.pathway.title}"`);
+    await refreshState();
+    return;
+  }
+  renderEditablePreview(res.draft);
+  showToast("Preview generated — edit if needed and save");
+}
+
+// ── WORKSPACES & RAW INBOX ─────────────────────────────────────────────────
+
+function renderWorkspacesTab() {
+  const wsBody = document.querySelector("#ws-table tbody");
+  clearNode(wsBody);
+  (STATE.workspaces || []).forEach(w => {
+    wsBody.appendChild(
+      el("tr", null, [
+        el("td", null, [el("strong", { textContent: w.name }), " ", w.isDefault ? el("span", { className: "pill ok", textContent: "default" }) : null]),
+        el("td", { className: "count-mono", textContent: w.rootPath }),
+        el("td", null, [el("span", { className: "pill", textContent: w.kind })]),
+        el("td", null, [el("span", { className: `pill ${w.exists ? "ok" : "warn"}`, textContent: w.exists ? "ready" : "missing" })]),
+        el("td", null, [
+          el("button", {
+            type: "button",
+            className: "btn sm danger",
+            textContent: "Remove",
+            onClick: () => safeAction(async () => {
+              await apiPost("/api/workspaces/delete", { id: w.id });
+              showToast("Workspace removed");
+              await refreshState();
+            }),
+          }),
+        ]),
+      ])
+    );
+  });
+
+  const rawBox = document.getElementById("raw-summary");
+  clearNode(rawBox);
+  (STATE.rawInbox || []).forEach(r => {
+    const line = el("div", { style: "margin-bottom:6px;" }, [
+      el("strong", { textContent: `${r.vault}/raw/` }),
+      ` (${r.processedCount} processed): `,
+    ]);
+    if ((r.pending || []).length === 0) {
+      line.appendChild(el("span", { className: "count-mono", textContent: "Empty" }));
+    } else {
+      r.pending.forEach(f => {
+        const rel = `${r.vault}/raw/${f}`;
+        line.appendChild(el("button", { type: "button", className: "chip", textContent: f, onClick: () => safeAction(() => previewNote(rel)) }));
+        line.appendChild(document.createTextNode(" "));
+      });
+    }
+    rawBox.appendChild(line);
+  });
+  if ((STATE.draftNotes || []).length > 0) {
+    const dRow = el("div", { style: "margin-top:8px;" }, ["Drafts waiting review: "]);
+    STATE.draftNotes.forEach(p => {
+      dRow.appendChild(el("button", { type: "button", className: "chip", textContent: p, onClick: () => safeAction(() => previewNote(p)) }));
+      dRow.appendChild(document.createTextNode(" "));
+    });
+    rawBox.appendChild(dRow);
+  }
+
+  const bList = document.getElementById("browser-list");
+  clearNode(bList);
+  const files = [...(STATE.canvasFiles || []).slice(0, 8), ...(STATE.recentNotes || [])];
+  if (files.length === 0) {
+    bList.appendChild(el("span", { className: "sub", textContent: "No Markdown notes or Canvas diagrams found yet." }));
+  } else {
+    files.forEach(p => {
+      bList.appendChild(
+        el("button", { type: "button", className: "chip", style: "text-align:left;", textContent: p, onClick: () => safeAction(() => previewNote(p)) })
+      );
+    });
+  }
+}
+
+async function previewNote(relPath) {
+  const data = await apiGet("/api/note?path=" + encodeURIComponent(relPath));
+  CURRENT_PREVIEW = relPath;
+  document.getElementById("preview-title").textContent = relPath;
+  document.getElementById("preview-body").textContent = data.content || "";
+  document.getElementById("preview-open-btn").style.display = "inline-flex";
+}
+
+// ── AGENTS, MULTI-ACCOUNT & EXTERNAL KEYS ──────────────────────────────────
+
+function renderAgentsAndKeys() {
+  const grid = document.getElementById("platforms-grid");
+  clearNode(grid);
+  const plats = STATE.platforms || [];
+
+  plats.forEach(p => {
+    const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:6px;" });
+    if ((p.profiles || []).length === 0) {
+      profContainer.appendChild(el("span", { className: "count-mono", textContent: "No separate profiles yet — add below." }));
+    } else {
+      (p.profiles || []).forEach(pr => {
+        profContainer.appendChild(
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;" }, [
+            el("div", null, [
+              el("strong", { textContent: pr.label || pr.name }),
+              pr.accountEmail ? el("span", { className: "count-mono", textContent: ` (${pr.accountEmail})` }) : null,
+              " ",
+              pr.isDefault ? el("span", { className: "pill ok", textContent: "active" }) : null,
+            ]),
+            el("div", { className: "row-actions" }, [
+              el("button", { type: "button", className: "btn sm primary", textContent: "Run Parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
+              pr.source === "hellgate" && !pr.isDefault
+                ? el("button", {
+                    type: "button",
+                    className: "btn sm",
+                    textContent: "Default",
+                    onClick: () => safeAction(async () => {
+                      await apiPost("/api/platforms/profile/default", { platformId: p.id, name: pr.name });
+                      await refreshState();
+                    }),
+                  })
+                : null,
+              pr.source === "hellgate"
+                ? el("button", {
+                    type: "button",
+                    className: "btn sm danger",
+                    textContent: "Del",
+                    onClick: () => safeAction(async () => {
+                      await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
+                      await refreshState();
+                    }),
+                  })
+                : null,
+            ]),
+          ])
+        );
+      });
+    }
+
+    const binInp = el("input", { type: "text", value: p.binaryPath || "", placeholder: `Custom binary path (default: ${p.binaryName})`, "aria-label": `Binary path for ${p.label}`, style: "flex:1;min-width:140px;" });
+    const nameInp = el("input", { type: "text", placeholder: "New account (e.g. work)", "aria-label": `Account name for ${p.label}`, style: "width:150px;" });
+    const emailInp = el("input", { type: "text", placeholder: "Email (optional)", "aria-label": `Email for ${p.label}`, style: "width:150px;" });
+
+    grid.appendChild(
+      el("div", { className: `platform-card ${p.connected ? "" : "disconnected"}` }, [
+        el("div", { className: "card-head", style: "margin-bottom:4px;" }, [
+          el("div", null, [
+            el("h3", { textContent: p.label }),
+            el("div", { className: "count-mono", textContent: p.available ? p.resolvedPath : `Binary '${p.binaryName}' not found on PATH` }),
+          ]),
+          el("div", { className: "row-actions" }, [
+            el("button", {
+              type: "button",
+              className: `btn sm ${p.connected ? "accent" : ""}`,
+              textContent: p.connected ? "Connected" : "Disconnected",
+              onClick: () => safeAction(async () => {
+                await apiPost("/api/platforms/toggle", { platformId: p.id, connected: !p.connected });
+                showToast(`${p.id} ${!p.connected ? "connected" : "disconnected"}`);
+                await refreshState();
+              }),
+            }),
+            p.isCustom
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm danger",
+                  textContent: "Delete",
+                  onClick: () => safeAction(async () => {
+                    await apiPost("/api/platforms/custom/delete", { platformId: p.id });
+                    await refreshState();
+                  }),
+                })
+              : null,
+          ]),
+        ]),
+        el("div", { className: "sub", textContent: (p.config && p.config.description) || "" }),
+        profContainer,
+        el("div", { className: "row-actions", style: "margin-top:4px;" }, [
+          nameInp,
+          emailInp,
+          el("button", {
+            type: "button",
+            className: "btn sm",
+            textContent: "+ Account",
+            onClick: () => safeAction(async () => {
+              await apiPost("/api/platforms/profile", { platformId: p.id, name: nameInp.value.trim(), accountEmail: emailInp.value.trim() });
+              showToast(`Added isolated profile '${nameInp.value.trim()}' for ${p.id}`);
+              await refreshState();
+            }),
+          }),
+          p.connected && p.available
+            ? el("button", { type: "button", className: "btn sm", textContent: "Launch Default", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+            : null,
+        ]),
+        el("div", { className: "row-actions" }, [
+          binInp,
+          el("button", {
+            type: "button",
+            className: "btn sm",
+            textContent: "Set Binary",
+            onClick: () => safeAction(async () => {
+              await apiPost("/api/platforms/config", { platformId: p.id, binaryPath: binInp.value.trim() });
+              showToast(`Updated binary path for ${p.id}`);
+              await refreshState();
+            }),
+          }),
+        ]),
+      ])
+    );
+  });
+
+  // Live AGY quotas panel when agy-cli-manager is active
+  const agy = AGY_DATA || STATE.agy;
+  const agyCard = document.getElementById("agy-detail-card");
+  if (agy && agy.available) {
+    agyCard.style.display = "block";
+    const cwdSel = document.getElementById("agy-cwd");
+    const prevCwd = cwdSel.value;
+    clearNode(cwdSel);
+    cwdSel.appendChild(el("option", { value: "~", textContent: "Home (~)" }));
+    (STATE.workspaces || []).forEach(w => cwdSel.appendChild(el("option", { value: w.rootPath, textContent: w.name })));
+    if (prevCwd && [...cwdSel.options].some(o => o.value === prevCwd)) cwdSel.value = prevCwd;
+
+    const tbody = document.querySelector("#agy-table tbody");
+    clearNode(tbody);
+    (agy.accounts || []).forEach(a => {
+      const gem = (a.usage_families && a.usage_families.gemini) || {};
+      const ident = a.identity || {};
+      tbody.appendChild(
+        el("tr", null, [
+          el("td", null, [el("strong", { textContent: (a.name === agy.active ? "* " : "") + a.name })]),
+          el("td", null, [
+            el("div", { textContent: ident.email || "-" }),
+            el("div", { className: "count-mono", textContent: a.plan_type || "Standard" }),
+          ]),
+          el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
+          el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
+          el("td", null, [el("span", { className: "pill", textContent: a.status || "standby" })]),
+          el("td", null, [
+            el("div", { className: "row-actions" }, [
+              el("button", { type: "button", className: "btn sm primary", textContent: "Run Parallel", onClick: () => safeAction(() => agyAction("run", a.name)) }),
+              el("button", { type: "button", className: "btn sm", textContent: "Set Default", onClick: () => safeAction(() => agyAction("switch", a.name)) }),
+            ]),
+          ]),
+        ])
+      );
+    });
+  } else {
+    agyCard.style.display = "none";
+  }
+
+  // External API keys table (masked previews ONLY)
+  const kBody = document.querySelector("#keys-table tbody");
+  clearNode(kBody);
+  const keys = STATE.keys || [];
+  if (keys.length === 0) {
+    kBody.appendChild(el("tr", null, [el("td", { colSpan: 5, className: "sub", textContent: "No external API keys added yet." })]));
+  } else {
+    keys.forEach(k => {
+      kBody.appendChild(
+        el("tr", null, [
+          el("td", null, [el("strong", { textContent: k.label })]),
+          el("td", null, [el("div", { textContent: k.providerLabel }), el("div", { className: "count-mono", textContent: k.defaultModel })]),
+          el("td", { className: "count-mono", textContent: k.maskedPreview }),
+          el("td", null, [el("span", { className: `pill ${k.enabled ? "ok" : "warn"}`, textContent: k.enabled ? "active" : "disabled" })]),
+          el("td", null, [
+            el("div", { className: "row-actions" }, [
+              el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: "Test",
+                onClick: () => safeAction(async () => {
+                  showToast("Testing API key...");
+                  const res = await apiPost("/api/keys/test", { keyId: k.id });
+                  showToast("Key OK: " + (res.reply || "verified"));
+                }),
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: k.enabled ? "Disable" : "Enable",
+                onClick: () => safeAction(async () => {
+                  await apiPost("/api/keys/toggle", { keyId: k.id, enabled: !k.enabled });
+                  await refreshState();
+                }),
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm danger",
+                textContent: "Delete",
+                onClick: () => safeAction(async () => {
+                  await apiPost("/api/keys/delete", { keyId: k.id });
+                  showToast("Key deleted");
+                  await refreshState();
+                }),
+              }),
+            ]),
+          ]),
+        ])
+      );
+    });
+  }
+
+  // Task Routing Matrix
+  const rHost = document.getElementById("routing-list");
+  clearNode(rHost);
+  const connAgents = plats.filter(p => p.connected);
+  const enKeys = keys.filter(k => k.enabled);
+  (STATE.routes || []).forEach(r => {
+    const opts = [
+      ...connAgents.map(p => ({ val: `agent:${p.id}`, text: `Agent: ${p.label}` })),
+      ...enKeys.map(k => ({ val: `key:${k.id}`, text: `Key: ${k.label} (${k.provider})` })),
+    ];
+    if (r.taskKey === "raw_ingest") opts.push({ val: "local:obsidian-ingest", text: "Local Tool (obsidian-ingest)" });
+    if (r.taskKey === "yt_fallback") opts.push({ val: "local:local-transcribe", text: "Local Tool (local-transcribe)" });
+
+    const curVal = `${r.targetType}:${r.targetId}`;
+    if (!opts.some(o => o.val === curVal)) {
+      opts.unshift({ val: curVal, text: `[inactive] ${curVal}` });
+    }
+
+    const sel = el("select", { style: "flex:1;min-width:190px;", "aria-label": `Target for ${r.label}` },
+      opts.map(o => el("option", { value: o.val, selected: o.val === curVal, textContent: o.text }))
+    );
+    const acctInp = el("input", { type: "text", value: r.accountName, placeholder: "Account (optional)", style: "width:130px;", "aria-label": `Account profile for ${r.label}` });
+    const modelInp = el("input", { type: "text", value: r.model, placeholder: "Model override", style: "width:150px;", "aria-label": `Model override for ${r.label}` });
+
+    rHost.appendChild(
+      el("div", { className: "task-card", style: "flex-direction:column;align-items:stretch;gap:8px;" }, [
+        el("div", { style: "display:flex;justify-content:space-between;align-items:center;" }, [
+          el("div", null, [el("strong", { textContent: r.label }), el("div", { className: "topic-details", textContent: r.description })]),
+          el("span", { className: "pill", textContent: r.taskKey }),
+        ]),
+        el("div", { className: "row-actions" }, [
+          sel,
+          acctInp,
+          modelInp,
+          el("button", {
+            type: "button",
+            className: "btn sm primary",
+            textContent: "Save",
+            onClick: () => safeAction(async () => {
+              const raw = sel.value;
+              const idx = raw.indexOf(":");
+              await apiPost("/api/routing", {
+                taskKey: r.taskKey,
+                targetType: raw.slice(0, idx),
+                targetId: raw.slice(idx + 1),
+                accountName: acctInp.value.trim(),
+                model: modelInp.value.trim(),
+              });
+              showToast(`Saved route for ${r.taskKey}`);
+              await refreshState();
+            }),
+          }),
+        ]),
+      ])
+    );
+  });
+}
+
+async function launchPlatformSession(platformId, accountName) {
+  const cwdEl = document.getElementById("agy-cwd");
+  const cwd = (cwdEl && cwdEl.value) || "~";
+  const res = await apiPost("/api/platforms/launch", { platformId, accountName, cwd });
+  showToast(`Launched ${platformId}${accountName ? " (" + accountName + ")" : ""} via ${res.terminal}`);
+  setTimeout(() => safeAction(refreshState), 900);
+}
+
+async function loadAgy(refresh = false) {
+  if (refresh) showToast("Refreshing AGY quotas...");
+  AGY_DATA = await apiGet("/api/agy" + (refresh ? "?refresh=1" : ""));
+  renderAgentsAndKeys();
+  if (refresh) showToast("AGY quotas updated");
+}
+
+async function agyAction(action, account = "") {
+  const cwdEl = document.getElementById("agy-cwd");
+  const cwd = (cwdEl && cwdEl.value) || "~";
+  const res = await apiPost("/api/agy", { action, account, cwd });
+  if (res.agy) {
+    AGY_DATA = res.agy;
+    renderAgentsAndKeys();
+  }
+  showToast(`AGY ${action} executed`);
+  setTimeout(() => safeAction(refreshState), 900);
+}
+
+// ── FOCUS TIMER & ROUTINE ──────────────────────────────────────────────────
+
+function renderFocusUI(f) {
+  const running = !!f.running;
+  const phase = f.isBreak ? "BREAK" : (running ? "FOCUS" : "READY");
+  const t = f.timeText || "50:00";
+  const frac = Math.max(0, Math.min(1, Number(f.fraction || 0)));
+  const arc = document.getElementById("ov-focus-arc");
+  if (arc) {
+    arc.style.strokeDashoffset = String(163.36 * (1 - frac));
+    arc.style.stroke = f.isBreak ? "var(--ok)" : "var(--accent)";
+  }
+  document.getElementById("focus-dot").classList.toggle("off", !running);
+  document.getElementById("focus-aside").textContent = `Focus: ${t} (${phase.toLowerCase()})`;
+  document.getElementById("aside-focus-btn").textContent = running ? "Pause Timer" : "Start Timer";
+  document.getElementById("ov-focus-phase").textContent = phase;
+  document.getElementById("ov-focus-time").textContent = t;
+  document.getElementById("ov-guard-lbl").textContent = "Focus Guard: " + (f.guardEnabled ? "ON" : "OFF");
+  document.getElementById("ov-focus-toggle").textContent = running ? "Pause" : "Start";
+}
+
+async function focusAct(action) {
+  const res = await apiPost("/api/focus", { action });
+  if (res.focus) renderFocusUI(res.focus);
+}
+
+async function loadSchedule(day) {
+  if (day) SELECTED_DAY = day;
+  const q = SELECTED_DAY ? ("?day=" + encodeURIComponent(SELECTED_DAY)) : "";
+  SCHED_DATA = await apiGet("/api/schedule" + q);
+  if (!SELECTED_DAY) SELECTED_DAY = SCHED_DATA.selectedDay;
+  renderSchedule();
+}
+
+function renderSchedule() {
+  if (!SCHED_DATA) return;
+  const d = SCHED_DATA;
+  document.getElementById("nav-routine").textContent = `${d.completedCountToday}/${d.totalCountToday}`;
+
+  const ovDir = document.getElementById("ov-directive");
+  clearNode(ovDir);
+  if (d.currentDirective) {
+    ovDir.appendChild(el("strong", { textContent: "Active: " }));
+    ovDir.appendChild(document.createTextNode(d.currentDirective.title + " "));
+    ovDir.appendChild(el("span", { className: "count-mono", textContent: `(${d.currentDirective.minutesRemaining}m left)` }));
+  } else if (d.nextDirective) {
+    ovDir.appendChild(el("strong", { textContent: "Next: " }));
+    ovDir.appendChild(document.createTextNode(d.nextDirective.title + " "));
+    ovDir.appendChild(el("span", { className: "count-mono", textContent: `(in ${d.nextDirective.startsInMinutes}m)` }));
+  } else {
+    ovDir.textContent = `${d.completedCountToday}/${d.totalCountToday} blocks completed today (${fmtMins(d.totalLoggedToday)} logged).`;
+  }
+
+  const ovTodos = document.getElementById("ov-todos-quick");
+  clearNode(ovTodos);
+  (d.todos || []).filter(t => !t.completed).slice(0, 4).forEach(t => {
+    ovTodos.appendChild(
+      el("div", { className: "task-card", style: "padding:8px 10px;margin-bottom:6px;" }, [
+        el("span", { textContent: (t.pinned ? "* " : "") + t.title }),
+        el("button", {
+          type: "button",
+          className: "btn sm",
+          textContent: "Done",
+          onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "toggle", id: t.id }); await loadSchedule(); }),
+        }),
+      ])
+    );
+  });
+
+  const dayBox = document.getElementById("rt-days");
+  clearNode(dayBox);
+  ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].forEach(k => {
+    dayBox.appendChild(
+      el("button", {
+        type: "button",
+        className: `day-pill ${k === d.selectedDay ? "active" : ""}`,
+        textContent: k.toUpperCase(),
+        onClick: () => safeAction(() => loadSchedule(k)),
+      })
+    );
+  });
+
+  const sw = d.stopwatch || {};
+  const swBar = document.getElementById("rt-sw-bar");
+  clearNode(swBar);
+  if (sw.running) {
+    swBar.appendChild(document.createTextNode("Stopwatch running — "));
+    swBar.appendChild(el("button", {
+      type: "button",
+      className: "btn sm accent",
+      textContent: "Stop & Log",
+      onClick: () => safeAction(async () => { await apiPost("/api/schedule/stopwatch", { action: "stop", taskId: sw.taskId || "" }); await loadSchedule(); }),
+    }));
+  } else {
+    swBar.appendChild(document.createTextNode(`Today: ${fmtMins(d.totalLoggedToday)} logged · `));
+    swBar.appendChild(el("button", {
+      type: "button",
+      className: "btn sm",
+      textContent: "Start Stopwatch",
+      onClick: () => safeAction(async () => {
+        const tid = d.scheduledTasks[0] ? d.scheduledTasks[0].id : "";
+        await apiPost("/api/schedule/stopwatch", { action: "start", taskId: tid });
+        await loadSchedule();
+      }),
+    }));
+  }
+
+  const tasksHost = document.getElementById("rt-tasks-list");
+  clearNode(tasksHost);
+  const addTaskRow = (t, isParked) => {
+    const cb = el("input", { type: "checkbox", checked: !!t.completed });
+    cb.addEventListener("change", () => safeAction(async () => {
+      await apiPost("/api/schedule/task", { action: "toggleDone", day: d.selectedDay, date: d.selectedDate, taskId: t.id });
+      await loadSchedule();
+    }));
+    tasksHost.appendChild(
+      el("div", { className: `task-card ${t.completed ? "done" : ""}` }, [
+        el("label", { style: "display:flex;align-items:center;gap:8px;color:var(--text);" }, [
+          cb,
+          el("span", { className: "count-mono", textContent: t.time }),
+          el("strong", { textContent: t.title }),
+          el("span", { className: `cat-pill cat-${t.category}`, textContent: t.category }),
+        ]),
+        el("div", { className: "row-actions" }, [
+          el("span", { className: "count-mono", textContent: fmtMins(t.timeSpentMinutes) }),
+          el("button", { type: "button", className: "btn sm", textContent: "+15m", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: "logTime", day: d.selectedDay, date: d.selectedDate, taskId: t.id, deltaMinutes: 15 }); await loadSchedule(); }) }),
+          el("button", { type: "button", className: "btn sm", textContent: isParked ? "Restore" : "Park", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: isParked ? "restore" : "park", scope: "today", day: d.selectedDay, taskId: t.id }); await loadSchedule(); }) }),
+          el("button", { type: "button", className: "btn sm danger", textContent: "Del", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: "delete", scope: "all", day: d.selectedDay, taskId: t.id }); await loadSchedule(); }) }),
+        ]),
+      ])
+    );
+  };
+  (d.scheduledTasks || []).forEach(t => addTaskRow(t, false));
+  if ((d.parkedTasks || []).length > 0) {
+    tasksHost.appendChild(el("div", { className: "sub", style: "margin:8px 0;", textContent: "Parked" }));
+    d.parkedTasks.forEach(t => addTaskRow(t, true));
+  }
+  if ((d.scheduledTasks || []).length === 0 && (d.parkedTasks || []).length === 0) {
+    tasksHost.appendChild(el("div", { className: "sub", textContent: `No blocks scheduled for ${d.selectedDay.toUpperCase()}.` }));
+  }
+
+  const todosHost = document.getElementById("todos-list");
+  clearNode(todosHost);
+  if ((d.todos || []).length === 0) {
+    todosHost.appendChild(el("div", { className: "sub", textContent: "No to-dos yet." }));
+  } else {
+    d.todos.forEach(t => {
+      const cb = el("input", { type: "checkbox", checked: !!t.completed });
+      cb.addEventListener("change", () => safeAction(async () => { await apiPost("/api/todos", { action: "toggle", id: t.id }); await loadSchedule(); }));
+      todosHost.appendChild(
+        el("div", { className: `task-card ${t.completed ? "done" : ""}` }, [
+          el("label", { style: "display:flex;align-items:center;gap:8px;color:var(--text);" }, [cb, el("span", { textContent: (t.pinned ? "* " : "") + t.title })]),
+          el("div", { className: "row-actions" }, [
+            el("button", { type: "button", className: "btn sm", textContent: "To Tutor", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "toTutor", title: t.title }); showToast("Launched tutor terminal"); }) }),
+            el("button", { type: "button", className: "btn sm danger", textContent: "Del", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "delete", id: t.id }); await loadSchedule(); }) }),
+          ]),
+        ])
+      );
+    });
+  }
+
+  const habHost = document.getElementById("habits-list");
+  clearNode(habHost);
+  if ((d.habits || []).length === 0) {
+    habHost.appendChild(el("div", { className: "sub", textContent: "No habits configured yet." }));
+  } else {
+    d.habits.forEach(h => {
+      const dots = el("div", { className: "habit-dots" }, [
+        ...(h.stats.historyTrail7d || []).map(pt =>
+          el("button", {
+            type: "button",
+            className: `h-dot ${pt.completed ? "on" : ""}`,
+            textContent: pt.dayLabel,
+            onClick: () => safeAction(async () => { await apiPost("/api/habits", { action: "toggleDate", id: h.id, date: pt.dateStr }); await loadSchedule(); }),
+          })
+        ),
+        el("button", {
+          type: "button",
+          className: "btn sm danger",
+          textContent: "Del",
+          onClick: () => safeAction(async () => { await apiPost("/api/habits", { action: "delete", id: h.id }); await loadSchedule(); }),
+        }),
+      ]);
+      habHost.appendChild(
+        el("div", { className: "task-card" }, [
+          el("div", null, [el("strong", { textContent: h.title }), " ", el("span", { className: "count-mono", textContent: `${h.stats.currentStreak}d streak` })]),
+          dots,
+        ])
+      );
+    });
+  }
+
+  // Hierarchy History
+  const histBox = document.getElementById("rt-history-box");
+  clearNode(histBox);
+  if ((d.hierarchy || []).length === 0) {
+    histBox.textContent = "Log time on scheduled blocks to build history.";
+  } else {
+    d.hierarchy.forEach(mo => {
+      const moDet = el("details", { open: true, style: "margin-bottom:8px;" }, [
+        el("summary", { style: "cursor:pointer;font-weight:600;", textContent: `${mo.monthName} · ${fmtMins(mo.totalTimeMinutes)} · ${mo.completedCount}/${mo.totalTasksCount}` }),
+      ]);
+      (mo.weeks || []).forEach(wk => {
+        const wkDet = el("details", { style: "margin-left:14px;margin-top:4px;" }, [
+          el("summary", { style: "cursor:pointer;", textContent: `${wk.label} · ${fmtMins(wk.totalTimeMinutes)}` }),
+        ]);
+        (wk.days || []).forEach(dy => {
+          wkDet.appendChild(
+            el("div", { className: "count-mono", style: "margin-left:14px;margin-top:3px;", textContent: `${dy.date} (${dy.dayName}): ${dy.completedCount}/${dy.totalTasksCount} · ${fmtMins(dy.totalTimeMinutes)}` })
+          );
+        });
+        moDet.appendChild(wkDet);
+      });
+      histBox.appendChild(moDet);
+    });
+  }
+
+  // Time Audit Table
+  const aBody = document.querySelector("#audit-table tbody");
+  clearNode(aBody);
+  const auditRows = d.audit || [];
+  if (auditRows.length === 0) {
+    aBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No logged task hours yet." })]));
+  } else {
+    auditRows.forEach(a => {
+      aBody.appendChild(
+        el("tr", null, [
+          el("td", null, [el("strong", { textContent: a.title })]),
+          el("td", null, [el("span", { className: `cat-pill cat-${a.category}`, textContent: a.category })]),
+          el("td", { className: "count-mono", textContent: `${a.completedSessionsCount}/${a.totalSessionsCount}` }),
+          el("td", { className: "count-mono", textContent: fmtMins(a.totalTimeMinutes) }),
+        ])
+      );
+    });
+  }
+}
+
+// ── SETTINGS ───────────────────────────────────────────────────────────────
+
+function renderSettingsTab() {
+  const s = (STATE && STATE.settings) || {};
+  document.getElementById("set-host").value = s.host || "127.0.0.1";
+  document.getElementById("set-port").value = String(s.port || 8765);
+  document.getElementById("set-browser").value = s.browserProfile || "";
+  document.getElementById("set-term").value = s.preferredTerminal || "auto";
+  document.getElementById("set-sync-md").checked = s.syncPathwaysToMarkdown !== false;
+}
+
+// ── STATIC EVENT WIRING ────────────────────────────────────────────────────
+
+function wireStaticListeners() {
+  document.querySelectorAll("#nav button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll(".subtab").forEach(btn => btn.addEventListener("click", () => selectStudySubtab(btn.dataset.studytab)));
+  document.querySelectorAll("[data-focus]").forEach(btn => btn.addEventListener("click", () => safeAction(() => focusAct(btn.dataset.focus))));
+
+  document.getElementById("aside-focus-btn").addEventListener("click", () => safeAction(() => focusAct("toggle")));
+  document.getElementById("aside-notes-btn").addEventListener("click", () => safeAction(() => apiPost("/api/open-obsidian", { path: "" })));
+  document.getElementById("btn-refresh-all").addEventListener("click", () => safeAction(refreshState));
+  document.getElementById("btn-new-pathway-top").addEventListener("click", () => { switchTab("study"); showPathwayBuilder(true); });
+  document.getElementById("btn-ov-open-study").addEventListener("click", () => switchTab("study"));
+  document.getElementById("btn-ov-open-routine").addEventListener("click", () => switchTab("routine"));
+  document.getElementById("btn-ov-open-agents").addEventListener("click", () => switchTab("agents"));
+  document.getElementById("ov-focus-toggle").addEventListener("click", () => safeAction(() => focusAct("toggle")));
+
+  let _logConfirmTimer = null;
+  document.getElementById("btn-focus-log15").addEventListener("click", ev => safeAction(async () => {
+    const btn = ev.currentTarget;
+    if (btn.dataset.armed === "1") {
+      btn.dataset.armed = "";
+      btn.textContent = "+15m (Safe)";
+      clearTimeout(_logConfirmTimer);
+      await focusAct("quickLog15");
+      await refreshState();
+      return;
+    }
+    btn.dataset.armed = "1";
+    btn.textContent = "Confirm +15m";
+    clearTimeout(_logConfirmTimer);
+    _logConfirmTimer = setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "+15m (Safe)"; }, 3500);
+  }));
+
+  document.getElementById("btn-log-study").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/log-study", {
+      topic: document.getElementById("log-topic").value.trim(),
+      minutes: Number(document.getElementById("log-mins").value || 50),
+    });
+    document.getElementById("log-topic").value = "";
+    showToast("Logged study block");
+  }));
+
+  document.getElementById("btn-toggle-builder").addEventListener("click", () => showPathwayBuilder());
+  document.getElementById("btn-close-builder").addEventListener("click", () => showPathwayBuilder(false));
+  document.getElementById("btn-pw-preview").addEventListener("click", () => safeAction(() => generatePathway(false, false)));
+  document.getElementById("btn-pw-save-now").addEventListener("click", () => safeAction(() => generatePathway(true, false)));
+  document.getElementById("btn-pw-local").addEventListener("click", () => safeAction(() => generatePathway(false, true)));
+  document.getElementById("btn-pw-save-preview").addEventListener("click", () => safeAction(async () => {
+    if (!PREVIEW_DRAFT) return;
+    PREVIEW_DRAFT.title = document.getElementById("pw-preview-title").value.trim() || PREVIEW_DRAFT.title;
+    PREVIEW_DRAFT.workspaceId = document.getElementById("pw-workspace").value;
+    const res = await apiPost("/api/study/pathways/save", PREVIEW_DRAFT);
+    PREVIEW_DRAFT = null;
+    document.getElementById("pw-preview-box").style.display = "none";
+    ACTIVE_PATHWAY_ID = res.pathway.id;
+    showPathwayBuilder(false);
+    showToast(`Saved "${res.pathway.title}"`);
+    await refreshState();
+  }));
+
+  document.getElementById("btn-syl-expand").addEventListener("click", () => {
+    const pw = activePathway();
+    if (pw) { (pw.units || []).forEach(u => OPEN_UNITS.add(u.folder)); renderActivePathway(); }
+  });
+  document.getElementById("btn-syl-collapse").addEventListener("click", () => { OPEN_UNITS.clear(); renderActivePathway(); });
+  document.getElementById("btn-reset-pathway").addEventListener("click", () => safeAction(async () => {
+    const pw = activePathway();
+    if (!pw || !confirm(`Reset all completion checkboxes in "${pw.title}"?`)) return;
+    await apiPost("/api/study/pathway/reset", { pathwayId: pw.id });
+    showToast("Pathway progress reset");
+    await refreshState();
+  }));
+  document.getElementById("btn-del-pathway").addEventListener("click", () => safeAction(async () => {
+    const pw = activePathway();
+    if (!pw || pw.isBuiltin || !confirm(`Delete pathway "${pw.title}"?`)) return;
+    await apiPost("/api/study/pathway/delete", { pathwayId: pw.id });
+    ACTIVE_PATHWAY_ID = "gate-cs-2027";
+    showToast("Pathway deleted");
+    await refreshState();
+  }));
+  document.getElementById("syl-search").addEventListener("input", renderActivePathway);
+
+  const doTutor = mode => safeAction(async () => {
+    const pw = activePathway();
+    await apiPost("/api/tutor", {
+      pathwayId: pw ? pw.id : "gate-cs-2027",
+      subject: document.getElementById("tut-subj").value,
+      topics: document.getElementById("tut-topics").value.trim(),
+      engine: document.getElementById("tut-engine").value,
+      saveNote: document.getElementById("tut-note").checked,
+      makeCanvas: document.getElementById("tut-canvas").checked,
+      withPractice: document.getElementById("tut-practice").checked,
+      mode,
+    });
+    showToast(mode === "background" ? "Tutor generation started" : "Launched Tutor terminal");
+    await refreshState();
+  });
+  document.getElementById("btn-tut-interactive").addEventListener("click", () => doTutor("interactive"));
+  document.getElementById("btn-tut-bg").addEventListener("click", () => doTutor("background"));
+
+  const doPyq = mode => safeAction(async () => {
+    const pw = activePathway();
+    await apiPost("/api/generate-pyq", {
+      pathwayId: pw ? pw.id : "gate-cs-2027",
+      subject: document.getElementById("pyq-subj").value,
+      topics: document.getElementById("pyq-topics").value.trim(),
+      hard: Number(document.getElementById("pyq-hard").value || 0),
+      medium: Number(document.getElementById("pyq-med").value || 0),
+      low: Number(document.getElementById("pyq-low").value || 0),
+      engine: document.getElementById("pyq-engine").value,
+      mode,
+    });
+    showToast(mode === "background" ? "Quiz generation started" : "Launched interactive quiz");
+    await refreshState();
+  });
+  document.getElementById("btn-pyq-interactive").addEventListener("click", () => doPyq("interactive"));
+  document.getElementById("btn-pyq-bg").addEventListener("click", () => doPyq("background"));
+
+  const doChecker = mode => safeAction(async () => {
+    const pw = activePathway();
+    const fEl = document.getElementById("chk-file");
+    let fileName = "", fileBase64 = "";
+    if (fEl.files && fEl.files[0]) {
+      fileName = fEl.files[0].name;
+      fileBase64 = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = reject;
+        r.readAsDataURL(fEl.files[0]);
+      });
+    }
+    await apiPost("/api/check-solution", {
+      pathwayId: pw ? pw.id : "gate-cs-2027",
+      subject: document.getElementById("chk-subj").value,
+      topic: document.getElementById("chk-topic").value.trim(),
+      question: document.getElementById("chk-question").value.trim(),
+      solutionText: document.getElementById("chk-sol").value.trim(),
+      engine: document.getElementById("chk-engine").value,
+      fileName,
+      fileBase64,
+      mode,
+    });
+    showToast(mode === "background" ? "Grading job started" : "Launched solution reviewer");
+    await refreshState();
+  });
+  document.getElementById("btn-chk-interactive").addEventListener("click", () => doChecker("interactive"));
+  document.getElementById("btn-chk-bg").addEventListener("click", () => doChecker("background"));
+
+  document.getElementById("btn-rt-sprint").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/template", { name: "gate_sprint" }); await loadSchedule(); }));
+  document.getElementById("btn-rt-clean").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/template", { name: "clean_slate" }); await loadSchedule(); }));
+  document.getElementById("btn-rt-parkall").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/day", { day: SCHED_DATA.selectedDay, action: "parkAll" }); await loadSchedule(); }));
+  document.getElementById("btn-rt-restoreall").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/day", { day: SCHED_DATA.selectedDay, action: "restoreAll" }); await loadSchedule(); }));
+  document.getElementById("btn-rt-add").addEventListener("click", () => safeAction(async () => {
+    const rep = document.getElementById("rt-rep").value;
+    await apiPost("/api/schedule/task", {
+      action: "add",
+      day: SELECTED_DAY,
+      time: document.getElementById("rt-time").value.trim(),
+      durationMinutes: Number(document.getElementById("rt-dur").value || 60),
+      title: document.getElementById("rt-title").value.trim(),
+      category: document.getElementById("rt-cat").value,
+      isRepetitive: rep !== "once",
+      repeatDays: rep === "daily" ? ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] : (rep === "weekdays" ? ["mon", "tue", "wed", "thu", "fri"] : [SELECTED_DAY || "mon"]),
+    });
+    document.getElementById("rt-title").value = "";
+    await loadSchedule();
+  }));
+  document.getElementById("btn-bulk-preview").addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/schedule/bulk", { action: "preview", text: document.getElementById("rt-bulk-text").value, defaultDay: SCHED_DATA.selectedDay });
+    const prev = document.getElementById("rt-bulk-preview");
+    clearNode(prev);
+    res.drafts.forEach(d => {
+      prev.appendChild(el("div", null, [
+        `${d.isValid ? "ok" : "err"} `,
+        el("span", { className: "count-mono", textContent: d.timeSlot || "" }),
+        ` ${d.title || ""}`,
+      ]));
+    });
+  }));
+  document.getElementById("btn-bulk-commit").addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/schedule/bulk", { action: "commit", text: document.getElementById("rt-bulk-text").value, defaultDay: SCHED_DATA.selectedDay });
+    document.getElementById("rt-bulk-text").value = "";
+    document.getElementById("rt-bulk-preview").textContent = "";
+    await loadSchedule();
+    showToast(`Imported ${res.added} task(s)`);
+  }));
+  document.getElementById("btn-td-add").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/todos", {
+      action: "add",
+      title: document.getElementById("td-title").value,
+      notes: document.getElementById("td-notes").value,
+      pinned: document.getElementById("td-pin").checked,
+    });
+    document.getElementById("td-title").value = "";
+    document.getElementById("td-notes").value = "";
+    await loadSchedule();
+  }));
+  document.getElementById("btn-td-cleardone").addEventListener("click", () => safeAction(async () => { await apiPost("/api/todos", { action: "clearDone" }); await loadSchedule(); }));
+  document.getElementById("btn-hb-add").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/habits", {
+      action: "add",
+      title: document.getElementById("hb-title").value,
+      category: document.getElementById("hb-cat").value,
+      targetDaysPerWeek: Number(document.getElementById("hb-target").value || 7),
+    });
+    document.getElementById("hb-title").value = "";
+    await loadSchedule();
+  }));
+  document.getElementById("btn-rt-export").addEventListener("click", () => safeAction(async () => {
+    const data = await apiGet("/api/schedule/export");
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `hellgate-schedule-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  }));
+
+  document.getElementById("btn-ws-add").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/workspaces", {
+      name: document.getElementById("ws-name").value.trim(),
+      rootPath: document.getElementById("ws-path").value.trim(),
+      kind: document.getElementById("ws-kind").value,
+      isDefault: document.getElementById("ws-default").checked,
+    });
+    document.getElementById("ws-name").value = "";
+    document.getElementById("ws-path").value = "";
+    showToast("Workspace registered");
+    await refreshState();
+  }));
+  document.getElementById("btn-convert-raw").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/convert-raw", { vault: "all" });
+    showToast("Raw inbox conversion started");
+    await refreshState();
+  }));
+  document.getElementById("btn-polish-drafts").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/polish-drafts", {});
+    showToast("Launched draft polish terminal");
+  }));
+  document.getElementById("preview-open-btn").addEventListener("click", () => safeAction(async () => {
+    if (CURRENT_PREVIEW) await apiPost("/api/open-obsidian", { path: CURRENT_PREVIEW });
+  }));
+
+  document.getElementById("btn-agy-refresh").addEventListener("click", () => safeAction(() => loadAgy(true)));
+  document.getElementById("btn-agy-relay").addEventListener("click", () => safeAction(() => agyAction("relay")));
+  document.getElementById("btn-agy-tui").addEventListener("click", () => safeAction(() => agyAction("dashboard")));
+  document.getElementById("btn-cp-add").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/platforms/custom", {
+      id: document.getElementById("cp-id").value.trim(),
+      label: document.getElementById("cp-label").value.trim(),
+      binaryName: document.getElementById("cp-bin").value.trim(),
+    });
+    document.getElementById("cp-id").value = "";
+    document.getElementById("cp-label").value = "";
+    document.getElementById("cp-bin").value = "";
+    showToast("Custom CLI platform added");
+    await refreshState();
+  }));
+
+  document.getElementById("ek-provider").addEventListener("change", () => {
+    const prov = document.getElementById("ek-provider").value;
+    const info = STATE && STATE.providers && STATE.providers[prov];
+    if (info) {
+      document.getElementById("ek-model").value = info.default_model || "";
+      document.getElementById("ek-url").value = prov === "openai-compatible" ? "" : (info.base_url || "");
+    }
+  });
+  document.getElementById("btn-ek-save").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/keys", {
+      label: document.getElementById("ek-label").value.trim(),
+      provider: document.getElementById("ek-provider").value,
+      secret: document.getElementById("ek-secret").value,
+      defaultModel: document.getElementById("ek-model").value.trim(),
+      baseUrl: document.getElementById("ek-url").value.trim(),
+    });
+    document.getElementById("ek-label").value = "";
+    document.getElementById("ek-secret").value = "";
+    showToast("External API key stored cleanly");
+    await refreshState();
+  }));
+
+  document.getElementById("btn-save-settings").addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/settings", {
+      host: document.getElementById("set-host").value.trim(),
+      port: Number(document.getElementById("set-port").value || 8765),
+      browserProfile: document.getElementById("set-browser").value.trim(),
+      preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
+      syncPathwaysToMarkdown: document.getElementById("set-sync-md").checked,
+    });
+    showToast("Settings saved");
+    await refreshState();
+  }));
+}
+
+wireStaticListeners();
+
+if (location.hash && location.hash.length > 1) {
+  switchTab(location.hash.slice(1), false);
+}
+window.addEventListener("hashchange", () => {
+  if (location.hash && location.hash.length > 1) switchTab(location.hash.slice(1), false);
+});
+
+safeAction(refreshState);
+safeAction(loadSchedule);
+
+setInterval(() => {
+  if (STATE && STATE.jobs && STATE.jobs.some(j => j.status === "running")) {
+    apiGet("/api/state").then(next => {
+      const wasRunning = STATE.jobs.some(j => j.status === "running");
+      const stillRunning = (next.jobs || []).some(j => j.status === "running");
+      STATE.jobs = next.jobs || [];
+      renderJobsBox(STATE.jobs);
+      if (wasRunning && !stillRunning) {
+        STATE = next;
+        renderAll();
+      }
+    }).catch(() => {});
+  }
+}, 2500);
+
+setInterval(() => {
+  apiGet("/api/focus").then(renderFocusUI).catch(() => {});
+}, 1000);

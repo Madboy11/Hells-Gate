@@ -1,0 +1,377 @@
+"""Comprehensive unit and HTTP integration tests for HellGate."""
+from __future__ import annotations
+
+import json
+import os
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+from hellgate import cli
+from hellgate.config import resolve_paths
+from hellgate.migrate import migrate_gate_studio
+from hellgate.server import HellGateApp, HellGateRequestHandler
+
+
+class HellGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = unittest.util.safe_repr  # no-op reference check
+        import tempfile
+
+        self.td = tempfile.TemporaryDirectory()
+        self.root = Path(self.td.name) / "hg-root"
+        self.paths = resolve_paths(self.root)
+        self.app = HellGateApp(paths=self.paths, allow_os_keyring=False)
+
+    def tearDown(self) -> None:
+        self.td.cleanup()
+
+    def test_builtin_gate_seed_and_legacy_migration(self) -> None:
+        gate = self.app.study.get_pathway("gate-cs-2027")
+        self.assertEqual(gate["totalTopics"], 338)
+        self.assertEqual(len(gate["units"]), 11)
+        self.assertEqual(gate["completedTopics"], 0)
+
+        legacy = self.paths.legacy_gate_studio_state
+        legacy.mkdir(parents=True, exist_ok=True)
+        (legacy / "syllabus-progress.json").write_text(
+            json.dumps({"completed": {"02-Engineering-Mathematics::Bayes' theorem": True}}),
+            encoding="utf-8",
+        )
+        (legacy / "schedule-store.json").write_text(
+            json.dumps({"version": 1, "schedules": {}, "todos": [{"id": "t1", "title": "Test", "completed": False}], "habits": [], "habitLogs": {}}),
+            encoding="utf-8",
+        )
+        obs = Path(self.td.name) / "Obsidian Vault"
+        for v in ("Study", "Projects", "Personal", "Lampitex", "Agent-Memory"):
+            (obs / v).mkdir(parents=True, exist_ok=True)
+        env_file = Path(self.td.name) / "ingest.env"
+        env_file.write_text("GEMINI_API_KEY=AIzaTestSecret987654\n", encoding="utf-8")
+        from hellgate.config import save_settings
+
+        save_settings(self.paths, {"legacyIngestEnv": str(env_file)})
+        rep = migrate_gate_studio(self.paths, self.app.db, self.app.workspaces, self.app.keys, obsidian_root=obs)
+        self.assertEqual(rep["importedTopics"], 1)
+        self.assertTrue(rep["scheduleCopied"])
+        self.assertEqual(len(rep["registeredVaults"]), 5)
+        self.assertTrue(rep["importedIngestKey"])
+
+        gate_after = self.app.study.get_pathway("gate-cs-2027")
+        self.assertEqual(gate_after["completedTopics"], 1)
+        keys = self.app.keys.list_keys()
+        self.assertEqual(keys[0]["maskedPreview"], "AIz...7654")
+
+    def test_external_keys_masking_and_task_routing(self) -> None:
+        saved = self.app.keys.save_key(
+            label="Personal OpenAI",
+            provider="openai",
+            secret="sk-proj-verysecret1234abcd",
+            default_model="gpt-4o-mini",
+        )
+        self.assertEqual(saved["maskedPreview"], "sk-...abcd")
+        self.assertNotIn("verysecret1234", json.dumps(self.app.keys.list_keys()))
+        self.assertEqual(self.app.secrets.get_secret(saved["id"]), "sk-proj-verysecret1234abcd")
+        if os.name != "nt":
+            self.assertEqual(self.paths.secrets_path.stat().st_mode & 0o777, 0o600)
+
+        with self.assertRaises(ValueError):
+            self.app.keys.save_key(label="Bad", provider="openai-compatible", secret="x", base_url="ftp://bad.host")
+
+        route = self.app.keys.set_route(
+            task_key="pathway_builder",
+            target_type="key",
+            target_id=saved["id"],
+            model="gpt-4o",
+        )
+        self.assertEqual(route["targetType"], "key")
+
+        sample_json = json.dumps(
+            {
+                "title": "Distributed Systems",
+                "description": "Core consensus & storage",
+                "units": [
+                    {
+                        "num": 1,
+                        "title": "Consensus",
+                        "topics": [{"title": "Raft", "details": "Leader election & log replication"}],
+                    }
+                ],
+            }
+        )
+        with mock.patch.object(self.app.keys, "call_llm", return_value=f"```json\n{sample_json}\n```") as m_call:
+            draft = self.app.study.generate_structured_draft(
+                title="Distributed Systems",
+                raw_input="Unit 1: Consensus - Raft",
+                mode="ai",
+            )
+        m_call.assert_called_once()
+        self.assertEqual(draft["sourceEngine"], f"key:{saved['id']}")
+        self.assertEqual(draft["units"][0]["topics"][0]["title"], "Raft")
+
+        saved_pw = self.app.study.save_pathway(draft, workspace_root=self.paths.default_notes_dir)
+        self.assertTrue((self.paths.default_notes_dir / "pathways" / f"{saved_pw['slug']}.md").is_file())
+
+        # Deleting a key cleanly clears dependent task routes
+        self.app.keys.delete_key(saved["id"])
+        self.assertEqual(self.app.keys.list_keys(), [])
+        self.assertEqual(self.app.keys.get_route("pathway_builder")["targetType"], "agent")
+
+    def test_platform_connect_disconnect_and_multi_account_env(self) -> None:
+        self.app.platforms.toggle_platform("claude", False)
+        with self.assertRaises(RuntimeError):
+            self.app.platforms.build_exec_spec("claude", mode="headless", prompt="hello")
+
+        with self.assertRaises(ValueError):
+            self.app.platforms.create_profile(platform_id="claude", name="..")
+
+        self.app.platforms.toggle_platform("claude", True)
+        prof = self.app.platforms.create_profile(
+            platform_id="claude",
+            name="work",
+            account_email="work@example.com",
+            is_default=True,
+        )
+        self.assertEqual(prof["name"], "work")
+        with mock.patch.object(self.app.platforms, "find_binary", return_value="/fake/bin/claude"):
+            argv, env = self.app.platforms.build_exec_spec(
+                "claude",
+                mode="headless",
+                prompt="structure syllabus",
+            )
+        self.assertEqual(argv, ["/fake/bin/claude", "-p", "structure syllabus"])
+        self.assertEqual(env["CLAUDE_CONFIG_DIR"], str(self.paths.profiles_dir / "claude" / "work" / ".claude"))
+
+        # Verify agy headless uses `run <acct> -- -p <prompt>` cleanly
+        with mock.patch.object(self.app.platforms, "agy_manager_bin", return_value="/fake/agy-cli-manager"), \
+             mock.patch.object(
+                 self.app.platforms,
+                 "list_platforms",
+                 return_value=[
+                     {
+                         "id": "agy",
+                         "label": "AGY",
+                         "connected": True,
+                         "resolvedPath": "/fake/agy",
+                         "binaryName": "agy",
+                         "config": {},
+                         "profiles": [{"name": "deepo", "source": "agy-cli-manager"}],
+                     }
+                 ],
+             ):
+            agy_argv, _ = self.app.platforms.build_exec_spec("agy", account_name="deepo", mode="headless", prompt="hello")
+            self.assertEqual(agy_argv, ["/fake/agy-cli-manager", "run", "deepo", "--", "-p", "hello"])
+
+        # Custom CLI platform lifecycle + validation
+        with self.assertRaises(ValueError):
+            self.app.platforms.add_or_update_custom_platform(
+                platform_id="bad", label="Bad", binary_name="bad", interactive_args="not-a-list"  # type: ignore[arg-type]
+            )
+        custom = self.app.platforms.add_or_update_custom_platform(
+            platform_id="aider",
+            label="Aider",
+            binary_name="aider",
+        )
+        self.assertTrue(custom["isCustom"])
+        self.app.platforms.delete_custom_platform("aider")
+
+    def test_http_end_to_end_security_and_offline_pathway_drop(self) -> None:
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+
+            def get_json(path: str):
+                with urllib.request.urlopen(base + path, timeout=5) as r:
+                    return r.status, json.loads(r.read().decode("utf-8"))
+
+            def post_json(path: str, payload: dict):
+                req = urllib.request.Request(
+                    base + path,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read().decode("utf-8"))
+
+            # Static UI renders
+            with urllib.request.urlopen(base + "/", timeout=5) as r:
+                html = r.read().decode("utf-8")
+                self.assertIn("<title>HellGate</title>", html)
+
+            # Create custom Study pathway via local parser over HTTP
+            code, res = post_json(
+                "/api/study/pathways/generate",
+                {
+                    "title": "Compiler Internals",
+                    "category": "engineering",
+                    "mode": "local",
+                    "saveImmediately": True,
+                    "rawInput": "# Unit 1: Frontend\n- Lexing & Scanning\n- LL and LR Parsing\n# Unit 2: Backend\n- SSA Form & Register Allocation",
+                },
+            )
+            self.assertEqual(code, 200)
+            pw = res["pathway"]
+            self.assertEqual(pw["totalTopics"], 3)
+
+            # Toggle topic progress
+            tid = pw["units"][0]["topics"][0]["id"]
+            post_json("/api/study/topic/toggle", {"id": tid, "done": True})
+            st_code, state = get_json("/api/state")
+            self.assertEqual(st_code, 200)
+            found_pw = next(p for p in state["pathways"] if p["id"] == pw["id"])
+            self.assertEqual(found_pw["completedTopics"], 1)
+
+            # Store API key and verify HTTP state never exposes secret
+            post_json(
+                "/api/keys",
+                {
+                    "label": "Anthropic Backup",
+                    "provider": "anthropic",
+                    "secret": "sk-ant-topsecret9999",
+                },
+            )
+            _, keys_res = get_json("/api/keys")
+            self.assertNotIn("topsecret9999", json.dumps(keys_res))
+
+            # Schedule / To-Do / Habit / Clip-YouTube compatibility routes over HTTP
+            post_json("/api/todos", {"action": "add", "title": "Review Raft paper", "pinned": True})
+            post_json("/api/habits", {"action": "add", "title": "Daily Systems Block", "targetDaysPerWeek": 6})
+            post_json(
+                "/api/schedule/task",
+                {"action": "add", "day": "mon", "time": "09:00 - 10:00", "title": "Deep Study", "category": "study"},
+            )
+            _, sched = get_json("/api/schedule?day=mon")
+            self.assertEqual(len(sched["todos"]), 1)
+            self.assertEqual(len(sched["habits"]), 1)
+            self.assertEqual(len(sched["scheduledTasks"]), 1)
+
+            clip_code, clip_res = post_json(
+                "/api/clip-youtube",
+                {
+                    "title": "Consensus Lecture",
+                    "url": "https://youtu.be/dQw4w9WgXcQ",
+                    "transcript": "**00:10** · Consensus intro",
+                    "hasTranscript": True,
+                },
+            )
+            self.assertEqual(clip_code, 200)
+            self.assertTrue(Path(clip_res["path"]).is_file())
+
+            # Security: CORS evil prefix rejection, text/plain CSRF block, static '.' traversal & .env block
+            csrf_req = urllib.request.Request(
+                base + "/api/platforms/toggle",
+                data=b'{"platformId":"agy","connected":false}',
+                headers={"Content-Type": "text/plain", "Origin": "http://localhost.evil.com"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as c1:
+                urllib.request.urlopen(csrf_req, timeout=5)
+            self.assertEqual(c1.exception.code, 403)
+            c1.exception.close()
+
+            bad_ct_req = urllib.request.Request(
+                base + "/api/platforms/toggle",
+                data=b'{"platformId":"agy","connected":false}',
+                headers={"Content-Type": "text/plain"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as c2:
+                urllib.request.urlopen(bad_ct_req, timeout=5)
+            self.assertEqual(c2.exception.code, 415)
+            c2.exception.close()
+
+            null_int_req = urllib.request.Request(
+                base + "/api/generate-pyq",
+                data=json.dumps({"topics": "Bayes", "hard": None}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as c3:
+                urllib.request.urlopen(null_int_req, timeout=5)
+            self.assertEqual(c3.exception.code, 400)
+            c3.exception.close()
+
+            with self.assertRaises(urllib.error.HTTPError) as c4:
+                urllib.request.urlopen(base + "/static/.", timeout=5)
+            self.assertEqual(c4.exception.code, 404)
+            c4.exception.close()
+
+            (self.paths.default_notes_dir / ".env").write_text("SECRET=1\n", encoding="utf-8")
+            with self.assertRaises(urllib.error.HTTPError) as c5:
+                urllib.request.urlopen(base + "/api/note?path=Local%20Notes%2F.env", timeout=5)
+            self.assertEqual(c5.exception.code, 404)
+            c5.exception.close()
+
+            # Path traversal guard on /api/note
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(base + "/api/note?path=../../etc/passwd", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+            ctx.exception.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_cross_platform_paths_terminal_and_webapp_detection(self) -> None:
+        from hellgate import config as hg_cfg
+        from hellgate import terminal, webapp
+
+        with mock.patch.dict(os.environ, {"APPDATA": r"C:\Users\u\AppData\Roaming", "LOCALAPPDATA": r"C:\Users\u\AppData\Local"}, clear=False), \
+             mock.patch.object(hg_cfg, "_is_windows", return_value=True):
+            cfg, data, cache = hg_cfg._platform_base_dirs(pure=True)
+            self.assertIn("AppData", str(cfg))
+            self.assertIn("HellGate", str(data))
+            self.assertIn("Cache", str(cache))
+
+        with mock.patch.object(hg_cfg, "_is_windows", return_value=False), \
+             mock.patch.object(hg_cfg.sys, "platform", "darwin"):
+            cfg_m, data_m, _ = hg_cfg._platform_base_dirs(pure=True)
+            self.assertIn("Application Support/HellGate", str(cfg_m))
+            self.assertIn("Application Support/HellGate", str(data_m))
+
+        with mock.patch.object(terminal, "_is_windows", return_value=True), \
+             mock.patch.object(terminal, "detect_terminal", return_value="/fake/win/powershell.exe"), \
+             mock.patch.object(terminal.subprocess, "Popen") as m_popen:
+            used_t = terminal.spawn_terminal(["claude", "-p", "$(calc.exe); evil"], title="Test", cwd=self.root)
+            self.assertEqual(used_t, "powershell.exe")
+            ps_cmd = m_popen.call_args[0][0]
+            self.assertIn("-EncodedCommand", ps_cmd)
+            self.assertNotIn("$(calc.exe)", " ".join(ps_cmd))
+
+        with mock.patch.object(webapp, "find_chromium_browser", return_value="/fake/brave"), \
+             mock.patch.object(webapp.subprocess, "Popen") as m_popen:
+            used = webapp.open_webapp("http://127.0.0.1:8765/", profile_directory="Profile 1")
+            self.assertEqual(used, "brave")
+            cmd = m_popen.call_args[0][0]
+            self.assertIn("--app=http://127.0.0.1:8765/", cmd)
+            self.assertIn("--profile-directory=Profile 1", cmd)
+
+    def test_duplicate_folder_pathway_save_and_cli_commands(self) -> None:
+        saved = self.app.study.save_pathway(
+            {
+                "title": "Edge Units",
+                "units": [
+                    {"num": 1, "title": "Intro", "folder": "same", "topics": ["T1"]},
+                    {"num": 2, "title": "Next", "folder": "same", "topics": ["T2"]},
+                ],
+            }
+        )
+        self.assertEqual(len(saved["units"]), 2)
+        with mock.patch("sys.stdout"):
+            rc = cli.main(["--root", str(self.root), "doctor", "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "study", "list"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "key", "list"]), 0)
+        self.assertEqual(cli.main(["--root", str(self.root), "agent", "disconnect", "codex"]), 0)
+        self.assertFalse(self.app.platforms.get_platform("codex")["connected"])
+
+
+if __name__ == "__main__":
+    unittest.main()

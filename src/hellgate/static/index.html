@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HellGate</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside aria-label="Primary navigation">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-title">HellGate</div>
+        <div class="brand-sub" id="aside-sys">Command &amp; Study Hub</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="Sections">
+      <button type="button" class="active" aria-current="page" data-tab="overview">Overview <span class="count-mono" id="nav-ov">-</span></button>
+      <button type="button" data-tab="study">Study Hub <span class="count-mono" id="nav-study">-</span></button>
+      <button type="button" data-tab="routine">Routine &amp; Habits <span class="count-mono" id="nav-routine">0/0</span></button>
+      <button type="button" data-tab="vaults">Notes &amp; Inbox <span class="count-mono" id="nav-raw">0</span></button>
+      <button type="button" data-tab="agents">Agents &amp; Keys <span class="count-mono" id="nav-agents">0</span></button>
+      <button type="button" data-tab="settings">Settings <span class="count-mono" id="nav-port">8765</span></button>
+    </nav>
+
+    <div class="aside-meta">
+      <div class="dot-row">
+        <span class="dot" id="focus-dot"></span>
+        <span id="focus-aside">Focus: 50:00 (ready)</span>
+      </div>
+      <div class="dot-row">
+        <span class="dot" id="platforms-dot"></span>
+        <span id="platforms-aside">Agents: checking</span>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn sm" id="aside-focus-btn">Start Timer</button>
+        <button type="button" class="btn sm" id="aside-notes-btn">Open Notes</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="page-head">
+      <div>
+        <h1 id="page-title">HellGate</h1>
+        <p class="sub">Personal command center, study pathways, multi-platform agents, and external API key routing.</p>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn" id="btn-refresh-all">Refresh</button>
+        <button type="button" class="btn primary" id="btn-new-pathway-top">New Study Pathway</button>
+      </div>
+    </header>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-label">Active pathway</div>
+        <div class="stat-val" id="st-cov">0%</div>
+        <div class="stat-sub" id="st-cov-sub">Loading pathways</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Focus today</div>
+        <div class="stat-val" id="st-mins">0m</div>
+        <div class="stat-sub" id="st-blocks">0 blocks · 0d streak</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Agent platforms</div>
+        <div class="stat-val" id="st-agents">0</div>
+        <div class="stat-sub" id="st-accounts">0 accounts ready</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">External keys &amp; raw</div>
+        <div class="stat-val" id="st-keys">0</div>
+        <div class="stat-sub" id="st-raw-sub">0 pending clips</div>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section class="section active" id="tab-overview">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Study Pathways</h2>
+                <p class="card-desc">GATE CS 2027 and your custom AI-structured roadmaps.</p>
+              </div>
+              <button type="button" class="btn sm" id="btn-ov-open-study">Open Study Hub</button>
+            </div>
+            <table class="list-table" id="ov-pathways-table">
+              <thead><tr><th>Pathway</th><th>Progress</th><th>Target</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Today's Directive &amp; Pinned To-Dos</h2>
+                <p class="card-desc">Live schedule block and priority items.</p>
+              </div>
+              <button type="button" class="btn sm" id="btn-ov-open-routine">Routine &amp; Habits</button>
+            </div>
+            <div id="ov-directive" class="sub" style="margin-bottom:10px;">No scheduled blocks today.</div>
+            <div id="ov-todos-quick"></div>
+          </div>
+
+          <div class="card">
+            <h2>Quick Log Study Block</h2>
+            <p class="card-desc">Appends directly to today's workspace daily log.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="log-topic">Topic &amp; outcome</label>
+                <input type="text" id="log-topic" placeholder="OS Deadlocks + 15 problems">
+              </div>
+              <div class="field">
+                <label for="log-mins">Minutes</label>
+                <input type="number" id="log-mins" value="50" min="5" max="360">
+              </div>
+            </div>
+            <button type="button" class="btn accent" id="btn-log-study">Log Study Block</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Focus Timer</h2>
+              <span class="pill" id="ov-focus-phase">READY</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+                <circle id="ov-focus-arc" cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"
+                        stroke-dasharray="163.36" stroke-dashoffset="163.36" transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .4s ease;"/>
+              </svg>
+              <div>
+                <div class="stat-val" id="ov-focus-time">50:00</div>
+                <div class="count-mono" id="ov-guard-lbl">Focus Guard: ON</div>
+              </div>
+            </div>
+            <div class="row-actions" style="margin-bottom:8px;">
+              <button type="button" class="btn primary sm" id="ov-focus-toggle">Start</button>
+              <button type="button" class="btn sm" data-focus="reset">Reset</button>
+              <button type="button" class="btn sm" data-focus="skip">Skip</button>
+              <button type="button" class="btn sm" data-focus="toggleGuard">Toggle Guard</button>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn sm" data-focus="preset15">15m</button>
+              <button type="button" class="btn sm" data-focus="preset25">25m</button>
+              <button type="button" class="btn sm" data-focus="preset50">50m</button>
+              <button type="button" class="btn sm" data-focus="preset90">90m</button>
+              <button type="button" class="btn sm" data-focus="plus5">+5m</button>
+              <button type="button" class="btn sm" id="btn-focus-log15">+15m (Safe)</button>
+              <button type="button" class="btn sm" data-focus="undo15">Undo -15m</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Connected Agents &amp; Accounts</h2>
+                <p class="card-desc">Parallel launch ready across platforms and external keys.</p>
+              </div>
+              <button type="button" class="btn sm" id="btn-ov-open-agents">Manage All</button>
+            </div>
+            <div id="ov-agents-box" class="sub">Loading agents...</div>
+          </div>
+
+          <div class="card">
+            <h2>Background Jobs</h2>
+            <p class="card-desc">Live logs from pathway generation, quizzes, grading &amp; ingestion.</p>
+            <div id="jobs-box" class="sub">No jobs started in this session yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDY HUB -->
+    <section class="section" id="tab-study">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Study Pathways</h2>
+            <p class="card-desc" style="margin-bottom:0;">Switch between GATE CS 2027 and any custom syllabus, or drop a new subject outline below.</p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn accent sm" id="btn-toggle-builder">+ Drop New Pathway / Syllabus</button>
+          </div>
+        </div>
+        <div class="chips" id="study-pathway-chips"></div>
+      </div>
+
+      <!-- DROP SYLLABUS / AI PATHWAY BUILDER -->
+      <div class="card" id="pathway-builder-card" style="display:none;">
+        <div class="card-head">
+          <div>
+            <h2>Create Pathway / Roadmap from Syllabus Drop</h2>
+            <p class="card-desc" style="margin-bottom:0;">Drop a full subject name, units, chapters, and details. Your routed agent CLI or External API key structures it cleanly.</p>
+          </div>
+          <button type="button" class="btn sm" id="btn-close-builder">Close</button>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="pw-title">Subject / Pathway Name</label>
+            <input type="text" id="pw-title" placeholder="e.g. Distributed Systems / AWS SAA-C03">
+          </div>
+          <div class="field">
+            <label for="pw-cat">Category</label>
+            <select id="pw-cat">
+              <option value="exam">Exam Prep</option>
+              <option value="engineering">Software Engineering</option>
+              <option value="course">University / Course</option>
+              <option value="custom">Custom Roadmap</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pw-date">Target Date (optional)</label>
+            <input type="date" id="pw-date">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="pw-engine">Builder Engine (Agent, API Key, or Offline Parser)</label>
+            <select id="pw-engine"></select>
+          </div>
+          <div class="field">
+            <label for="pw-workspace">Export Workspace</label>
+            <select id="pw-workspace"></select>
+          </div>
+          <div class="field">
+            <label for="pw-details">Learning Goal / Context (optional)</label>
+            <input type="text" id="pw-details" placeholder="Include implementation labs, PYQs, or interview depth">
+          </div>
+        </div>
+        <div class="field">
+          <label for="pw-raw">Drop Full Subject Units, Chapters &amp; Details</label>
+          <textarea id="pw-raw" rows="7" placeholder="Unit 1: Consensus &amp; Replication&#10;- Paxos, Raft, leader election, log compaction&#10;- Vector clocks and Lamport timestamps&#10;&#10;Unit 2: Storage Engines&#10;- B-Trees vs LSM-Trees, WAL, compaction"></textarea>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn primary" id="btn-pw-preview">Generate Editable Preview</button>
+          <button type="button" class="btn accent" id="btn-pw-save-now">Parse &amp; Save Pathway</button>
+          <button type="button" class="btn" id="btn-pw-local">Quick Local Parse (Offline)</button>
+        </div>
+        <div id="pw-preview-box" style="margin-top:16px;display:none;">
+          <h3>Editable Preview</h3>
+          <div class="field">
+            <label for="pw-preview-title">Pathway Title</label>
+            <input type="text" id="pw-preview-title">
+          </div>
+          <div id="pw-preview-content"></div>
+          <div class="row-actions" style="margin-top:12px;">
+            <button type="button" class="btn accent" id="btn-pw-save-preview">Save Pathway to Study Hub</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="subtabs" role="tablist" aria-label="Study tools">
+        <button type="button" class="subtab active" role="tab" aria-selected="true" aria-controls="studysub-checklist" data-studytab="checklist">Syllabus Checklist</button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="studysub-tutor" data-studytab="tutor">AI Tutor</button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="studysub-quiz" data-studytab="quiz">Quiz &amp; PYQ Generator</button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="studysub-checker" data-studytab="checker">Solution &amp; Mistake Grader</button>
+      </div>
+
+      <!-- SUBTAB: CHECKLIST -->
+      <div class="study-sub active" id="studysub-checklist" role="tabpanel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="active-pw-title">GATE CS 2027</h2>
+              <p class="card-desc" id="active-pw-desc" style="margin-bottom:0;"></p>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn sm" id="btn-syl-expand">Expand All</button>
+              <button type="button" class="btn sm" id="btn-syl-collapse">Collapse All</button>
+              <button type="button" class="btn sm danger" id="btn-reset-pathway">Reset Progress</button>
+              <button type="button" class="btn sm danger" id="btn-del-pathway" style="display:none;">Delete Pathway</button>
+            </div>
+          </div>
+
+          <div class="syl-progress-big">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong id="syl-summary">0 / 0 topics completed</strong>
+                <span class="count-mono" id="syl-rem" style="margin-left:8px;"></span>
+              </div>
+              <div class="count-mono" id="syl-pct">0%</div>
+            </div>
+            <div class="syl-progress-track"><div class="bar-fill" id="syl-bar" style="width:0%"></div></div>
+          </div>
+
+          <div class="field">
+            <label for="syl-search">Filter topics</label>
+            <input type="text" id="syl-search" placeholder="Search unit, chapter, or topic...">
+          </div>
+
+          <div id="syl-sections"></div>
+        </div>
+      </div>
+
+      <!-- SUBTAB: TUTOR -->
+      <div class="study-sub" id="studysub-tutor" role="tabpanel">
+        <div class="card">
+          <h2>AI Topic Tutor</h2>
+          <p class="card-desc">Interactive explanations and structured notes for the active pathway.</p>
+          <div class="form-grid">
+            <div class="field"><label for="tut-subj">Unit / Section</label><select id="tut-subj"></select></div>
+            <div class="field"><label for="tut-engine">Engine (Optional Override)</label><select id="tut-engine"></select></div>
+          </div>
+          <div class="field">
+            <label for="tut-topics">Topics to teach</label>
+            <textarea id="tut-topics" placeholder="Pick a topic via Learn on the checklist or enter topics here..."></textarea>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="tut-note" checked> Save Markdown notes to workspace</label>
+            <label><input type="checkbox" id="tut-canvas" checked> Create/update Canvas diagram</label>
+            <label><input type="checkbox" id="tut-practice" checked> Include practice checks</label>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn primary" id="btn-tut-interactive">Open Interactive Terminal</button>
+            <button type="button" class="btn accent" id="btn-tut-bg">Generate Note in Background</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB: QUIZ / PYQ -->
+      <div class="study-sub" id="studysub-quiz" role="tabpanel">
+        <div class="card">
+          <h2>Quiz &amp; PYQ Generator</h2>
+          <p class="card-desc">Generates Hard / Medium / Low difficulty practice sets into your workspace.</p>
+          <div class="form-grid">
+            <div class="field"><label for="pyq-subj">Unit / Subject</label><select id="pyq-subj"></select></div>
+            <div class="field"><label for="pyq-engine">Engine (Optional Override)</label><select id="pyq-engine"></select></div>
+          </div>
+          <div class="field"><label for="pyq-topics">Topics</label><input type="text" id="pyq-topics" placeholder="e.g. Deadlocks, B+ Trees, Consensus"></div>
+          <div class="form-grid-3">
+            <div class="field"><label for="pyq-hard">Hard</label><input type="number" id="pyq-hard" value="4" min="0" max="30"></div>
+            <div class="field"><label for="pyq-med">Medium</label><input type="number" id="pyq-med" value="4" min="0" max="30"></div>
+            <div class="field"><label for="pyq-low">Low</label><input type="number" id="pyq-low" value="2" min="0" max="30"></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn primary" id="btn-pyq-interactive">Start Interactive Quiz</button>
+            <button type="button" class="btn accent" id="btn-pyq-bg">Save Quiz in Background</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB: CHECKER -->
+      <div class="study-sub" id="studysub-checker" role="tabpanel">
+        <div class="card">
+          <h2>Solution &amp; Mistake Grader</h2>
+          <p class="card-desc">Upload an image/PDF or paste your worked attempt to get step-by-step feedback.</p>
+          <div class="form-grid">
+            <div class="field"><label for="chk-subj">Unit / Subject</label><select id="chk-subj"></select></div>
+            <div class="field"><label for="chk-engine">Engine (Optional Override)</label><select id="chk-engine"></select></div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="chk-topic">Topic</label><input type="text" id="chk-topic" placeholder="e.g. Bayes Theorem / Raft Safety"></div>
+            <div class="field"><label for="chk-file">Upload image/PDF (optional)</label><input type="file" id="chk-file"></div>
+          </div>
+          <div class="field"><label for="chk-question">Question statement</label><textarea id="chk-question" rows="2"></textarea></div>
+          <div class="field"><label for="chk-sol">Your solution / reasoning</label><textarea id="chk-sol" rows="4"></textarea></div>
+          <div class="row-actions">
+            <button type="button" class="btn primary" id="btn-chk-interactive">Review in Terminal</button>
+            <button type="button" class="btn accent" id="btn-chk-bg">Auto-Grade in Background</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUTINE & HABITS -->
+    <section class="section" id="tab-routine">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Daily Timeline &amp; Routine Tracker</h2>
+            <p class="card-desc" style="margin-bottom:0;">Weekly recurring routines, stopwatch tracking, parking, and bulk ingest.</p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn sm accent" id="btn-rt-sprint">Load Study Sprint</button>
+            <button type="button" class="btn sm" id="btn-rt-parkall">Park All</button>
+            <button type="button" class="btn sm" id="btn-rt-restoreall">Restore All</button>
+            <button type="button" class="btn sm danger" id="btn-rt-clean">Clean Slate</button>
+          </div>
+        </div>
+        <div class="day-pills" id="rt-days"></div>
+        <div id="rt-sw-bar" class="sub" style="margin-bottom:10px;"></div>
+        <div id="rt-tasks-list"></div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <h3>Add Routine Block</h3>
+          <div class="form-grid">
+            <div class="field"><label for="rt-time">Time Slot</label><input type="text" id="rt-time" placeholder="14:00 - 15:30"></div>
+            <div class="field"><label for="rt-dur">Duration (min)</label><input type="number" id="rt-dur" value="60" min="5" max="720"></div>
+          </div>
+          <div class="field"><label for="rt-title">Title</label><input type="text" id="rt-title" placeholder="Systems / Study Deep Block"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="rt-cat">Category</label>
+              <select id="rt-cat">
+                <option value="study">Study Pathway</option>
+                <option value="gate">GATE Prep</option>
+                <option value="work">Deep Work</option>
+                <option value="workout">Workout</option>
+                <option value="leisure">Break / Life</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rt-rep">Repeat</label>
+              <select id="rt-rep">
+                <option value="daily">Daily</option>
+                <option value="weekdays">Weekdays</option>
+                <option value="once">Selected Day Only</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn primary" id="btn-rt-add">Add Block</button>
+        </div>
+
+        <div class="card">
+          <h3>Bulk Ingest Tasks</h3>
+          <div class="field">
+            <label for="rt-bulk-text">One block per line (e.g. `08:00 - 09:30 Deep Study [daily]`)</label>
+            <textarea id="rt-bulk-text" rows="4"></textarea>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn sm" id="btn-bulk-preview">Preview</button>
+            <button type="button" class="btn sm accent" id="btn-bulk-commit">Import Valid</button>
+          </div>
+          <div id="rt-bulk-preview" class="sub" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <h3>To-Do List</h3>
+          <div class="form-grid">
+            <div class="field"><label for="td-title">Task</label><input type="text" id="td-title" placeholder="Finish API integration"></div>
+            <div class="field"><label for="td-notes">Notes</label><input type="text" id="td-notes" placeholder="Optional context"></div>
+          </div>
+          <div class="row-actions" style="margin-bottom:10px;">
+            <label><input type="checkbox" id="td-pin"> Pin</label>
+            <button type="button" class="btn sm primary" id="btn-td-add">Add To-Do</button>
+            <button type="button" class="btn sm" id="btn-td-cleardone">Clear Done</button>
+          </div>
+          <div id="todos-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Weekly Habits</h3>
+          <div class="form-grid">
+            <div class="field"><label for="hb-title">Habit</label><input type="text" id="hb-title" placeholder="Daily problem solving"></div>
+            <div class="field"><label for="hb-target">Days / week</label><input type="number" id="hb-target" value="6" min="1" max="7"></div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="hb-cat">Category</label>
+              <select id="hb-cat">
+                <option value="study">Study</option>
+                <option value="work">Work</option>
+                <option value="workout">Workout</option>
+                <option value="leisure">Leisure</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="button" class="btn sm primary" id="btn-hb-add">Add Habit</button>
+            </div>
+          </div>
+          <div id="habits-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-head">
+            <h3>History (Months / Weeks / Days)</h3>
+            <button type="button" class="btn sm" id="btn-rt-export">Export Backup</button>
+          </div>
+          <div id="rt-history-box" class="sub">No logged blocks yet.</div>
+        </div>
+        <div class="card">
+          <h3>Task Time Audit</h3>
+          <table class="list-table" id="audit-table">
+            <thead><tr><th>Task</th><th>Category</th><th>Completed</th><th>Total Time</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTES, WORKSPACES & RAW INBOX -->
+    <section class="section" id="tab-vaults">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Registered Workspaces &amp; Obsidian Vaults</h2>
+            <p class="card-desc" style="margin-bottom:0;">Cross-platform note folders synced for pathway Markdown export and browsing.</p>
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label for="ws-name">Workspace Name</label><input type="text" id="ws-name" placeholder="e.g. Engineering Notes"></div>
+          <div class="field"><label for="ws-path">Folder Path</label><input type="text" id="ws-path" placeholder="/path/to/notes or C:\Users\...\Notes"></div>
+          <div class="field">
+            <label for="ws-kind">Type</label>
+            <select id="ws-kind">
+              <option value="markdown">Markdown Folder</option>
+              <option value="obsidian">Obsidian Vault</option>
+              <option value="project">Project Docs</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-actions" style="margin-bottom:14px;">
+          <label><input type="checkbox" id="ws-default"> Set as default note target</label>
+          <button type="button" class="btn primary sm" id="btn-ws-add">Register Workspace</button>
+        </div>
+        <table class="list-table" id="ws-table">
+          <thead><tr><th>Name</th><th>Path</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Raw Clipping Inbox &amp; Drafts</h2>
+            <p class="card-desc" style="margin-bottom:0;">Clips captured from browser or Markdown raw folder ready for AI conversion.</p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn sm accent" id="btn-convert-raw">Convert &amp; Route Inbox</button>
+            <button type="button" class="btn sm" id="btn-polish-drafts">Polish Drafts</button>
+          </div>
+        </div>
+        <div id="raw-summary" class="sub">Checking raw inbox...</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Recent Notes &amp; Canvas Diagrams</h2>
+          <div id="browser-list" class="chips" style="flex-direction:column;align-items:stretch;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 id="preview-title">Preview</h2>
+            <button type="button" class="btn sm" id="preview-open-btn" style="display:none;">Open File</button>
+          </div>
+          <pre class="log-view" id="preview-body" style="max-height:500px;">Select a note or .canvas file to inspect it.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENTS, MULTI-ACCOUNT & EXTERNAL API KEYS -->
+    <section class="section" id="tab-agents">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Agentic Platforms &amp; Isolated Multi-Account Pool</h2>
+            <p class="card-desc" style="margin-bottom:0;">Connect or disconnect platforms anytime, configure CLI paths, and run multiple isolated accounts side-by-side.</p>
+          </div>
+          <button type="button" class="btn sm" id="btn-agy-refresh">Refresh AGY Quotas</button>
+        </div>
+        <div class="platform-grid" id="platforms-grid"></div>
+      </div>
+
+      <div class="card" id="agy-detail-card" style="display:none;">
+        <div class="card-head">
+          <div>
+            <h2>Antigravity (`agy-cli-manager`) Live Quotas &amp; Failover</h2>
+            <p class="card-desc" style="margin-bottom:0;">Live usage across saved accounts + running instances.</p>
+          </div>
+          <div class="row-actions">
+            <select id="agy-cwd" style="width:auto;min-width:170px;" aria-label="Launch directory">
+              <option value="~">Home (~)</option>
+            </select>
+            <button type="button" class="btn sm accent" id="btn-agy-relay">Relay Chat</button>
+            <button type="button" class="btn sm" id="btn-agy-tui">TUI Dashboard</button>
+          </div>
+        </div>
+        <table class="list-table" id="agy-table">
+          <thead><tr><th>Account</th><th>Email / Plan</th><th>5H Quota</th><th>Weekly Quota</th><th>State</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Connect Custom Agent CLI</h3>
+        <div class="form-grid-3">
+          <div class="field"><label for="cp-id">Platform ID</label><input type="text" id="cp-id" placeholder="e.g. aider"></div>
+          <div class="field"><label for="cp-label">Display Name</label><input type="text" id="cp-label" placeholder="e.g. Aider CLI"></div>
+          <div class="field"><label for="cp-bin">Binary Name / Path</label><input type="text" id="cp-bin" placeholder="aider"></div>
+        </div>
+        <button type="button" class="btn sm primary" id="btn-cp-add">Add Custom Platform</button>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <h2>External API Key Vault</h2>
+          <p class="card-desc">Keys live inside your OS keychain or 0600 private config. UI displays masked previews only.</p>
+          <div class="form-grid">
+            <div class="field"><label for="ek-label">Key Name</label><input type="text" id="ek-label" placeholder="Personal Gemini / Work OpenAI"></div>
+            <div class="field">
+              <label for="ek-provider">Provider</label>
+              <select id="ek-provider">
+                <option value="gemini">Google Gemini (AI Studio)</option>
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="openai-compatible">Custom OpenAI-Compatible</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="ek-secret">API Secret Key</label><input type="password" id="ek-secret" placeholder="sk-... or AIza..."></div>
+            <div class="field"><label for="ek-model">Default Model</label><input type="text" id="ek-model" placeholder="gemini-2.5-flash"></div>
+          </div>
+          <div class="field"><label for="ek-url">Custom Base URL (optional)</label><input type="text" id="ek-url" placeholder="https://api.example.com/v1"></div>
+          <button type="button" class="btn accent" id="btn-ek-save">Save Key Securely</button>
+          <table class="list-table" id="keys-table" style="margin-top:14px;">
+            <thead><tr><th>Label</th><th>Provider / Model</th><th>Preview</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Task Routing Matrix</h2>
+          <p class="card-desc">Choose which connected platform/account or external API key handles each HellGate capability.</p>
+          <div id="routing-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="section" id="tab-settings">
+      <div class="card">
+        <h2>HellGate Runtime &amp; Launcher Settings</h2>
+        <p class="card-desc">Portability, Chromium webapp profile, terminal detection, and workspace sync behavior.</p>
+        <div class="form-grid">
+          <div class="field"><label for="set-host">Bind Host</label><input type="text" id="set-host" value="127.0.0.1"></div>
+          <div class="field"><label for="set-port">Bind Port (requires restart)</label><input type="number" id="set-port" value="8765" min="1024" max="65535"></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="set-browser">Chromium Profile Directory (optional)</label><input type="text" id="set-browser" placeholder="Profile 1"></div>
+          <div class="field"><label for="set-term">Preferred Terminal (`auto`, `kitty`, `wt.exe`, etc.)</label><input type="text" id="set-term" value="auto"></div>
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="set-sync-md" checked> Export generated pathways as Markdown checklists into default workspace</label>
+        </div>
+        <button type="button" class="btn primary" id="btn-save-settings">Save Settings</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
