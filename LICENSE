@@ -1,21 +1,48 @@
-MIT License
+Hell'sGate Source-Available & Attribution License
+Copyright (c) 2026 MadBoy11 (https://github.com/Madboy11/HellGate)
 
-Copyright (c) 2026 MadBoy11
+All rights reserved, subject strictly to the terms below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Permitted Personal & Internal Use
+   Permission is granted to any person or organization to download, clone,
+   install, run, inspect, and modify the Software and documentation files
+   ("the Software") solely for personal, educational, research, or internal
+   operational use on devices you own or control.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. Prohibition on Redistribution Under Another Name or Rebranding
+   - You MAY NOT claim authorship of, rebrand, white-label, sell, sublicense,
+     or redistribute the Software (whether unmodified or modified) under your
+     own name, another person's name, or any third-party brand or product name.
+   - You MAY NOT remove, alter, or obscure copyright notices, Original Author
+     credits (MadBoy11), repository links (https://github.com/Madboy11/HellGate),
+     CLI/UI attribution, this LICENSE file, or changelog records.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. Strict Conditions for Modifications & Sharing
+   - Public redistribution, mirroring, republishing, or distributing compiled
+     packages/derivatives of the Software is NOT permitted without prior
+     written permission from the Original Author (MadBoy11).
+   - If you make any modifications or obtain explicit permission to share a
+     fork, patch, or modified build, you MUST prominently include all of the
+     following BEFORE any other author/contributor credits:
+       1) Original attribution notice at the top of documentation, README.md,
+          and project credits:
+            "Original Work & Author: Hell'sGate by MadBoy11 (https://github.com/Madboy11/HellGate)"
+       2) This complete LICENSE file verbatim alongside the copy.
+       3) An explicit changelog describing every file and behavior you
+          modified, clearly separated from the Original Author's work.
+       4) No implication that the Original Author endorses your changes.
+
+4. Third-Party Tools & Services
+   Hell'sGate integrates optionally with external CLIs, browsers, and APIs
+   installed or configured by the user (e.g., agy, agy-cli-manager, opencode,
+   claude, codex, yt-dlp, Chromium/Brave/Edge, Obsidian). Those external
+   components remain governed by their own respective licenses and terms.
+
+5. Disclaimer of Warranty & Limitation of Liability
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   ORIGINAL AUTHOR OR COPYRIGHT HOLDER (MADBOY11) BE LIABLE FOR ANY CLAIM,
+   DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+   OR OTHER DEALINGS IN THE SOFTWARE.
