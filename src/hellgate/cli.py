@@ -10,13 +10,12 @@ import sys
 from . import __version__
 from .config import load_settings, resolve_paths
 from .migrate import migrate_gate_studio
-from .server import HellGateApp, serve
 from .service import install_service, uninstall_service
 from .terminal import detect_terminal
-from .webapp import find_chromium_browser, open_webapp
+from .webapp import find_chromium_browser, open_webapp, toggle_webapp
 
 
-def _cmd_doctor(app: HellGateApp, *, as_json: bool) -> int:
+def _cmd_doctor(app: object, *, as_json: bool) -> int:
     platforms = app.platforms.list_platforms()
     settings = load_settings(app.paths)
     browser = find_chromium_browser()
@@ -54,6 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     s_open = sub.add_parser("open", help="Open Hell'sGate in standalone Chromium/Brave/Edge webapp mode")
     s_open.add_argument("--tab", default="", help="Initial tab hash (e.g. study, agents, overview)")
+    s_open.add_argument("--toggle", action="store_true", help="Minimize if currently open, else reopen/focus")
+
+    s_tog = sub.add_parser("toggle", help="Toggle Hell'sGate webapp window (minimize when open, reopen on repeat press)")
+    s_tog.add_argument("--tab", default="", help="Initial tab hash if launching for the first time")
 
     s_doc = sub.add_parser("doctor", help="Inspect OS paths, installed CLIs, browser, terminal, and DB")
     s_doc.add_argument("--json", action="store_true")
@@ -107,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     cmd = args.cmd or "serve"
 
     if cmd == "serve":
+        from .server import serve
+
         settings = load_settings(paths)
         host = args.host or str(settings["host"])
         port = int(args.port or settings["port"])
@@ -115,7 +120,14 @@ def main(argv: list[str] | None = None) -> int:
         serve(host=host, port=port, root=args.root)
         return 0
 
-    app = HellGateApp(paths=paths)
+    if cmd == "toggle" or (cmd == "open" and getattr(args, "toggle", False)):
+        settings = load_settings(paths)
+        hash_part = f"#{args.tab.lstrip('#')}" if getattr(args, "tab", "") else ""
+        url = f"http://{_client_host(str(settings['host']))}:{settings['port']}/{hash_part}"
+        result = toggle_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
+        print(f"Toggled {url}: {result}")
+        return 0
+
     if cmd == "open":
         settings = load_settings(paths)
         hash_part = f"#{args.tab.lstrip('#')}" if args.tab else ""
@@ -123,6 +135,10 @@ def main(argv: list[str] | None = None) -> int:
         launcher = open_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
         print(f"Opened {url} via {launcher}")
         return 0
+
+    from .server import HellGateApp
+
+    app = HellGateApp(paths=paths)
 
     if cmd == "doctor":
         return _cmd_doctor(app, as_json=bool(args.json))

@@ -384,6 +384,73 @@ class HellGateTests(unittest.TestCase):
             self.assertIn("--app=http://127.0.0.1:8765/", cmd)
             self.assertIn("--profile-directory=Profile 1", cmd)
 
+        # Verify Hyprland single-instance toggle: minimize when open, reopen on repeat, debounce cold launch
+        win_open = {
+            "address": "0xabc1",
+            "class": "brave-127.0.0.1__-Profile_1",
+            "initialTitle": "127.0.0.1_/",
+            "title": "Hell'sGate",
+            "workspace": {"id": 3, "name": "3"},
+            "focusHistoryID": 0,
+        }
+        win_term = {
+            "address": "0xdef2",
+            "class": "kitty",
+            "title": "shell",
+            "workspace": {"id": 3, "name": "3"},
+            "focusHistoryID": 1,
+        }
+        dispatches: list[str] = []
+        mon_special = ["special:hellsgate"]
+
+        def fake_query(kind: str):
+            if kind == "clients":
+                return [win_open, win_term]
+            if kind == "activeworkspace":
+                return {"id": 3, "name": "3"}
+            if kind == "monitors":
+                return [{"focused": True, "specialWorkspace": {"name": mon_special[0]}}]
+            return {}
+
+        def fake_dispatch(expr: str) -> None:
+            dispatches.append(expr)
+            if 'toggle_special("hellsgate")' in expr:
+                mon_special[0] = ""
+
+        with mock.patch.object(webapp.sys, "platform", "linux"), \
+             mock.patch.dict(os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "sig1"}, clear=False), \
+             mock.patch.object(webapp.shutil, "which", return_value="/usr/bin/hyprctl"), \
+             mock.patch.object(webapp, "_hypr_query", side_effect=fake_query), \
+             mock.patch.object(webapp, "_hypr_dispatch", side_effect=fake_dispatch):
+            res_min = webapp.toggle_webapp("http://127.0.0.1:8765/")
+            self.assertEqual(res_min, "minimized")
+            self.assertTrue(any('special:hellsgate' in d and '0xabc1' in d for d in dispatches))
+            self.assertTrue(any('toggle_special("hellsgate")' in d for d in dispatches))
+            self.assertTrue(any('0xdef2' in d for d in dispatches))
+
+            dispatches.clear()
+            win_open["workspace"] = {"id": -98, "name": "special:hellsgate"}
+            res_reopen = webapp.toggle_webapp("http://127.0.0.1:8765/")
+            self.assertEqual(res_reopen, "reopened")
+            self.assertTrue(any('workspace = 3' in d and '0xabc1' in d for d in dispatches))
+            self.assertTrue(any('hl.dsp.focus' in d and '0xabc1' in d for d in dispatches))
+
+        # Cold launch debounces rapid double-presses when no window exists yet
+        with mock.patch.object(webapp.sys, "platform", "linux"), \
+             mock.patch.dict(os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "sig1"}, clear=False), \
+             mock.patch.object(webapp.shutil, "which", return_value="/usr/bin/hyprctl"), \
+             mock.patch.object(webapp, "_hypr_query", side_effect=lambda k: [] if k in ("clients", "monitors") else {"id": 1}), \
+             mock.patch.object(webapp.tempfile, "gettempdir", return_value=str(self.root)), \
+             mock.patch.object(webapp, "open_webapp", return_value="brave") as m_open:
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", launch_cooldown=5.0), "launched:brave")
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", launch_cooldown=5.0), "debounced")
+            m_open.assert_called_once()
+
+        with mock.patch.object(cli, "toggle_webapp", return_value="minimized") as m_tog, \
+             mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
+            m_tog.assert_called_once()
+
         # Verify Linux scope isolation & interactive recovery wrapper keep profile env off host GUI
         with mock.patch.dict(os.environ, {"HOME": "/home/testuser", "XDG_RUNTIME_DIR": "/run/user/1000"}, clear=False), \
              mock.patch.object(terminal.sys, "platform", "linux"), \

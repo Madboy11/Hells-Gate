@@ -1,12 +1,17 @@
-"""Cross-platform standalone webapp (--app=) launcher for Chromium browsers."""
+"""Cross-platform standalone webapp (--app=) launcher & window toggle for Chromium browsers."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.parse
 import webbrowser
 from pathlib import Path
+from typing import Any
 
 from .terminal import spawn_detached
 
@@ -62,3 +67,133 @@ def open_webapp(url: str, *, profile_directory: str = "", browser_fallback: bool
         webbrowser.open(url)
         return "webbrowser"
     raise RuntimeError("No Chromium/Brave/Edge browser found.")
+
+
+def _hypr_query(kind: str) -> Any:
+    raw = subprocess.check_output(["hyprctl", kind, "-j"], text=True, timeout=2.0)
+    return json.loads(raw)
+
+
+def _hypr_dispatch(expr: str) -> None:
+    subprocess.run(["hyprctl", "dispatch", expr], capture_output=True, text=True, timeout=2.0, check=False)
+
+
+def _matching_hypr_webapp_clients(clients: list[dict[str, Any]], host: str) -> list[dict[str, Any]]:
+    host_l = (host or "127.0.0.1").lower()
+    app_prefixes = ("brave-", "chromium-", "chrome-", "google-chrome-", "msedge-", "vivaldi-")
+    matches: list[dict[str, Any]] = []
+    for c in clients:
+        cls = str(c.get("class") or c.get("initialClass") or "").lower()
+        init_title = str(c.get("initialTitle") or "").lower()
+        title = str(c.get("title") or "").lower()
+        if not cls or not cls.startswith(app_prefixes) or cls.endswith("-browser"):
+            continue
+        if f"-{host_l}__" in cls or f"-{host_l}:" in cls or init_title.startswith(f"{host_l}_/") or title in ("hell'sgate", "hellgate"):
+            matches.append(c)
+    return matches
+
+
+def _acquire_launch_cooldown(cooldown: float) -> bool:
+    """Prevent rapid double shortcut presses from spawning duplicate browser processes during startup."""
+    if cooldown <= 0:
+        return True
+    uid = getattr(os, "getuid", lambda: 0)()
+    stamp = Path(tempfile.gettempdir()) / f"hellsgate-webapp-launch-{uid}.stamp"
+    now = time.time()
+    try:
+        import fcntl
+
+        lock_path = stamp.with_suffix(".lock")
+        with open(lock_path, "a+", encoding="utf-8") as lf:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+            try:
+                if stamp.is_file():
+                    prev = float(stamp.read_text(encoding="utf-8").strip() or 0.0)
+                    if (now - prev) < cooldown:
+                        return False
+                stamp.write_text(f"{now:.6f}", encoding="utf-8")
+                return True
+            finally:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+    except (ImportError, OSError, ValueError):
+        try:
+            if stamp.is_file() and (now - float(stamp.read_text(encoding="utf-8").strip() or 0.0)) < cooldown:
+                return False
+            stamp.write_text(f"{now:.6f}", encoding="utf-8")
+        except (OSError, ValueError):
+            pass
+        return True
+
+
+def _toggle_hyprland_webapp(url: str, *, profile_directory: str, browser_fallback: bool, launch_cooldown: float) -> str:
+    parsed = urllib.parse.urlparse(url)
+    host = parsed.hostname or "127.0.0.1"
+    clients = _hypr_query("clients")
+    active_ws_obj = _hypr_query("activeworkspace")
+    monitors = _hypr_query("monitors")
+
+    active_ws_id = int(active_ws_obj.get("id") or 0)
+    focused_mon = next((m for m in monitors if m.get("focused")), monitors[0] if monitors else {})
+    open_special = str(((focused_mon.get("specialWorkspace") or {}).get("name")) or "")
+
+    matches = _matching_hypr_webapp_clients(clients, host)
+    if matches:
+        win = min(matches, key=lambda c: int(c.get("focusHistoryID", 999999)))
+        addr = str(win.get("address") or "")
+        win_ws = win.get("workspace") or {}
+        win_ws_id = int(win_ws.get("id") or 0)
+        win_ws_name = str(win_ws.get("name") or "")
+        is_visible = (active_ws_id > 0 and win_ws_id == active_ws_id) or (bool(open_special) and win_ws_name == open_special)
+
+        if is_visible:
+            _hypr_dispatch(f'hl.dsp.window.move({{ workspace = "special:hellsgate", window = "address:{addr}", silent = true }})')
+            after_mons = _hypr_query("monitors")
+            after_focused = next((m for m in after_mons if m.get("focused")), {})
+            if str(((after_focused.get("specialWorkspace") or {}).get("name")) or "") == "special:hellsgate":
+                _hypr_dispatch('hl.dsp.workspace.toggle_special("hellsgate")')
+            remaining = [
+                c
+                for c in _hypr_query("clients")
+                if str(c.get("address") or "") != addr and int(((c.get("workspace") or {}).get("id")) or 0) == active_ws_id
+            ]
+            if remaining:
+                top = min(remaining, key=lambda c: int(c.get("focusHistoryID", 999999)))
+                _hypr_dispatch(f'hl.dsp.focus({{ window = "address:{top["address"]}" }})')
+            elif active_ws_id > 0:
+                _hypr_dispatch(f"hl.dsp.focus({{ workspace = {active_ws_id} }})")
+            return "minimized"
+
+        if active_ws_id > 0:
+            _hypr_dispatch(f'hl.dsp.window.move({{ workspace = {active_ws_id}, window = "address:{addr}" }})')
+        _hypr_dispatch(f'hl.dsp.focus({{ window = "address:{addr}" }})')
+        return "reopened"
+
+    if not _acquire_launch_cooldown(launch_cooldown):
+        return "debounced"
+    launcher = open_webapp(url, profile_directory=profile_directory, browser_fallback=browser_fallback)
+    return f"launched:{launcher}"
+
+
+def toggle_webapp(
+    url: str,
+    *,
+    profile_directory: str = "",
+    browser_fallback: bool = True,
+    launch_cooldown: float = 3.0,
+) -> str:
+    """Single-instance window toggle: minimize if open on current workspace, reopen if hidden, else launch once."""
+    if sys.platform.startswith("linux") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
+        try:
+            return _toggle_hyprland_webapp(
+                url,
+                profile_directory=profile_directory,
+                browser_fallback=browser_fallback,
+                launch_cooldown=launch_cooldown,
+            )
+        except Exception:
+            pass
+
+    if not _acquire_launch_cooldown(launch_cooldown):
+        return "debounced"
+    launcher = open_webapp(url, profile_directory=profile_directory, browser_fallback=browser_fallback)
+    return f"launched:{launcher}"
