@@ -104,6 +104,13 @@
   <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
   </symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/>
+    <path d="M8.3 7.2 15.6 7"/><path d="M7.3 8.2 10.7 15.7"/><path d="M16.7 9.2 13.3 15.7"/>
+  </symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"/>
+  </symbol>
 </svg>
 
 <div class="shell">
@@ -179,10 +186,13 @@
         <p class="sub" id="page-sub">Study pathways, daily blocks, multi-account agent sessions, and API key routing</p>
       </div>
       <div class="row-actions">
+        <button type="button" class="btn" id="btn-toggle-guide" title="Show or hide the Getting Started guide for this page"><svg class="ico"><use href="#i-compass"/></svg><span id="btn-toggle-guide-lbl">Guide</span></button>
         <button type="button" class="btn" id="btn-refresh-all"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh</span></button>
         <button type="button" class="btn" id="btn-new-pathway-top"><svg class="ico"><use href="#i-plus"/></svg><span>Drop syllabus</span></button>
       </div>
     </header>
+
+    <section class="gs-card" id="page-guide-host" aria-label="Getting started guide"></section>
 
     <!-- OVERVIEW -->
     <section class="section active" id="tab-overview">
@@ -327,6 +337,12 @@
                 <p class="card-desc">Detected CLIs and isolated accounts on this host</p>
               </div>
               <button type="button" class="btn sm" id="btn-ov-open-agents">Manage all</button>
+            </div>
+            <div class="cwd-bar" style="margin-bottom:10px;">
+              <svg class="ico cwd-ico"><use href="#i-folder"/></svg>
+              <span class="count-mono cwd-tag">Dir</span>
+              <select id="ov-cwd-select" aria-label="Launch directory on Overview"></select>
+              <button type="button" class="btn sm" id="btn-ov-browse-cwd">Browse</button>
             </div>
             <div id="ov-agents-box" class="sub">Loading agents</div>
           </div>
@@ -676,6 +692,22 @@
         <div id="raw-summary" class="sub">Checking raw inbox</div>
       </div>
 
+      <div class="vault-studio-bar">
+        <div class="subtabs" style="margin-bottom:0;" role="tablist" aria-label="Knowledge studio view">
+          <button type="button" class="subtab active" id="btn-vaults-view-reader" data-vview="reader">
+            <svg class="ico"><use href="#i-sidebar"/></svg><span>Explorer &amp; Reader</span>
+          </button>
+          <button type="button" class="subtab" id="btn-vaults-view-graph" data-vview="graph">
+            <svg class="ico"><use href="#i-graph"/></svg><span>Graph &amp; Agent Activity</span>
+          </button>
+        </div>
+        <div class="row-actions" id="graph-head-stats" style="display:none;">
+          <span class="pill" id="graph-stat-notes">0 notes</span>
+          <span class="pill" id="graph-stat-agents">0 live agents</span>
+          <button type="button" class="btn sm" id="btn-graph-refresh"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh telemetry</span></button>
+        </div>
+      </div>
+
       <div class="vault-workbench" id="vault-workbench">
         <aside class="vault-tree-pane" id="vault-tree-pane" aria-label="Workspace files">
           <div class="vault-tree-head">
@@ -732,6 +764,63 @@
         </div>
       </div>
 
+      <div class="graph-studio" id="vault-graph-panel" style="display:none;">
+        <div class="graph-canvas-card">
+          <div class="graph-toolbar">
+            <div class="input-icon-wrap" style="flex:1;min-width:170px;">
+              <svg class="ico input-ico"><use href="#i-search"/></svg>
+              <input type="text" id="graph-search" placeholder="Find note, file, or agent" aria-label="Filter graph nodes">
+            </div>
+            <select id="graph-ws-filter" style="width:auto;min-width:140px;" aria-label="Filter graph workspace">
+              <option value="all">All workspaces</option>
+            </select>
+            <label class="graph-chk"><input type="checkbox" id="graph-show-agents" checked> Agents &amp; code files</label>
+            <label class="graph-chk"><input type="checkbox" id="graph-hide-orphans"> Connected only</label>
+            <div class="row-actions">
+              <button type="button" class="btn sm" id="btn-graph-zoom-in" title="Zoom in">+</button>
+              <button type="button" class="btn sm" id="btn-graph-zoom-out" title="Zoom out">-</button>
+              <button type="button" class="btn sm" id="btn-graph-reset" title="Reset view">Reset</button>
+            </div>
+          </div>
+
+          <div class="graph-stage-wrap">
+            <svg id="hg-graph-svg" viewBox="0 0 960 620" role="img" aria-label="Vault links and live agent file graph"></svg>
+            <div class="graph-legend">
+              <span class="gleg"><span class="gdot live"></span>Live agent</span>
+              <span class="gleg"><span class="gdot agent"></span>Recent agent</span>
+              <span class="gleg"><span class="gdot file"></span>Edited code/file</span>
+              <span class="gleg"><span class="gdot canvas"></span>Canvas</span>
+              <span class="gleg"><span class="gdot note"></span>Vault note</span>
+            </div>
+            <div class="graph-inspector" id="graph-inspector" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="graph-side-card">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div>
+              <h3>Live &amp; active agents</h3>
+              <p class="card-desc" style="margin-bottom:0;">Running sessions, CWD, and active files</p>
+            </div>
+          </div>
+          <div id="graph-live-list" class="graph-live-list"></div>
+
+          <div class="card-head" style="margin:14px 0 8px;">
+            <div>
+              <h3>Agent file timeline</h3>
+              <p class="card-desc" style="margin-bottom:0;">Which agent touched which file and when</p>
+            </div>
+          </div>
+          <div class="vault-cats" id="graph-agent-filter" style="margin-bottom:8px;">
+            <button type="button" class="chip active" data-gagent="all">All</button>
+            <button type="button" class="chip" data-gagent="agy">agy</button>
+            <button type="button" class="chip" data-gagent="opencode">opencode</button>
+            <button type="button" class="chip" data-gagent="other">other</button>
+          </div>
+          <div class="graph-timeline-scroll" id="graph-timeline-list"></div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <div>
@@ -774,9 +863,13 @@
             <p class="card-desc" style="margin-bottom:0;">Only CLIs installed on this system can be connected and launched</p>
           </div>
           <div class="row-actions">
-            <select id="agent-cwd" style="width:auto;min-width:170px;" aria-label="Launch directory">
-              <option value="~">Home (~)</option>
-            </select>
+            <div class="cwd-bar compact">
+              <svg class="ico cwd-ico"><use href="#i-folder"/></svg>
+              <select id="agent-cwd" style="width:auto;min-width:190px;max-width:300px;" aria-label="Launch directory">
+                <option value="~">Home (~)</option>
+              </select>
+              <button type="button" class="btn sm" id="btn-agent-browse-cwd">Browse</button>
+            </div>
             <button type="button" class="btn sm" id="btn-agy-refresh" style="display:none;"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh AGY quotas</span></button>
           </div>
         </div>
@@ -859,11 +952,36 @@
         </div>
         <div class="row-actions">
           <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
+          <button type="button" class="btn" id="btn-reset-guides">Show all page guides</button>
           <button type="button" class="btn" id="btn-replay-threshold">Replay gate opening</button>
         </div>
       </div>
     </section>
   </main>
+</div>
+
+<div class="modal-backdrop" id="cwd-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="cwd-modal-title">
+  <div class="modal-card">
+    <div class="card-head" style="margin-bottom:10px;">
+      <div>
+        <h2 id="cwd-modal-title">Choose launch directory</h2>
+        <p class="card-desc" style="margin-bottom:0;">Select the working folder where AGY or other agent CLIs should open</p>
+      </div>
+      <button type="button" class="btn sm" id="btn-cwd-close">Close</button>
+    </div>
+    <div class="cwd-nav-row">
+      <button type="button" class="btn sm" id="btn-cwd-up">Up (..)</button>
+      <input type="text" id="cwd-modal-input" placeholder="/home/user/Projects/MyApp" aria-label="Folder path">
+      <button type="button" class="btn sm" id="btn-cwd-go">Go</button>
+      <label class="graph-chk"><input type="checkbox" id="cwd-show-hidden"> Hidden</label>
+    </div>
+    <div class="chips" id="cwd-modal-roots" style="margin:10px 0;"></div>
+    <div class="cwd-dir-list" id="cwd-modal-list"></div>
+    <div class="modal-foot">
+      <span class="count-mono" id="cwd-modal-selected" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">~</span>
+      <button type="button" class="btn primary sm" id="btn-cwd-confirm">Use this folder</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

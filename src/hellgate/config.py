@@ -125,6 +125,9 @@ def default_settings() -> dict[str, Any]:
         "preferredTerminal": "auto",
         "obsidianMode": False,
         "syncPathwaysToMarkdown": True,
+        "launchCwd": "",
+        "recentLaunchCwds": [],
+        "dismissedGuides": [],
         "localTranscribeBin": str(Path.home() / ".local" / "bin" / "local-transcribe"),
         "obsidianIngestBin": str(Path.home() / ".local" / "bin" / "obsidian-ingest"),
         "legacyIngestEnv": str(Path.home() / ".config" / "obsidian-ingest" / "env"),
@@ -145,16 +148,102 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
     return base
 
 
+def _clean_cwd_string(raw: Any) -> str:
+    txt = str(raw or "").strip()
+    if not txt or txt == "~":
+        return str(Path.home()) if txt == "~" else ""
+    p = Path(txt).expanduser()
+    try:
+        return str(p.resolve()) if p.is_dir() else str(p)
+    except OSError:
+        return str(p)
+
+
 def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
     """Persist validated settings updates cleanly."""
     ensure_app_dirs(paths)
     cur = load_settings(paths)
     allowed = set(default_settings().keys())
     for k, v in updates.items():
-        if k in allowed:
-            if k == "port":
-                cur[k] = max(1024, min(65535, int(v)))
+        if k not in allowed:
+            continue
+        if k == "port":
+            cur[k] = max(1024, min(65535, int(v)))
+        elif k == "launchCwd":
+            raw_c = str(v or "").strip()
+            if not raw_c or raw_c == "~":
+                cur[k] = ""
             else:
-                cur[k] = v
+                p = Path(raw_c).expanduser()
+                if not p.is_dir():
+                    raise ValueError(f"Launch directory does not exist: {p}")
+                resolved = str(p.resolve())
+                cur[k] = resolved
+                recents = [r for r in (cur.get("recentLaunchCwds") or []) if isinstance(r, str) and r != resolved and Path(r).is_dir()]
+                cur["recentLaunchCwds"] = [resolved, *recents][:8]
+        elif k == "recentLaunchCwds" and isinstance(v, list):
+            seen: list[str] = []
+            for item in v:
+                cleaned = _clean_cwd_string(item)
+                if cleaned and cleaned not in seen and Path(cleaned).is_dir():
+                    seen.append(cleaned)
+            cur[k] = seen[:8]
+        elif k == "dismissedGuides" and isinstance(v, list):
+            valid_tabs = {"overview", "study", "routine", "vaults", "agents", "settings"}
+            cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
+        else:
+            cur[k] = v
     atomic_write_text(paths.settings_path, json.dumps(cur, indent=2) + "\n")
     return cur
+
+
+def record_recent_launch_cwd(paths: AppPaths, cwd: str) -> dict[str, Any]:
+    """Persist last used launch directory cleanly without raising if ephemeral."""
+    try:
+        return save_settings(paths, {"launchCwd": cwd})
+    except ValueError:
+        return load_settings(paths)
+
+
+def discover_suggested_cwds(workspaces: list[dict[str, Any]], settings: dict[str, Any] | None = None) -> list[dict[str, str]]:
+    """Collect Home, recent launch dirs, discovered local project dirs, and workspaces."""
+    home = str(Path.home().resolve())
+    items: list[dict[str, str]] = [{"path": home, "label": f"Home (~) · {home}", "group": "home"}]
+    seen = {home}
+
+    def add(p_raw: str, label: str, group: str) -> None:
+        if not p_raw:
+            return
+        try:
+            rp = str(Path(p_raw).expanduser().resolve())
+        except OSError:
+            return
+        if rp in seen or not Path(rp).is_dir():
+            return
+        seen.add(rp)
+        items.append({"path": rp, "label": label, "group": group})
+
+    if settings:
+        cur_cwd = str(settings.get("launchCwd") or "").strip()
+        if cur_cwd:
+            add(cur_cwd, f"Current · {Path(cur_cwd).name} ({cur_cwd})", "recent")
+        for r in settings.get("recentLaunchCwds") or []:
+            if isinstance(r, str):
+                add(r, f"Recent · {Path(r).name} ({r})", "recent")
+
+    for base_name in ("Projects", "projects", "Code", "code", "workspace", "src"):
+        base_dir = Path.home() / base_name
+        if base_dir.is_dir():
+            add(str(base_dir), f"Projects root · {base_dir.name}", "project")
+            try:
+                children = sorted((d for d in base_dir.iterdir() if d.is_dir() and not d.name.startswith(".")), key=lambda d: d.name.lower())
+                for child in children[:24]:
+                    add(str(child), f"{base_dir.name}/{child.name}", "project")
+            except OSError:
+                pass
+
+    for w in workspaces or []:
+        if w.get("exists") and w.get("rootPath"):
+            add(str(w["rootPath"]), f"Workspace · {w.get('name') or Path(str(w['rootPath'])).name}", "workspace")
+
+    return items

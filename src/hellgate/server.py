@@ -21,8 +21,16 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import AppPaths, load_settings, resolve_paths, save_settings
+from .config import (
+    AppPaths,
+    discover_suggested_cwds,
+    load_settings,
+    record_recent_launch_cwd,
+    resolve_paths,
+    save_settings,
+)
 from .db import Database
+from .graph import build_knowledge_and_agent_graph
 from .keys import PROVIDERS, ExternalKeyManager
 from .linux_ryoku import FocusTracker
 from .media import MediaExtractor
@@ -207,6 +215,8 @@ class HellGateApp:
             "keys": keys,
             "routes": routes,
             "workspaces": workspaces,
+            "suggestedCwds": discover_suggested_cwds(workspaces, settings),
+            "recentLaunches": self.platforms.list_recent_launches(limit=15),
             "rawInbox": catalog["rawInbox"],
             "totalRaw": catalog["totalRaw"],
             "draftNotes": catalog["draftNotes"],
@@ -380,6 +390,15 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/settings":
             self._send_json(200, {"settings": load_settings(self.app.paths)})
+            return
+        if path == "/api/fs/dirs":
+            raw_p = (qs.get("path") or [""])[0]
+            show_h = (qs.get("hidden") or ["0"])[0] == "1"
+            self._send_json(200, self._list_fs_dirs(raw_p, show_hidden=show_h))
+            return
+        if path == "/api/graph":
+            hours = _safe_int((qs.get("hours") or ["72"])[0], 72, minimum=1, maximum=720)
+            self._send_json(200, build_knowledge_and_agent_graph(self.app, hours=hours))
             return
         if path == "/api/note":
             rel = (qs.get("path") or [""])[0]
@@ -644,8 +663,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/platforms/launch":
-            raw_cwd = os.path.expanduser(str(body.get("cwd") or "~"))
-            cwd = raw_cwd if os.path.isdir(raw_cwd) else str(Path.home())
+            cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
             res = self.app.platforms.launch_terminal_session(
                 str(body.get("platformId") or ""),
                 account_name=str(body.get("accountName") or ""),
@@ -653,7 +671,8 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                 cwd=cwd,
                 title=str(body.get("title") or ""),
             )
-            self._send_json(200, res)
+            updated_settings = record_recent_launch_cwd(self.app.paths, cwd)
+            self._send_json(200, {**res, "settings": updated_settings})
             return
 
         if path == "/api/agy":
@@ -767,6 +786,71 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     # ── Dedicated Handler Helpers ──────────────────────────────────────────
+
+    def _resolve_launch_cwd(self, raw_cwd: str) -> str:
+        txt = (raw_cwd or "").strip()
+        if not txt:
+            saved = str(load_settings(self.app.paths).get("launchCwd") or "").strip()
+            txt = saved or "~"
+        if txt == "~":
+            return str(Path.home().resolve())
+        p = Path(txt).expanduser()
+        if not p.is_dir():
+            raise ValueError(f"Launch directory does not exist: {p}")
+        return str(p.resolve())
+
+    def _list_fs_dirs(self, raw_path: str, *, show_hidden: bool = False) -> dict[str, Any]:
+        settings = load_settings(self.app.paths)
+        target_str = (raw_path or "").strip() or str(settings.get("launchCwd") or "").strip() or str(Path.home())
+        target = Path(target_str).expanduser()
+        if not target.is_dir():
+            raise ValueError(f"Directory does not exist: {target}")
+        resolved = target.resolve()
+        parent = str(resolved.parent) if resolved.parent != resolved else ""
+
+        dirs: list[dict[str, str]] = []
+        try:
+            for entry in sorted(resolved.iterdir(), key=lambda e: e.name.lower()):
+                if not show_hidden and entry.name.startswith("."):
+                    continue
+                try:
+                    if entry.is_dir():
+                        dirs.append({"name": entry.name, "path": str(entry)})
+                except OSError:
+                    continue
+                if len(dirs) >= 250:
+                    break
+        except OSError as exc:
+            raise ValueError(f"Cannot list directory '{resolved}': {exc}") from exc
+
+        roots: list[dict[str, str]] = []
+        home = Path.home().resolve()
+        roots.append({"label": "Home (~)", "path": str(home)})
+        for pname in ("Projects", "projects", "Code", "code"):
+            pd = home / pname
+            if pd.is_dir():
+                roots.append({"label": pd.name, "path": str(pd.resolve())})
+        for w in self.app.workspaces.list_workspaces():
+            if w.get("exists") and w.get("rootPath"):
+                roots.append({"label": f"Vault: {w['name']}", "path": str(Path(w["rootPath"]).resolve())})
+        if os.name == "nt":
+            import string
+
+            for ch in string.ascii_uppercase:
+                drv = f"{ch}:\\"
+                if os.path.isdir(drv):
+                    roots.append({"label": drv, "path": drv})
+        else:
+            roots.append({"label": "Root (/)", "path": "/"})
+
+        return {
+            "ok": True,
+            "path": str(resolved),
+            "parent": parent,
+            "dirs": dirs,
+            "roots": roots,
+            "suggested": discover_suggested_cwds(self.app.workspaces.list_workspaces(), settings),
+        }
 
     def _resolve_workspace_root(self, workspace_id: str = "") -> Path:
         if workspace_id:
@@ -1003,16 +1087,16 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
     def _handle_agy(self, body: dict[str, Any]) -> None:
         act = str(body.get("action") or "").strip()
         account = str(body.get("account") or "").strip()
-        raw_cwd = os.path.expanduser(str(body.get("cwd") or "~"))
-        cwd = raw_cwd if os.path.isdir(raw_cwd) else str(Path.home())
         mgr = self.app.platforms.agy_manager_bin()
 
         if act == "refresh":
             self._send_json(200, {"ok": True, "agy": self.app.platforms.agy_manager_status(refresh=True, include_doctor=True)})
             return
+        cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
         if act == "run":
             res = self.app.platforms.launch_terminal_session("agy", account_name=account, cwd=cwd, title=f"AGY · {account or 'default'}")
-            self._send_json(200, res)
+            updated_settings = record_recent_launch_cwd(self.app.paths, cwd)
+            self._send_json(200, {**res, "settings": updated_settings})
             return
         if not mgr:
             raise RuntimeError("agy-cli-manager was not found on PATH; use Run Parallel with Hell'sGate profiles instead.")
@@ -1020,11 +1104,15 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         pref = str(settings.get("preferredTerminal") or "auto")
         if act == "relay":
             spawn_terminal([mgr, "relay", "run"], title="AGY Relay (Auto-Failover)", cwd=cwd, preferred_terminal=pref)
-            self._send_json(200, {"ok": True, "launched": "relay"})
+            self.app.platforms.record_session_launch("agy", "relay", cwd, "AGY Relay (Auto-Failover)")
+            updated_settings = record_recent_launch_cwd(self.app.paths, cwd)
+            self._send_json(200, {"ok": True, "launched": "relay", "cwd": cwd, "settings": updated_settings})
             return
         if act == "dashboard":
             spawn_terminal([mgr, "dashboard"], title="AGY Manager TUI", cwd=cwd, preferred_terminal=pref)
-            self._send_json(200, {"ok": True, "launched": "dashboard"})
+            self.app.platforms.record_session_launch("agy", "dashboard", cwd, "AGY Manager TUI")
+            updated_settings = record_recent_launch_cwd(self.app.paths, cwd)
+            self._send_json(200, {"ok": True, "launched": "dashboard", "cwd": cwd, "settings": updated_settings})
             return
         if act == "switch":
             if not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", account):

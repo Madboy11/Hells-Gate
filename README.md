@@ -93,6 +93,7 @@ Hell'sGate runs a multithreaded loopback HTTP server (`ThreadingHTTPServer` boun
 
 ### 1. Command Overview & Basalt Gate Threshold (`gate-boot.js`, `linux_ryoku.py`)
 - **Opening Threshold Animation:** Cold loads open through an animated split **Citadel Gate** seal (`Hell's` `Gate`, bypassed with `?nointro=1` or when `prefers-reduced-motion: reduce` is enabled).
+- **Per-Page Get Started Guides (`dismissedGuides`):** Every dashboard tab (`Overview`, `Study Hub`, `Routine & Habits`, `Notes & Inbox`, `Agents & Keys`, `Settings`) displays a contextual 3-step onboarding card with live readiness indicators and quick actions for new users, dismissible per tab or toggled anytime from the top header (**Guide** / **Show all page guides**).
 - **Focus Chronometer & Live Ledger:** Interactive 60-tick Pomodoro SVG dial (`15m`, `25m`, `50m`, `90m`, Start/Pause/Reset/Finish + Break Focus Guard toggle) paired with a 4-column metric telemetry strip (`Focus today`, `Study mastery`, `Daily plan`, `Agents connected`). On Linux desktop environments running the optional **Ryoku** `gate-focus` bar plugin, focus state synchronizes automatically with `progress.json` and `live.json`.
 - **Mastery Horizon & Job Log Streamer:** Interactive SVG bar chart across syllabus units (clicking a column jumps straight to that unit in Study Hub), pinned To-Dos, Today's time blocks, live connected agent accounts, and a background **`JobRunner`** tailing stdout from running CLI commands in real time.
 
@@ -107,6 +108,7 @@ Hell'sGate runs a multithreaded loopback HTTP server (`ThreadingHTTPServer` boun
 - **Strict Installed-Only Guard:** Auto-detects binaries across `PATH`, `~/.local/bin`, `~/.npm-global/bin`, `~/.cargo/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, and Windows install folders (`find_binary`). Only genuinely installed CLIs can be toggled **Connected** (`POST /api/platforms/toggle` rejects missing binaries with `HTTP 400`); uninstalled CLIs are grouped in a non-toggleable *Not installed on this system* panel with a custom path check field.
 - **Supported Runtimes:** Built-in specs for **Antigravity CLI (`agy`)**, **OpenCode CLI (`opencode`)**, **Claude Code CLI (`claude`)**, **OpenAI Codex CLI (`codex`)**, plus unlimited **Custom CLIs**.
 - **Deep Antigravity (`agy`) Multi-Account Integration:** Integrates natively with `agy-cli-manager` to read real-time 5-hour & weekly quotas, standby/cooldown/active status, active/default profile switching, Bubblewrap relay chat launches, and `agy-cli-manager` TUI dashboard launches inside one unified pool card.
+- **Pre-Launch Working Directory Selector & Folder Browser (`/api/fs/dirs`, `launchCwd`):** Both Overview and Agents & Keys include a persisted launch directory bar and an interactive folder browser modal (`~/Projects/...`, Obsidian vaults, recent directories, custom paths) so you can pick the exact working directory before clicking **Launch** or **Run parallel** (passing `--add-dir` cleanly to `agy` when targeting a non-home directory).
 - **How Parallel Account Isolation Works Without Losing Skills or MCP:**
   - Each extra account profile created on any platform receives its own isolated home root (`data_dir/profiles/<platform>/<account>/`) with scoped environment variables (`HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `XDG_*`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `OPENCODE_CONFIG_DIR`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE`).
   - `sync_platform_profile_assets()` automatically links (or copies on Windows without Developer Mode symlink rights) your host `~/.agents`, `~/.gemini/config/{skills,rules,plugins,commands,agents,mcp_config.json}`, `~/.claude/{skills,commands,agents}`, `~/.codex/skills`, `~/.config/opencode/{skills,commands,agents}`, and merges missing JSON config keys cleanly so **all parallel accounts share your skills, rules, and MCP servers without auth collisions**.
@@ -128,6 +130,7 @@ Hell'sGate runs a multithreaded loopback HTTP server (`ThreadingHTTPServer` boun
   - Pure-DOM Markdown renderer (`app.js`, zero `innerHTML`) supporting YAML frontmatter pills, headings, nested bold/italic/inline code, `[!callout]` blocks, blockquotes, fenced code blocks, GFM tables, task checkboxes, **clickable `[[wikilinks]]`** that navigate directly across vaults, and a `Formatted` / `Source` view switch.
   - Structured **Obsidian `.canvas` visualizer** showing grouped/colored node cards and node-to-node edge connections, plus Excalidraw detection and OS-native `Open file` launch.
   - **Fullscreen Reader Mode** with a collapsible docked file sidebar (`Files` toggle & `Esc` to exit) so you can browse and read across vaults without leaving fullscreen.
+- **Knowledge Vault & Live Agent Activity Graph (`graph.py`, `/api/graph`):** Interactive zoom/pan force graph linking Markdown `[[wikilinks]]`, Canvas connections, currently running CLI processes (PID, working directory, open sessions), and a timestamped **Agent file timeline** showing which agent (`agy`, `opencode`, daily logs, Hell'sGate launches) read or edited which file and when.
 - **Raw Clipping Inbox & YouTube Extractor (`MediaExtractor`):** Scans `Agent-Memory/raw/` (or default vault `raw/`) for clips & `draft-by-gemini` drafts, and powers `/api/yt-transcript` (`yt-dlp` zero-token VTT extraction -> optional `local-transcribe` Whisper -> opt-in Gemini API fallback).
 
 ### 7. Standalone Webapp Window & Single-Instance Toggle (`webapp.py`, `service.py`)
@@ -158,6 +161,7 @@ HellGate/
 │   ├── schedule.py                # Weekly blocks, To-Dos, weekly habits, history & time audit
 │   ├── linux_ryoku.py             # Pomodoro focus tracker & optional Linux Ryoku bar integration
 │   ├── vaults.py                  # Workspace registry, nested vaultCatalog indexer & safe note reader
+│   ├── graph.py                   # Knowledge graph builder & live/recent agent-to-file telemetry
 │   ├── media.py                   # YouTube transcript extractor (yt-dlp / Whisper / opt-in Gemini)
 │   ├── migrate.py                 # Migrates prior gate-studio progress, schedules, vaults & legacy keys
 │   ├── data/                      # Built-in seed syllabus (GATE CS 2027)

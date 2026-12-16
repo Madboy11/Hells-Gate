@@ -5,12 +5,21 @@ let SCHED_DATA = null;
 let AGY_DATA = null;
 let SELECTED_DAY = null;
 let ACTIVE_PATHWAY_ID = "gate-cs-2027";
+let CURRENT_TAB = "overview";
 let PREVIEW_DRAFT = null;
 let CURRENT_PREVIEW = "";
 let PREVIEW_RAW = "";
 let PREVIEW_MODE = "rendered";
 let PREVIEW_FS = false;
 let VAULT_CAT = "all";
+let VAULT_VIEW = "reader";
+let LAUNCH_CWD = "";
+let CWD_MODAL_DIR = "~";
+let GRAPH_DATA = null;
+let GRAPH_POS = new Map();
+let GRAPH_SELECTED = null;
+let GRAPH_AGENT_FILTER = "all";
+let GRAPH_TF = { tx: 0, ty: 0, scale: 1 };
 const OPEN_UNITS = new Set(["05-Programming-DS"]);
 const OPEN_TREE_KEYS = new Set();
 
@@ -199,7 +208,11 @@ function initChronoTicks() {
 
 function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
+  CURRENT_TAB = valid;
   if (PREVIEW_FS && valid !== "vaults") toggleVaultFullscreen(false);
+  if (valid === "vaults" && VAULT_VIEW === "graph" && !GRAPH_DATA) {
+    safeAction(loadVaultGraph);
+  }
   document.querySelectorAll("#nav button").forEach(b => {
     const isAct = b.dataset.tab === valid;
     b.classList.toggle("active", isAct);
@@ -226,9 +239,292 @@ function switchTab(name, syncHash = true) {
     }
   }
 
+  renderPageGuide();
+
   if (syncHash && location.hash !== "#" + valid) {
     history.replaceState(null, "", "#" + valid);
   }
+}
+
+function getDismissedGuides() {
+  const arr = (STATE && STATE.settings && STATE.settings.dismissedGuides) || [];
+  return Array.isArray(arr) ? arr : [];
+}
+
+async function setGuideDismissed(tabId, dismiss) {
+  const cur = new Set(getDismissedGuides());
+  if (dismiss) cur.add(tabId);
+  else cur.delete(tabId);
+  const res = await apiPost("/api/settings", { dismissedGuides: [...cur] });
+  if (res && res.settings && STATE) {
+    STATE.settings = res.settings;
+  }
+  renderPageGuide();
+}
+
+function getGuideSpec(tabId) {
+  const paths = (STATE && STATE.pathways) || [];
+  const plats = (STATE && STATE.platforms) || [];
+  const connectedCount = plats.filter(p => p.connected && p.installed !== false).length;
+  const keyCount = ((STATE && STATE.keys) || []).filter(k => k.enabled).length;
+  const customCwdSet = Boolean(STATE && STATE.settings && STATE.settings.launchCwd);
+  const wsReady = ((STATE && STATE.workspaces) || []).some(w => w.exists);
+  const hasTasks = Boolean(SCHED_DATA && (((SCHED_DATA.scheduledTasks || []).length > 0) || ((SCHED_DATA.todos || []).length > 0)));
+  const hasHabits = Boolean(SCHED_DATA && (SCHED_DATA.habits || []).length > 0);
+  const topicStarted = paths.some(p => (p.completedTopics || 0) > 0);
+
+  const specs = {
+    overview: {
+      title: "Welcome to Hell'sGate — 3 steps to get running",
+      steps: [
+        {
+          num: "01",
+          title: "Pick your default agent folder",
+          desc: "Use the Dir bar in System agent pool to choose any project folder before launching AGY or another CLI so sessions never open in an unwanted directory.",
+          done: customCwdSet,
+          btnLabel: "Browse folder",
+          onClick: () => safeAction(() => openCwdModal()),
+        },
+        {
+          num: "02",
+          title: "Verify agents & API keys",
+          desc: "Only installed agent CLIs appear active. Add isolated profiles for parallel accounts or save external API keys in Agents & Keys.",
+          done: connectedCount > 0 || keyCount > 0,
+          btnLabel: "Open Agents & Keys",
+          onClick: () => switchTab("agents"),
+        },
+        {
+          num: "03",
+          title: "Start a pathway & focus block",
+          desc: "Open Study Hub to follow GATE CS 2027 or drop any custom syllabus outline, then hit Start focus on the chronometer dial.",
+          done: topicStarted || Boolean(STATE && STATE.focus && STATE.focus.minutesToday > 0),
+          btnLabel: "Open Study Hub",
+          onClick: () => switchTab("study"),
+        },
+      ],
+    },
+    study: {
+      title: "How Study Hub turns outlines into tracked mastery",
+      steps: [
+        {
+          num: "01",
+          title: "Choose or create a syllabus track",
+          desc: "Switch between preloaded tracks (GATE CS 2027) or click Drop syllabus to paste units, chapters, and descriptions for any subject.",
+          done: paths.length > 1 || topicStarted,
+          btnLabel: "Drop syllabus",
+          onClick: () => {
+            showPathwayBuilder(true);
+            const inp = document.getElementById("pw-title");
+            if (inp) inp.focus();
+          },
+        },
+        {
+          num: "02",
+          title: "Parse offline or via AI routing",
+          desc: "Generate instantly with Local structural parser (zero tokens) or route through a connected agent/API key, tweak units in preview, then save.",
+          done: paths.some(p => !p.isBuiltin),
+          btnLabel: "Review Task routing",
+          onClick: () => switchTab("agents"),
+        },
+        {
+          num: "03",
+          title: "Check off topics, tutor & test yourself",
+          desc: "Press '/' anywhere on this tab to filter units and chapters, check completed topics, and launch AI Tutor, Quiz/PYQ, or Solution Grader.",
+          done: topicStarted,
+          btnLabel: "Open AI tutor",
+          onClick: () => selectStudySubtab("tutor"),
+        },
+      ],
+    },
+    routine: {
+      title: "Build daily rhythm, stopwatch logs & streaks",
+      steps: [
+        {
+          num: "01",
+          title: "Seed or edit your day schedule",
+          desc: "Pick Mon-Sun above, click Restore GATE Sprint for a sample week, or add custom blocks and bulk lines below.",
+          done: hasTasks,
+          btnLabel: "Jump to editor",
+          onClick: () => {
+            const elInp = document.getElementById("rt-title");
+            if (elInp) elInp.focus();
+          },
+        },
+        {
+          num: "02",
+          title: "Pin urgent to-dos & run stopwatch",
+          desc: "Add to-dos with Pin to Overview checked so top priorities stay visible on Command Gate, or log live minutes with Start stopwatch.",
+          done: Boolean(SCHED_DATA && (SCHED_DATA.totalLoggedToday || 0) > 0),
+          btnLabel: "Open To-do input",
+          onClick: () => {
+            const td = document.getElementById("td-title");
+            if (td) td.focus();
+          },
+        },
+        {
+          num: "03",
+          title: "Track weekly habits & export backups",
+          desc: "Check daily habit completion counts toward weekly goals and export portable schedule-store JSON anytime.",
+          done: hasHabits,
+          btnLabel: "Open Habit input",
+          onClick: () => {
+            const hb = document.getElementById("hb-title");
+            if (hb) hb.focus();
+          },
+        },
+      ],
+    },
+    vaults: {
+      title: "Explore Markdown vaults, Canvas diagrams & Live Agent Graph",
+      steps: [
+        {
+          num: "01",
+          title: "Register Obsidian or Markdown folders",
+          desc: "Your default folder is ready automatically. Add extra Obsidian vaults or project docs folders below to index them into the explorer.",
+          done: wsReady,
+          btnLabel: "Explorer & Reader",
+          onClick: () => setVaultView("reader"),
+        },
+        {
+          num: "02",
+          title: "Read formatted notes & Fullscreen mode",
+          desc: "Filter by All, Notes, Canvas, Logs, or Drafts, click [[wikilinks]] to hop across vaults, and open Fullscreen with the docked file tree.",
+          done: Boolean(CURRENT_PREVIEW),
+          btnLabel: "Toggle Fullscreen",
+          onClick: () => {
+            setVaultView("reader");
+            toggleVaultFullscreen(true);
+          },
+        },
+        {
+          num: "03",
+          title: "Inspect Graph & Live Agent Activity",
+          desc: "Switch to Graph & Agent Activity to map note links and see which running or recent agent (AGY, OpenCode) touched which files and when.",
+          done: VAULT_VIEW === "graph" || Boolean(GRAPH_DATA),
+          btnLabel: "Open Graph view",
+          onClick: () => setVaultView("graph"),
+        },
+      ],
+    },
+    agents: {
+      title: "Run isolated agent accounts safely & route API keys",
+      steps: [
+        {
+          num: "01",
+          title: "Set your working directory before launch",
+          desc: "Pick a folder from the Dir dropdown or click Browse in the header before clicking Launch or Run parallel so agents start inside that project.",
+          done: customCwdSet,
+          btnLabel: "Choose launch folder",
+          onClick: () => safeAction(() => openCwdModal()),
+        },
+        {
+          num: "02",
+          title: "Connect installed CLIs & add parallel accounts",
+          desc: "Only CLIs found on this PC can be connected. Create multiple accounts per CLI to run side-by-side terminals while sharing your skills and MCP tools.",
+          done: connectedCount > 0,
+          btnLabel: "Refresh AGY quotas",
+          onClick: () => safeAction(() => loadAgy(true)),
+        },
+        {
+          num: "03",
+          title: "Store API keys & configure task routing",
+          desc: "Save Gemini, OpenAI, Anthropic, or OpenRouter keys cleanly in your OS keychain (never leaked in UI) and map workflow slots below.",
+          done: keyCount > 0,
+          btnLabel: "Add API key",
+          onClick: () => {
+            const kl = document.getElementById("ek-label");
+            if (kl) kl.focus();
+          },
+        },
+      ],
+    },
+    settings: {
+      title: "Configure port, webapp browser profile & terminal launcher",
+      steps: [
+        {
+          num: "01",
+          title: "Keep loopback binding on 127.0.0.1",
+          desc: "Local-only binding enforces origin and CSRF guards. Change bind port only if 8765 conflicts with another local app.",
+          done: Boolean(STATE && STATE.settings && STATE.settings.host === "127.0.0.1"),
+        },
+        {
+          num: "02",
+          title: "Match browser profile & terminal emulator",
+          desc: "Set your Brave/Chrome profile directory (e.g. Profile 1) for `hellgate toggle` windows and override terminal (`auto`, `kitty`, `wt.exe`) if desired.",
+          done: Boolean(STATE && STATE.settings && STATE.settings.preferredTerminal),
+        },
+        {
+          num: "03",
+          title: "Sync pathways to Markdown automatically",
+          desc: "Keep auto-export enabled to mirror custom study roadmaps as clean Markdown checklists inside your default workspace.",
+          done: Boolean(STATE && STATE.settings && STATE.settings.syncPathwaysToMarkdown),
+          btnLabel: "Save settings",
+          onClick: () => document.getElementById("btn-save-settings")?.click(),
+        },
+      ],
+    },
+  };
+  return specs[tabId] || specs.overview;
+}
+
+function renderPageGuide() {
+  const host = document.getElementById("page-guide-host");
+  const topBtn = document.getElementById("btn-toggle-guide");
+  const topLbl = document.getElementById("btn-toggle-guide-lbl");
+  if (!host) return;
+
+  const dismissed = getDismissedGuides();
+  const isDismissed = dismissed.includes(CURRENT_TAB);
+  if (topLbl) topLbl.textContent = isDismissed ? "Get started" : "Guide";
+  if (topBtn) {
+    topBtn.classList.toggle("active", !isDismissed);
+    topBtn.setAttribute("aria-expanded", isDismissed ? "false" : "true");
+  }
+
+  if (isDismissed) {
+    host.style.display = "none";
+    clearNode(host);
+    return;
+  }
+
+  host.style.display = "block";
+  clearNode(host);
+  const spec = getGuideSpec(CURRENT_TAB);
+
+  const head = el("div", { className: "gs-head" }, [
+    el("div", { className: "gs-title-wrap" }, [
+      el("span", { className: "gs-kicker", textContent: "Get started" }),
+      el("h2", { className: "gs-title", textContent: spec.title }),
+    ]),
+    el("button", {
+      type: "button",
+      className: "btn sm",
+      textContent: "Dismiss",
+      onClick: () => safeAction(() => setGuideDismissed(CURRENT_TAB, true)),
+    }),
+  ]);
+
+  const grid = el("div", { className: "gs-grid" });
+  spec.steps.forEach(s => {
+    grid.appendChild(
+      el("div", { className: "gs-step" }, [
+        el("div", { className: "gs-step-top" }, [
+          el("span", { className: "gs-step-num", textContent: `Step ${s.num}` }),
+          s.done ? el("span", { className: "pill ok", textContent: "Ready" }) : el("span", { className: "pill", textContent: "Next" }),
+        ]),
+        el("div", { className: "gs-step-title", textContent: s.title }),
+        el("p", { className: "gs-step-desc", textContent: s.desc }),
+        s.btnLabel && s.onClick
+          ? el("div", { className: "gs-step-foot" }, [
+              el("button", { type: "button", className: "btn sm", textContent: s.btnLabel, onClick: s.onClick }),
+            ])
+          : null,
+      ])
+    );
+  });
+
+  host.appendChild(head);
+  host.appendChild(grid);
 }
 
 function selectStudySubtab(subName) {
@@ -321,11 +617,112 @@ function renderAll() {
   document.getElementById("platforms-aside").textContent = `${connPlats.length} ready · ${enabledKeys.length} keys`;
 
   renderHorizonChart(activePw);
+  populateLaunchCwdSelects();
   renderOverview();
   renderStudyTab();
   renderWorkspacesTab();
   renderAgentsAndKeys();
   renderSettingsTab();
+  renderPageGuide();
+}
+
+function getActiveLaunchCwd() {
+  return LAUNCH_CWD || (STATE && STATE.settings && STATE.settings.launchCwd) || "~";
+}
+
+function populateLaunchCwdSelects() {
+  if (!STATE) return;
+  const saved = (STATE.settings && STATE.settings.launchCwd) || "";
+  if (!LAUNCH_CWD && saved) LAUNCH_CWD = saved;
+  const current = getActiveLaunchCwd();
+  const list = STATE.suggestedCwds || [{ path: "~", label: "Home (~)" }];
+
+  ["ov-cwd-select", "agent-cwd"].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    clearNode(sel);
+    let hasCurrent = false;
+    list.forEach(item => {
+      if (item.path === current) hasCurrent = true;
+      sel.appendChild(el("option", { value: item.path, textContent: item.label }));
+    });
+    if (current && current !== "~" && !hasCurrent) {
+      sel.insertBefore(el("option", { value: current, textContent: `Selected · ${current}` }), sel.firstChild);
+    }
+    sel.appendChild(el("option", { value: "__browse__", textContent: "Browse other folder..." }));
+    sel.value = [...sel.options].some(o => o.value === current) ? current : (sel.options[0] ? sel.options[0].value : "~");
+  });
+}
+
+async function selectLaunchCwd(dirPath, persist = true) {
+  const clean = (dirPath || "~").trim() || "~";
+  LAUNCH_CWD = clean;
+  populateLaunchCwdSelects();
+  if (persist) {
+    const res = await apiPost("/api/settings", { launchCwd: clean === "~" ? "" : clean });
+    if (res && res.settings && STATE) {
+      STATE.settings = res.settings;
+      if (res.settings.launchCwd) LAUNCH_CWD = res.settings.launchCwd;
+      await refreshState();
+    }
+  }
+}
+
+async function openCwdModal(startPath = "") {
+  const modal = document.getElementById("cwd-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  await browseCwdPath(startPath || getActiveLaunchCwd());
+  const inp = document.getElementById("cwd-modal-input");
+  if (inp) inp.focus();
+}
+
+function closeCwdModal() {
+  const modal = document.getElementById("cwd-modal");
+  if (modal) modal.style.display = "none";
+}
+
+async function browseCwdPath(dirPath) {
+  const showH = Boolean(document.getElementById("cwd-show-hidden") && document.getElementById("cwd-show-hidden").checked);
+  const query = `path=${encodeURIComponent(dirPath || "")}&hidden=${showH ? "1" : "0"}`;
+  const data = await apiGet(`/api/fs/dirs?${query}`);
+  CWD_MODAL_DIR = data.path;
+  document.getElementById("cwd-modal-input").value = data.path;
+  document.getElementById("cwd-modal-selected").textContent = data.path;
+  document.getElementById("btn-cwd-up").disabled = !data.parent;
+  document.getElementById("btn-cwd-up").dataset.parentPath = data.parent || "";
+
+  const rootsEl = document.getElementById("cwd-modal-roots");
+  clearNode(rootsEl);
+  (data.roots || []).forEach(r => {
+    rootsEl.appendChild(
+      el("button", {
+        type: "button",
+        className: `chip ${data.path === r.path ? "active" : ""}`,
+        textContent: r.label,
+        onClick: () => safeAction(() => browseCwdPath(r.path)),
+      })
+    );
+  });
+
+  const listEl = document.getElementById("cwd-modal-list");
+  clearNode(listEl);
+  if (!(data.dirs || []).length) {
+    listEl.appendChild(el("div", { className: "sub", style: "padding:10px;", textContent: "No subfolders inside this directory — click 'Use this folder' to launch here" }));
+    return;
+  }
+  (data.dirs || []).forEach(d => {
+    listEl.appendChild(
+      el("button", {
+        type: "button",
+        className: "cwd-item",
+        onClick: () => safeAction(() => browseCwdPath(d.path)),
+      }, [
+        svgIcon("i-folder"),
+        el("span", { textContent: d.name }),
+      ])
+    );
+  });
 }
 
 function renderHorizonChart(pw) {
@@ -1400,6 +1797,456 @@ async function previewNote(relPath) {
   renderVaultTree();
 }
 
+// ── VAULT KNOWLEDGE & LIVE AGENT GRAPH ─────────────────────────────────────
+
+function setVaultView(mode) {
+  VAULT_VIEW = mode === "graph" ? "graph" : "reader";
+  if (VAULT_VIEW === "graph" && PREVIEW_FS) toggleVaultFullscreen(false);
+  const wb = document.getElementById("vault-workbench");
+  const gp = document.getElementById("vault-graph-panel");
+  const stats = document.getElementById("graph-head-stats");
+  if (wb) wb.style.display = VAULT_VIEW === "reader" ? "grid" : "none";
+  if (gp) gp.style.display = VAULT_VIEW === "graph" ? "grid" : "none";
+  if (stats) stats.style.display = VAULT_VIEW === "graph" ? "flex" : "none";
+  const bRead = document.getElementById("btn-vaults-view-reader");
+  const bGraph = document.getElementById("btn-vaults-view-graph");
+  if (bRead) bRead.classList.toggle("active", VAULT_VIEW === "reader");
+  if (bGraph) bGraph.classList.toggle("active", VAULT_VIEW === "graph");
+  if (VAULT_VIEW === "graph") safeAction(loadVaultGraph);
+}
+
+async function loadVaultGraph() {
+  GRAPH_DATA = await apiGet("/api/graph?hours=72");
+  const wsSel = document.getElementById("graph-ws-filter");
+  if (wsSel) {
+    const prev = wsSel.value || "all";
+    clearNode(wsSel);
+    wsSel.appendChild(el("option", { value: "all", textContent: "All workspaces" }));
+    (GRAPH_DATA.workspaces || []).forEach(w => wsSel.appendChild(el("option", { value: w, textContent: w })));
+    if ([...wsSel.options].some(o => o.value === prev)) wsSel.value = prev;
+  }
+  const sum = GRAPH_DATA.summary || {};
+  document.getElementById("graph-stat-notes").textContent = `${sum.vaultNodes || 0} notes · ${sum.vaultEdges || 0} links`;
+  const agEl = document.getElementById("graph-stat-agents");
+  agEl.textContent = `${sum.liveAgents || 0} live agents · ${sum.timelineCount || 0} events`;
+  agEl.className = `pill ${(sum.liveAgents || 0) > 0 ? "ok" : ""}`;
+  computeGraphLayout(GRAPH_DATA);
+  renderVaultGraph();
+  renderGraphSidebars();
+}
+
+function computeGraphLayout(data) {
+  const nodes = data.nodes || [];
+  const edges = data.edges || [];
+  const W = 960;
+  const H = 620;
+  const cx = W / 2;
+  const cy = H / 2;
+
+  const wsNames = [...new Set(nodes.map(n => n.workspace).filter(w => w && !w.startsWith("_")))];
+  const anchorMap = new Map();
+  wsNames.forEach((ws, idx) => {
+    const ang = (idx / Math.max(1, wsNames.length)) * Math.PI * 2 - Math.PI / 2;
+    anchorMap.set(ws, { x: cx + Math.cos(ang) * 305, y: cy + Math.sin(ang) * 205 });
+  });
+  anchorMap.set("_agents", { x: cx, y: cy - 35 });
+  anchorMap.set("_projects", { x: cx + 95, y: cy + 45 });
+  anchorMap.set("_active_dirs", { x: cx - 95, y: cy + 45 });
+
+  // Deterministic initial placement around workspace cluster centers
+  GRAPH_POS = new Map();
+  nodes.forEach((n, idx) => {
+    if (n.kind === "agent") {
+      const agIdx = nodes.filter((x, j) => j < idx && x.kind === "agent").length;
+      const agTot = Math.max(1, nodes.filter(x => x.kind === "agent").length);
+      const ang = (agIdx / agTot) * Math.PI * 2;
+      GRAPH_POS.set(n.id, {
+        x: cx + Math.cos(ang) * (agTot > 1 ? 110 : 0),
+        y: cy + Math.sin(ang) * (agTot > 1 ? 80 : 0),
+        vx: 0,
+        vy: 0,
+      });
+      return;
+    }
+    const anc = anchorMap.get(n.workspace) || { x: cx, y: cy };
+    const hash = [...n.id].reduce((a, ch) => ((a * 31 + ch.charCodeAt(0)) & 0xffff), 7);
+    const a = (hash % 360) * (Math.PI / 180);
+    const r = 36 + (hash % 98);
+    GRAPH_POS.set(n.id, {
+      x: anc.x + Math.cos(a) * r,
+      y: anc.y + Math.sin(a) * r,
+      vx: 0,
+      vy: 0,
+    });
+  });
+
+  const idxEdges = edges
+    .map(e => [GRAPH_POS.get(e.source), GRAPH_POS.get(e.target), e.kind])
+    .filter(([a, b]) => a && b);
+  const posList = nodes.map(n => ({ node: n, p: GRAPH_POS.get(n.id) }));
+
+  // Spacious force simulation for clear separation and legible labels
+  for (let step = 0; step < 110; step++) {
+    for (let i = 0; i < posList.length; i++) {
+      const pi = posList[i].p;
+      const ni = posList[i].node;
+      const anc = anchorMap.get(ni.workspace) || { x: cx, y: cy };
+      pi.vx += (anc.x - pi.x) * 0.0065;
+      pi.vy += (anc.y - pi.y) * 0.0065;
+      for (let j = i + 1; j < posList.length; j++) {
+        const pj = posList[j].p;
+        let dx = pi.x - pj.x;
+        let dy = pi.y - pj.y;
+        const d2 = dx * dx + dy * dy + 0.01;
+        if (d2 > 42000) continue;
+        const dist = Math.sqrt(d2);
+        const rep = (ni.kind === "agent" || posList[j].node.kind === "agent") ? 1450 : 880;
+        const force = rep / d2;
+        dx = (dx / dist) * force;
+        dy = (dy / dist) * force;
+        pi.vx += dx;
+        pi.vy += dy;
+        pj.vx -= dx;
+        pj.vy -= dy;
+      }
+    }
+    for (const [pa, pb, kind] of idxEdges) {
+      const dx = pb.x - pa.x;
+      const dy = pb.y - pa.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const targetLen = kind.startsWith("agent-") ? 132 : 96;
+      const pull = (dist - targetLen) * (kind.startsWith("agent-") ? 0.036 : 0.024);
+      const fx = (dx / dist) * pull;
+      const fy = (dy / dist) * pull;
+      pa.vx += fx;
+      pa.vy += fy;
+      pb.vx -= fx;
+      pb.vy -= fy;
+    }
+    for (const item of posList) {
+      const p = item.p;
+      p.x = Math.max(46, Math.min(W - 46, p.x + p.vx * 0.55));
+      p.y = Math.max(46, Math.min(H - 46, p.y + p.vy * 0.55));
+      p.vx *= 0.65;
+      p.vy *= 0.65;
+    }
+  }
+
+  // Fit graph gently into the visible stage frame while preserving aspect proportions
+  if (posList.length > 2) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    posList.forEach(({ p }) => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    });
+    const spanX = Math.max(140, maxX - minX);
+    const spanY = Math.max(140, maxY - minY);
+    const padX = 82, padTop = 58, padBot = 72;
+    const scale = Math.min(1.45, Math.min((W - padX * 2) / spanX, (H - padTop - padBot) / spanY));
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+    const targetCy = padTop + (H - padTop - padBot) / 2;
+    posList.forEach(({ p }) => {
+      p.x = cx + (p.x - midX) * scale;
+      p.y = targetCy + (p.y - midY) * scale;
+    });
+  }
+}
+
+function getWorkspaceColor(wsName) {
+  const palette = ["#efeae4", "#d9b650", "#569cd6", "#a982e8", "#e08c45", "#6cd09e"];
+  let h = 0;
+  for (let i = 0; i < (wsName || "").length; i++) h = (h * 33 + wsName.charCodeAt(i)) % palette.length;
+  return palette[h];
+}
+
+function applyGraphTransform() {
+  const root = document.getElementById("hg-graph-root");
+  if (root) root.setAttribute("transform", `translate(${GRAPH_TF.tx} ${GRAPH_TF.ty}) scale(${GRAPH_TF.scale})`);
+}
+
+function renderVaultGraph() {
+  const svg = document.getElementById("hg-graph-svg");
+  if (!svg || !GRAPH_DATA) return;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const q = ((document.getElementById("graph-search") || {}).value || "").trim().toLowerCase();
+  const wsFilter = (document.getElementById("graph-ws-filter") || {}).value || "all";
+  const showAgents = Boolean((document.getElementById("graph-show-agents") || { checked: true }).checked);
+  const hideOrphans = Boolean((document.getElementById("graph-hide-orphans") || {}).checked);
+
+  const allNodes = GRAPH_DATA.nodes || [];
+  const allEdges = GRAPH_DATA.edges || [];
+
+  const connectedIds = new Set();
+  allEdges.forEach(e => { connectedIds.add(e.source); connectedIds.add(e.target); });
+
+  const visibleIds = new Set();
+  allNodes.forEach(n => {
+    const isAgentLayer = n.kind === "agent" || n.kind === "workspace-file" || n.kind === "workspace-dir";
+    if (!showAgents && isAgentLayer) return;
+    if (hideOrphans && !connectedIds.has(n.id) && n.kind !== "agent") return;
+    if (wsFilter !== "all" && n.workspace !== wsFilter && !isAgentLayer) return;
+    if (q) {
+      const hay = `${n.label} ${n.path || ""} ${n.workspace || ""}`.toLowerCase();
+      if (!hay.includes(q)) return;
+    }
+    visibleIds.add(n.id);
+  });
+
+  // Include direct neighbors of matched query nodes so connections remain coherent
+  if (q) {
+    allEdges.forEach(e => {
+      if (visibleIds.has(e.source) && (showAgents || !e.target.startsWith("agent:"))) visibleIds.add(e.target);
+      if (visibleIds.has(e.target) && (showAgents || !e.source.startsWith("agent:"))) visibleIds.add(e.source);
+    });
+  }
+
+  const visEdges = allEdges.filter(e => visibleIds.has(e.source) && visibleIds.has(e.target));
+  const visNodes = allNodes.filter(n => visibleIds.has(n.id));
+  const selNeighbors = new Set();
+  if (GRAPH_SELECTED) {
+    selNeighbors.add(GRAPH_SELECTED);
+    visEdges.forEach(e => {
+      if (e.source === GRAPH_SELECTED) selNeighbors.add(e.target);
+      if (e.target === GRAPH_SELECTED) selNeighbors.add(e.source);
+    });
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  const rootG = document.createElementNS(NS, "g");
+  rootG.id = "hg-graph-root";
+  rootG.setAttribute("transform", `translate(${GRAPH_TF.tx} ${GRAPH_TF.ty}) scale(${GRAPH_TF.scale})`);
+
+  const edgeG = document.createElementNS(NS, "g");
+  const nodeG = document.createElementNS(NS, "g");
+
+  visEdges.forEach(e => {
+    const pa = GRAPH_POS.get(e.source);
+    const pb = GRAPH_POS.get(e.target);
+    if (!pa || !pb) return;
+    const isHl = GRAPH_SELECTED && (e.source === GRAPH_SELECTED || e.target === GRAPH_SELECTED);
+    const isDim = GRAPH_SELECTED && !isHl;
+    const mx = (pa.x + pb.x) / 2 + (pb.y - pa.y) * 0.08;
+    const my = (pa.y + pb.y) / 2 - (pb.x - pa.x) * 0.08;
+    const pathEl = document.createElementNS(NS, "path");
+    pathEl.setAttribute("d", `M ${pa.x.toFixed(1)} ${pa.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${pb.x.toFixed(1)} ${pb.y.toFixed(1)}`);
+    let cls = "hg-edge";
+    if (e.kind === "agent-live") cls += " is-live";
+    else if (e.kind === "agent-edit") cls += " is-edit";
+    if (isHl) cls += " highlight";
+    else if (isDim) cls += " dim";
+    pathEl.setAttribute("class", cls);
+    edgeG.appendChild(pathEl);
+  });
+
+  visNodes.forEach(n => {
+    const p = GRAPH_POS.get(n.id);
+    if (!p) return;
+    const g = document.createElementNS(NS, "g");
+    const isSel = GRAPH_SELECTED === n.id;
+    const isDim = GRAPH_SELECTED && !selNeighbors.has(n.id);
+    g.setAttribute("class", `hg-node ${n.kind === "agent" ? "is-agent" : ""} ${isSel ? "selected" : ""} ${isDim ? "dim" : ""}`);
+    g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+
+    if (n.kind === "agent") {
+      if (n.live) {
+        const pulse = document.createElementNS(NS, "circle");
+        pulse.setAttribute("cx", "0");
+        pulse.setAttribute("cy", "0");
+        pulse.setAttribute("r", "18");
+        pulse.setAttribute("class", "hg-pulse");
+        g.appendChild(pulse);
+      }
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", n.live ? "15" : "12");
+      c.setAttribute("fill", n.live ? "#ea622c" : "#2a2623");
+      c.setAttribute("stroke", n.live ? "#efeae4" : "#e08c45");
+      c.setAttribute("stroke-width", "2");
+      g.appendChild(c);
+    } else if (n.kind === "vault-canvas") {
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", "-6");
+      rect.setAttribute("y", "-6");
+      rect.setAttribute("width", "12");
+      rect.setAttribute("height", "12");
+      rect.setAttribute("rx", "2");
+      rect.setAttribute("transform", "rotate(45)");
+      rect.setAttribute("fill", "#a982e8");
+      rect.setAttribute("stroke", n.live ? "#ea622c" : "#121010");
+      rect.setAttribute("stroke-width", n.live ? "2" : "1.2");
+      g.appendChild(rect);
+    } else {
+      const deg = (n.inDegree || 0) + (n.outDegree || 0);
+      const r = n.kind === "workspace-file" || n.kind === "workspace-dir" ? (n.live ? 9 : 7) : Math.min(11, 5 + deg * 0.65);
+      const fill = n.kind === "workspace-file" ? "#48b884" : (n.kind === "workspace-dir" ? "#569cd6" : getWorkspaceColor(n.workspace));
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", String(r.toFixed(1)));
+      c.setAttribute("fill", fill);
+      c.setAttribute("stroke", isSel || n.live ? "#ea622c" : "#121010");
+      c.setAttribute("stroke-width", isSel || n.live ? "2.2" : "1.2");
+      g.appendChild(c);
+    }
+
+    const titleNode = document.createElementNS(NS, "title");
+    titleNode.textContent = n.kind === "agent"
+      ? `${n.label}${n.cwd ? " · " + n.cwd : ""}`
+      : `${n.label} (${n.path || n.absPath || ""})`;
+    g.appendChild(titleNode);
+
+    const showLabel = n.kind === "agent" || n.live || isSel || (selNeighbors.has(n.id) && selNeighbors.size <= 16) || (n.inDegree + n.outDegree >= 6) || visNodes.length <= 22;
+    if (showLabel) {
+      const txt = document.createElementNS(NS, "text");
+      txt.setAttribute("class", "hg-node-lbl");
+      txt.setAttribute("x", "0");
+      txt.setAttribute("y", n.kind === "agent" ? "25" : "18");
+      txt.setAttribute("text-anchor", "middle");
+      txt.textContent = (n.label || "").slice(0, 26);
+      g.appendChild(txt);
+    }
+
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      GRAPH_SELECTED = GRAPH_SELECTED === n.id ? null : n.id;
+      if (n.kind === "agent" && GRAPH_SELECTED === n.id && n.agent) {
+        GRAPH_AGENT_FILTER = n.agent;
+        document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === GRAPH_AGENT_FILTER));
+        renderGraphSidebars();
+      }
+      renderVaultGraph();
+    });
+    g.addEventListener("dblclick", ev => {
+      ev.stopPropagation();
+      if ((n.kind === "vault-note" || n.kind === "vault-canvas") && n.path) {
+        setVaultView("reader");
+        safeAction(() => previewNote(n.path));
+      }
+    });
+    nodeG.appendChild(g);
+  });
+
+  rootG.appendChild(edgeG);
+  rootG.appendChild(nodeG);
+  svg.appendChild(rootG);
+
+  const insp = document.getElementById("graph-inspector");
+  if (insp) {
+    const sel = GRAPH_SELECTED ? allNodes.find(x => x.id === GRAPH_SELECTED) : null;
+    if (!sel) {
+      insp.style.display = "none";
+      clearNode(insp);
+    } else {
+      insp.style.display = "flex";
+      clearNode(insp);
+      const desc = sel.kind === "agent"
+        ? `${sel.live ? "LIVE" : "Recent"} · ${sel.pids && sel.pids.length ? "PID " + sel.pids.join(", ") : ""} ${sel.cwd ? "· cwd " + sel.cwd : ""}`
+        : `${sel.path || sel.absPath || ""} · ${sel.inDegree} in / ${sel.outDegree} out links`;
+      insp.appendChild(el("div", { style: "min-width:0;flex:1;" }, [
+        el("strong", { textContent: sel.label, style: "display:block;font-size:13px;" }),
+        el("span", { className: "count-mono", textContent: desc.trim() }),
+      ]));
+      const acts = el("div", { className: "row-actions" });
+      if ((sel.kind === "vault-note" || sel.kind === "vault-canvas") && sel.path) {
+        acts.appendChild(el("button", {
+          type: "button",
+          className: "btn sm primary",
+          textContent: "Open in Reader",
+          onClick: () => {
+            setVaultView("reader");
+            safeAction(() => previewNote(sel.path));
+          },
+        }));
+      }
+      acts.appendChild(el("button", {
+        type: "button",
+        className: "btn sm",
+        textContent: "Clear",
+        onClick: () => {
+          GRAPH_SELECTED = null;
+          renderVaultGraph();
+        },
+      }));
+      insp.appendChild(acts);
+    }
+  }
+}
+
+function fmtTimeShort(ts) {
+  if (!ts) return "-";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts).slice(11, 19) || String(ts);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function renderGraphSidebars() {
+  if (!GRAPH_DATA) return;
+  const liveHost = document.getElementById("graph-live-list");
+  clearNode(liveHost);
+  const live = GRAPH_DATA.liveAgents || [];
+  if (live.length === 0) {
+    liveHost.appendChild(el("div", { className: "sub", textContent: "No active agent CLI processes detected right now" }));
+  } else {
+    live.forEach(lp => {
+      const convCount = (lp.conversationIds || []).length;
+      liveHost.appendChild(
+        el("div", { className: "graph-live-item" }, [
+          el("div", { className: "graph-tl-top" }, [
+            el("strong", { textContent: lp.account ? `${lp.platform} (${lp.account})` : lp.platform }),
+            el("span", { className: "pill ok", textContent: `LIVE · pid ${lp.pid}` }),
+          ]),
+          el("div", { className: "count-mono", style: "margin-top:4px;overflow-wrap:anywhere;", textContent: `${lp.cwd || "~"}${convCount ? ` · ${convCount} open session` : ""}` }),
+        ])
+      );
+    });
+  }
+
+  const tlHost = document.getElementById("graph-timeline-list");
+  clearNode(tlHost);
+  const items = (GRAPH_DATA.timeline || []).filter(ev => {
+    if (GRAPH_AGENT_FILTER === "all") return true;
+    if (GRAPH_AGENT_FILTER === "other") return ev.agent !== "agy" && ev.agent !== "opencode";
+    return ev.agent === GRAPH_AGENT_FILTER;
+  });
+  if (items.length === 0) {
+    tlHost.appendChild(el("div", { className: "sub", textContent: "No recent agent file events in window" }));
+    return;
+  }
+
+  const allVaultNodes = (GRAPH_DATA.nodes || []).filter(n => n.kind === "vault-note" || n.kind === "vault-canvas");
+  items.forEach(ev => {
+    const matchedVault = allVaultNodes.find(n => n.absPath === ev.file || n.path === ev.file || (ev.file && n.absPath && ev.file.endsWith("/" + n.path)));
+    const isLive = ev.status === "live";
+    const fileEl = matchedVault
+      ? el("button", {
+          type: "button",
+          className: "graph-tl-file",
+          textContent: ev.shortFile || ev.file,
+          title: "Open note in Reader",
+          onClick: () => {
+            setVaultView("reader");
+            safeAction(() => previewNote(matchedVault.path));
+          },
+        })
+      : el("span", { className: "graph-tl-file", textContent: ev.shortFile || ev.file });
+
+    tlHost.appendChild(
+      el("div", { className: `graph-timeline-row ${isLive ? "is-live" : ""}` }, [
+        el("div", { className: "graph-tl-top" }, [
+          el("span", { style: "display:inline-flex;align-items:center;gap:6px;" }, [
+            el("strong", { textContent: ev.account ? `${ev.agent} · ${ev.account}` : ev.agent, style: "font-size:12px;" }),
+            el("span", { className: `pill ${ev.action === "edit" ? "ok" : ""}`, textContent: (ev.action || "touch").toUpperCase() }),
+            isLive ? el("span", { className: "pill", style: "border-color:rgba(234,98,44,0.6);color:var(--accent-text);", textContent: "LIVE" }) : null,
+          ]),
+          el("span", { className: "count-mono", textContent: fmtTimeShort(ev.timestamp) }),
+        ]),
+        fileEl,
+      ])
+    );
+  });
+}
+
 // ── AGENTS, MULTI-ACCOUNT & EXTERNAL KEYS ──────────────────────────────────
 
 function renderAgentsAndKeys() {
@@ -1409,15 +2256,7 @@ function renderAgentsAndKeys() {
   const missingList = document.getElementById("platforms-missing-list");
   clearNode(grid);
   clearNode(missingList);
-
-  const cwdSel = document.getElementById("agent-cwd");
-  if (cwdSel) {
-    const prevCwd = cwdSel.value;
-    clearNode(cwdSel);
-    cwdSel.appendChild(el("option", { value: "~", textContent: "Home (~)" }));
-    (STATE.workspaces || []).forEach(w => cwdSel.appendChild(el("option", { value: w.rootPath, textContent: w.name })));
-    if (prevCwd && [...cwdSel.options].some(o => o.value === prevCwd)) cwdSel.value = prevCwd;
-  }
+  populateLaunchCwdSelects();
 
   const plats = STATE.platforms || [];
   const installedPlats = plats.filter(isInstalled);
@@ -1846,10 +2685,13 @@ function renderAgentsAndKeys() {
 }
 
 async function launchPlatformSession(platformId, accountName) {
-  const cwdEl = document.getElementById("agent-cwd");
-  const cwd = (cwdEl && cwdEl.value) || "~";
+  const cwd = getActiveLaunchCwd();
   const res = await apiPost("/api/platforms/launch", { platformId, accountName, cwd });
-  showToast(`Launched ${platformId}${accountName ? " (" + accountName + ")" : ""} via ${res.terminal}`);
+  if (res.settings && STATE) {
+    STATE.settings = res.settings;
+    if (res.settings.launchCwd) LAUNCH_CWD = res.settings.launchCwd;
+  }
+  showToast(`Launched ${platformId}${accountName ? " (" + accountName + ")" : ""} in ${res.cwd || cwd} via ${res.terminal}`);
   setTimeout(() => safeAction(refreshState), 900);
 }
 
@@ -1861,14 +2703,17 @@ async function loadAgy(refresh = false) {
 }
 
 async function agyAction(action, account = "") {
-  const cwdEl = document.getElementById("agent-cwd");
-  const cwd = (cwdEl && cwdEl.value) || "~";
+  const cwd = getActiveLaunchCwd();
   const res = await apiPost("/api/agy", { action, account, cwd });
+  if (res.settings && STATE) {
+    STATE.settings = res.settings;
+    if (res.settings.launchCwd) LAUNCH_CWD = res.settings.launchCwd;
+  }
   if (res.agy) {
     AGY_DATA = res.agy;
     renderAgentsAndKeys();
   }
-  showToast(`AGY ${action} executed`);
+  showToast(`AGY ${action} executed${res.cwd ? " in " + res.cwd : ""}`);
   setTimeout(() => safeAction(refreshState), 900);
 }
 
@@ -1914,6 +2759,7 @@ async function loadSchedule(day) {
   SCHED_DATA = await apiGet("/api/schedule" + q);
   if (!SELECTED_DAY) SELECTED_DAY = SCHED_DATA.selectedDay;
   renderSchedule();
+  renderPageGuide();
 }
 
 function renderSchedule() {
@@ -2412,6 +3258,113 @@ function wireStaticListeners() {
     });
   });
 
+  // Launch directory selectors & modal browser
+  ["ov-cwd-select", "agent-cwd"].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.addEventListener("change", () => {
+      if (sel.value === "__browse__") {
+        populateLaunchCwdSelects();
+        safeAction(() => openCwdModal());
+      } else {
+        safeAction(() => selectLaunchCwd(sel.value, true));
+      }
+    });
+  });
+  document.getElementById("btn-ov-browse-cwd").addEventListener("click", () => safeAction(() => openCwdModal()));
+  document.getElementById("btn-agent-browse-cwd").addEventListener("click", () => safeAction(() => openCwdModal()));
+  document.getElementById("btn-cwd-close").addEventListener("click", closeCwdModal);
+  document.getElementById("cwd-modal").addEventListener("click", ev => {
+    if (ev.target && ev.target.id === "cwd-modal") closeCwdModal();
+  });
+  document.getElementById("btn-cwd-up").addEventListener("click", () => {
+    const p = document.getElementById("btn-cwd-up").dataset.parentPath;
+    if (p) safeAction(() => browseCwdPath(p));
+  });
+  document.getElementById("btn-cwd-go").addEventListener("click", () => {
+    safeAction(() => browseCwdPath(document.getElementById("cwd-modal-input").value.trim()));
+  });
+  document.getElementById("cwd-modal-input").addEventListener("keydown", ev => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      safeAction(() => browseCwdPath(document.getElementById("cwd-modal-input").value.trim()));
+    }
+  });
+  document.getElementById("cwd-show-hidden").addEventListener("change", () => safeAction(() => browseCwdPath(CWD_MODAL_DIR)));
+  document.getElementById("btn-cwd-confirm").addEventListener("click", () => safeAction(async () => {
+    const chosen = document.getElementById("cwd-modal-input").value.trim() || CWD_MODAL_DIR;
+    await browseCwdPath(chosen);
+    await selectLaunchCwd(CWD_MODAL_DIR, true);
+    closeCwdModal();
+    showToast(`Launch folder set to ${CWD_MODAL_DIR}`);
+  }));
+
+  // Vault Graph & Agent Activity controls
+  document.getElementById("btn-vaults-view-reader").addEventListener("click", () => setVaultView("reader"));
+  document.getElementById("btn-vaults-view-graph").addEventListener("click", () => setVaultView("graph"));
+  document.getElementById("btn-graph-refresh").addEventListener("click", () => safeAction(loadVaultGraph));
+  document.getElementById("graph-search").addEventListener("input", renderVaultGraph);
+  document.getElementById("graph-ws-filter").addEventListener("change", renderVaultGraph);
+  document.getElementById("graph-show-agents").addEventListener("change", renderVaultGraph);
+  document.getElementById("graph-hide-orphans").addEventListener("change", renderVaultGraph);
+  document.getElementById("btn-graph-zoom-in").addEventListener("click", () => {
+    GRAPH_TF.scale = Math.min(3.5, GRAPH_TF.scale * 1.25);
+    applyGraphTransform();
+  });
+  document.getElementById("btn-graph-zoom-out").addEventListener("click", () => {
+    GRAPH_TF.scale = Math.max(0.35, GRAPH_TF.scale * 0.8);
+    applyGraphTransform();
+  });
+  document.getElementById("btn-graph-reset").addEventListener("click", () => {
+    GRAPH_TF = { tx: 0, ty: 0, scale: 1 };
+    GRAPH_SELECTED = null;
+    GRAPH_AGENT_FILTER = "all";
+    document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === "all"));
+    if (GRAPH_DATA) computeGraphLayout(GRAPH_DATA);
+    renderVaultGraph();
+    renderGraphSidebars();
+  });
+  document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      GRAPH_AGENT_FILTER = btn.dataset.gagent || "all";
+      document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b === btn));
+      renderGraphSidebars();
+    });
+  });
+
+  const graphSvg = document.getElementById("hg-graph-svg");
+  if (graphSvg) {
+    let panStart = null;
+    graphSvg.addEventListener("mousedown", ev => {
+      if (ev.target && ev.target.closest && ev.target.closest(".hg-node")) return;
+      panStart = { x: ev.clientX - GRAPH_TF.tx, y: ev.clientY - GRAPH_TF.ty };
+      graphSvg.classList.add("dragging");
+    });
+    window.addEventListener("mousemove", ev => {
+      if (!panStart) return;
+      GRAPH_TF.tx = ev.clientX - panStart.x;
+      GRAPH_TF.ty = ev.clientY - panStart.y;
+      applyGraphTransform();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!panStart) return;
+      panStart = null;
+      graphSvg.classList.remove("dragging");
+    });
+    graphSvg.addEventListener("click", () => {
+      if (GRAPH_SELECTED) {
+        GRAPH_SELECTED = null;
+        renderVaultGraph();
+      }
+    });
+    graphSvg.addEventListener("wheel", ev => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      GRAPH_TF.scale = Math.max(0.35, Math.min(3.5, GRAPH_TF.scale * factor));
+      applyGraphTransform();
+    }, { passive: false });
+  }
+
   document.getElementById("btn-agy-refresh").addEventListener("click", () => safeAction(() => loadAgy(true)));
   document.getElementById("btn-cp-add").addEventListener("click", () => safeAction(async () => {
     await apiPost("/api/platforms/custom", {
@@ -2466,15 +3419,38 @@ function wireStaticListeners() {
     if (document.documentElement.classList.contains("hg-gate-boot") && (ev.key === "Escape" || ev.key === " " || ev.key === "Enter")) {
       ev.preventDefault();
       skipGateIntro();
-    } else if (ev.key === "Escape" && PREVIEW_FS) {
-      ev.preventDefault();
-      toggleVaultFullscreen(false);
+    } else if (ev.key === "Escape") {
+      const cwdMod = document.getElementById("cwd-modal");
+      if (cwdMod && cwdMod.style.display !== "none") {
+        ev.preventDefault();
+        closeCwdModal();
+      } else if (PREVIEW_FS) {
+        ev.preventDefault();
+        toggleVaultFullscreen(false);
+      }
     }
   });
   const replayNavBtn = document.getElementById("btn-replay-gate");
   if (replayNavBtn) replayNavBtn.addEventListener("click", () => runGateIntro(true));
   const replaySetBtn = document.getElementById("btn-replay-threshold");
   if (replaySetBtn) replaySetBtn.addEventListener("click", () => runGateIntro(true));
+
+  const guideToggleBtn = document.getElementById("btn-toggle-guide");
+  if (guideToggleBtn) {
+    guideToggleBtn.addEventListener("click", () => safeAction(() => {
+      const hidden = getDismissedGuides().includes(CURRENT_TAB);
+      return setGuideDismissed(CURRENT_TAB, !hidden);
+    }));
+  }
+  const resetGuidesBtn = document.getElementById("btn-reset-guides");
+  if (resetGuidesBtn) {
+    resetGuidesBtn.addEventListener("click", () => safeAction(async () => {
+      const res = await apiPost("/api/settings", { dismissedGuides: [] });
+      if (res && res.settings && STATE) STATE.settings = res.settings;
+      renderPageGuide();
+      showToast("All Get Started guides restored");
+    }));
+  }
 }
 
 initChronoTicks();

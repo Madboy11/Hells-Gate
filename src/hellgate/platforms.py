@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -461,7 +462,11 @@ class PlatformManager:
             if clean_acct in mgr_profiles:
                 if mode == "headless":
                     return [mgr, "run", clean_acct, "--", "-p", prompt], env
-                extra = ["--add-dir", workdir, "-i", prompt] if prompt else []
+                extra: list[str] = []
+                if Path(workdir).resolve() != Path.home().resolve() or prompt:
+                    extra += ["--add-dir", workdir]
+                if prompt:
+                    extra += ["-i", prompt]
                 cmd = [mgr, "run", clean_acct]
                 if extra:
                     cmd += ["--", *extra]
@@ -515,6 +520,31 @@ class PlatformManager:
         elif platform_id == "codex":
             env["CODEX_HOME"] = str(profile_dir / ".codex")
 
+    def record_session_launch(self, platform_id: str, account_name: str, cwd: str, title: str = "") -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO agent_sessions (id, platform_id, account_name, cwd, title, launched_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (uuid.uuid4().hex[:12], platform_id, account_name or "", cwd or "", title or "", utc_iso()),
+            )
+
+    def list_recent_launches(self, limit: int = 40) -> list[dict[str, Any]]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT id, platform_id, account_name, cwd, title, launched_at FROM agent_sessions ORDER BY launched_at DESC LIMIT ?",
+                (max(1, min(200, int(limit))),),
+            ).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "platform": r["platform_id"],
+                "account": r["account_name"],
+                "cwd": r["cwd"],
+                "title": r["title"],
+                "launchedAt": r["launched_at"],
+            }
+            for r in rows
+        ]
+
     def launch_terminal_session(
         self,
         platform_id: str,
@@ -533,14 +563,16 @@ class PlatformManager:
         )
         settings = load_settings(self.paths)
         lbl = title or f"Hell'sGate · {platform_id}" + (f" ({account_name})" if account_name else "")
+        workdir = str(Path(cwd).expanduser().resolve()) if cwd and Path(cwd).expanduser().is_dir() else str(Path.home())
         term_used = spawn_terminal(
             argv,
             title=lbl,
-            cwd=cwd,
+            cwd=workdir,
             env=env,
             preferred_terminal=str(settings.get("preferredTerminal") or "auto"),
         )
-        return {"ok": True, "platform": platform_id, "account": account_name, "terminal": term_used}
+        self.record_session_launch(platform_id, account_name, workdir, lbl)
+        return {"ok": True, "platform": platform_id, "account": account_name, "cwd": workdir, "terminal": term_used}
 
     def run_headless(
         self,

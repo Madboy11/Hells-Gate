@@ -527,6 +527,53 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(by_rel["whiteboards/Arch.canvas"]["ext"], "canvas")
         self.assertEqual(by_rel["whiteboards/Sketch.excalidraw.md"]["ext"], "excalidraw")
 
+    def test_launch_directory_picker_and_vault_graph(self) -> None:
+        ws = self.app.workspaces.get_default_workspace()
+        ws_root = Path(ws["rootPath"])
+        (ws_root / "notes").mkdir(parents=True, exist_ok=True)
+        (ws_root / "whiteboards").mkdir(parents=True, exist_ok=True)
+        (ws_root / "notes" / "alpha.md").write_text("# Alpha\nLinks to [[beta]]\n", encoding="utf-8")
+        (ws_root / "notes" / "beta.md").write_text("# Beta\n", encoding="utf-8")
+        (ws_root / "whiteboards" / "Flow.canvas").write_text(
+            json.dumps({"nodes": [{"id": "n1", "type": "file", "file": "notes/alpha.md"}], "edges": []}),
+            encoding="utf-8",
+        )
+        proj_dir = self.root / "SampleProject"
+        (proj_dir / "backend").mkdir(parents=True, exist_ok=True)
+        self.app.platforms.record_session_launch("agy", "om", str(proj_dir), "AGY Sample")
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            with urllib.request.urlopen(base + "/api/fs/dirs?path=" + urllib.parse.quote(str(self.root)), timeout=5) as r:
+                fs_res = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(Path(fs_res["path"]).resolve(), self.root.resolve())
+            self.assertIn("SampleProject", [d["name"] for d in fs_res["dirs"]])
+
+            req = urllib.request.Request(
+                base + "/api/settings",
+                data=json.dumps({"launchCwd": str(proj_dir), "dismissedGuides": ["overview", "invalid-tab"]}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                set_res = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(set_res["settings"]["launchCwd"], str(proj_dir.resolve()))
+            self.assertEqual(set_res["settings"]["dismissedGuides"], ["overview"])
+
+            with urllib.request.urlopen(base + "/api/graph?hours=24", timeout=5) as r:
+                g = json.loads(r.read().decode("utf-8"))
+            self.assertGreaterEqual(g["summary"]["vaultNodes"], 3)
+            self.assertTrue(any(e["kind"] == "wikilink" for e in g["edges"]))
+            self.assertTrue(any(e["kind"] == "canvas-link" for e in g["edges"]))
+            self.assertTrue(any(ev["agent"] == "agy" and ev["account"] == "om" for ev in g["timeline"]))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
