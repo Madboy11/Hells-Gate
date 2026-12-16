@@ -157,9 +157,11 @@ function switchTab(name, syncHash = true) {
   const eb = document.getElementById("page-eyebrow");
   const pt = document.getElementById("page-title");
   const ps = document.getElementById("page-sub");
+  const topBtn = document.getElementById("btn-new-pathway-top");
   if (eb) eb.textContent = meta.eyebrow;
   if (pt) pt.textContent = meta.title;
   if (ps) ps.textContent = meta.sub;
+  if (topBtn) topBtn.style.display = valid === "overview" ? "inline-flex" : "none";
 
   if (syncHash && location.hash !== "#" + valid) {
     history.replaceState(null, "", "#" + valid);
@@ -177,7 +179,14 @@ function selectStudySubtab(subName) {
 
 function showPathwayBuilder(force) {
   const card = document.getElementById("pathway-builder-card");
-  card.style.display = (typeof force === "boolean" ? force : card.style.display === "none") ? "block" : "none";
+  const open = typeof force === "boolean" ? force : card.style.display === "none";
+  card.style.display = open ? "block" : "none";
+  const btn = document.getElementById("btn-toggle-builder");
+  if (btn) {
+    clearNode(btn);
+    if (!open) btn.appendChild(svgIcon("i-plus"));
+    btn.appendChild(el("span", { textContent: open ? "Hide builder" : "Drop syllabus" }));
+  }
 }
 
 function fmtMins(m) {
