@@ -9,6 +9,39 @@ let PREVIEW_DRAFT = null;
 let CURRENT_PREVIEW = "";
 const OPEN_UNITS = new Set(["05-Programming-DS"]);
 
+const TAB_HEADERS = {
+  overview: {
+    eyebrow: "Obsidian command studio",
+    title: "Command gate",
+    sub: "Study pathways, daily blocks, multi-account agent sessions, and API key routing",
+  },
+  study: {
+    eyebrow: "Curated & custom syllabi",
+    title: "Study pathways",
+    sub: "Track progress across built-in and custom structured roadmaps",
+  },
+  routine: {
+    eyebrow: "Time & discipline ledger",
+    title: "Routine & habits",
+    sub: "Weekly recurring blocks, stopwatch logging, pinned to-dos, and weekly consistency",
+  },
+  vaults: {
+    eyebrow: "Knowledge workspaces",
+    title: "Notes & inbox",
+    sub: "Browse Markdown vaults, Canvas diagrams, and queued web clippings",
+  },
+  agents: {
+    eyebrow: "Multi-account foundry",
+    title: "Agents & keys",
+    sub: "Connect or disconnect agent CLIs, launch isolated accounts, and route API keys",
+  },
+  settings: {
+    eyebrow: "System configuration",
+    title: "Runtime settings",
+    sub: "Host binding, browser webapp profile, terminal launcher, and Markdown sync",
+  },
+};
+
 function el(tag, props, children) {
   const node = document.createElement(tag);
   if (props) {
@@ -28,6 +61,25 @@ function el(tag, props, children) {
     }
   });
   return node;
+}
+
+function svgEl(tag, attrs, children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  if (attrs) {
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+    });
+  }
+  (children || []).forEach(ch => {
+    if (ch) node.appendChild(ch);
+  });
+  return node;
+}
+
+function svgIcon(symbolId) {
+  const s = svgEl("svg", { class: "ico", "aria-hidden": "true" });
+  s.appendChild(svgEl("use", { href: "#" + symbolId }));
+  return s;
 }
 
 function clearNode(node) {
@@ -68,6 +120,29 @@ async function apiPost(path, payload) {
   return data;
 }
 
+function initChronoTicks() {
+  const ticksHost = document.getElementById("ov-focus-ticks");
+  if (!ticksHost) return;
+  clearNode(ticksHost);
+  const cx = 72, cy = 72;
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0;
+    const rad = ((i * 6 - 90) * Math.PI) / 180;
+    const rOuter = 67;
+    const rInner = major ? 61 : 64;
+    ticksHost.appendChild(
+      svgEl("line", {
+        x1: (cx + Math.cos(rad) * rInner).toFixed(2),
+        y1: (cy + Math.sin(rad) * rInner).toFixed(2),
+        x2: (cx + Math.cos(rad) * rOuter).toFixed(2),
+        y2: (cy + Math.sin(rad) * rOuter).toFixed(2),
+        stroke: major ? "rgba(239,234,228,0.28)" : "rgba(239,234,228,0.1)",
+        "stroke-width": major ? "1.5" : "1",
+      })
+    );
+  }
+}
+
 function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
   document.querySelectorAll("#nav button").forEach(b => {
@@ -77,6 +152,15 @@ function switchTab(name, syncHash = true) {
     else b.removeAttribute("aria-current");
   });
   document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === "tab-" + valid));
+
+  const meta = TAB_HEADERS[valid] || TAB_HEADERS.overview;
+  const eb = document.getElementById("page-eyebrow");
+  const pt = document.getElementById("page-title");
+  const ps = document.getElementById("page-sub");
+  if (eb) eb.textContent = meta.eyebrow;
+  if (pt) pt.textContent = meta.title;
+  if (ps) ps.textContent = meta.sub;
+
   if (syncHash && location.hash !== "#" + valid) {
     history.replaceState(null, "", "#" + valid);
   }
@@ -108,7 +192,7 @@ function makePctBar(val, width = 88) {
     return el("span", { className: "count-mono", textContent: "-" });
   }
   const v = Math.max(0, Math.min(100, Math.round(Number(val))));
-  const color = v <= 10 ? "var(--warn)" : (v <= 40 ? "var(--accent)" : "var(--ok)");
+  const color = v >= 100 ? "var(--ok)" : (v > 0 ? "var(--accent)" : "var(--surface-3)");
   return el("div", { style: "display:flex;align-items:center;gap:8px;" }, [
     el("div", { className: "bar-track", style: `width:${width}px;` }, [
       el("div", { className: `bar-fill ${v === 100 ? "done" : ""}`, style: `width:${v}%;background:${color};` }),
@@ -135,6 +219,7 @@ function renderAll() {
 
   const platforms = STATE.platforms || [];
   const connPlats = platforms.filter(p => p.connected);
+  const availPlats = connPlats.filter(p => p.available);
   const totalAccounts = platforms.reduce((acc, p) => acc + (p.profiles || []).length, 0);
   const keys = STATE.keys || [];
   const enabledKeys = keys.filter(k => k.enabled);
@@ -147,20 +232,22 @@ function renderAll() {
   document.getElementById("nav-port").textContent = String(STATE.system.port);
 
   document.getElementById("st-cov").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
+  const targetDaysText = activePw && activePw.daysLeft !== null && activePw.daysLeft !== undefined ? ` · ${activePw.daysLeft}d left` : "";
   document.getElementById("st-cov-sub").textContent = activePw
-    ? `${activePw.title}: ${activePw.completedTopics}/${activePw.totalTopics}`
+    ? `${activePw.completedTopics}/${activePw.totalTopics} topics${targetDaysText}`
     : "No pathways";
   if (STATE.focus) renderFocusUI(STATE.focus);
   document.getElementById("st-mins").textContent = `${(STATE.focus && STATE.focus.minutesToday) || 0}m`;
   document.getElementById("st-blocks").textContent = `${(STATE.focus && STATE.focus.sessionsToday) || 0} blocks · ${(STATE.focus && STATE.focus.streakDays) || 0}d streak`;
   document.getElementById("st-agents").textContent = String(connPlats.length);
-  document.getElementById("st-accounts").textContent = `${totalAccounts} isolated account(s)`;
+  document.getElementById("st-accounts").textContent = `${availPlats.length} ready · ${totalAccounts} accounts`;
   document.getElementById("st-keys").textContent = String(enabledKeys.length);
-  document.getElementById("st-raw-sub").textContent = `${STATE.totalRaw || 0} pending clip(s)`;
+  document.getElementById("st-raw-sub").textContent = `${STATE.totalRaw || 0} pending clips`;
 
-  document.getElementById("platforms-dot").classList.toggle("off", connPlats.length === 0 && enabledKeys.length === 0);
-  document.getElementById("platforms-aside").textContent = `${connPlats.length} agent(s) · ${enabledKeys.length} key(s)`;
+  document.getElementById("platforms-dot").classList.toggle("off", availPlats.length === 0 && enabledKeys.length === 0);
+  document.getElementById("platforms-aside").textContent = `${availPlats.length} ready · ${enabledKeys.length} keys`;
 
+  renderHorizonChart(activePw);
   renderOverview();
   renderStudyTab();
   renderWorkspacesTab();
@@ -168,11 +255,137 @@ function renderAll() {
   renderSettingsTab();
 }
 
+function renderHorizonChart(pw) {
+  const wrap = document.getElementById("ov-horizon-wrap");
+  const inspect = document.getElementById("ov-horizon-inspect");
+  if (!wrap) return;
+  clearNode(wrap);
+
+  if (!pw || !(pw.units || []).length) {
+    if (inspect) inspect.textContent = "Create or select a study pathway to view unit coverage";
+    wrap.appendChild(el("div", { className: "sub", textContent: "No units available for the active pathway" }));
+    return;
+  }
+
+  const units = pw.units;
+  const defaultHint = `${pw.title} · ${pw.completedTopics} of ${pw.totalTopics} topics complete — click any column to open in Study Hub`;
+  if (inspect) inspect.textContent = defaultHint;
+
+  const w = 720, h = 154;
+  const padL = 34, padR = 12, padT = 10, padB = 28;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const svg = svgEl("svg", {
+    class: "horizon-svg",
+    viewBox: `0 0 ${w} ${h}`,
+    role: "img",
+    "aria-label": `Mastery progress across ${units.length} units in ${pw.title}`,
+  });
+
+  // Subtle percentage guide rules
+  [0, 50, 100].forEach(pct => {
+    const y = padT + plotH * (1 - pct / 100);
+    svg.appendChild(svgEl("line", {
+      x1: padL,
+      y1: y.toFixed(1),
+      x2: w - padR,
+      y2: y.toFixed(1),
+      stroke: "rgba(239,234,228,0.08)",
+      "stroke-width": "1",
+      "stroke-dasharray": pct === 0 ? null : "3 4",
+    }));
+    const lbl = svgEl("text", {
+      x: padL - 6,
+      y: (y + 3.5).toFixed(1),
+      "text-anchor": "end",
+      fill: "#958c84",
+      "font-size": "10",
+      "font-family": "var(--mono)",
+    });
+    lbl.textContent = `${pct}%`;
+    svg.appendChild(lbl);
+  });
+
+  const step = plotW / units.length;
+  const barW = Math.max(12, Math.min(40, step * 0.62));
+
+  units.forEach((u, idx) => {
+    const x = padL + idx * step + (step - barW) / 2;
+    const pct = Math.max(0, Math.min(100, Number(u.pct || 0)));
+    const barH = Math.max(pct > 0 ? 6 : 3, (pct / 100) * plotH);
+    const barY = padT + plotH - barH;
+
+    // Background slot channel
+    svg.appendChild(svgEl("rect", {
+      x: x.toFixed(1),
+      y: padT,
+      width: barW.toFixed(1),
+      height: plotH,
+      rx: "4",
+      fill: "rgba(239,234,228,0.03)",
+    }));
+
+    const fillColor = pct >= 100 ? "var(--ok)" : (u.done > 0 ? "var(--accent)" : "#2f2a27");
+    const rect = svgEl("rect", {
+      class: "horizon-bar",
+      x: x.toFixed(1),
+      y: barY.toFixed(1),
+      width: barW.toFixed(1),
+      height: barH.toFixed(1),
+      rx: "4",
+      fill: fillColor,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `${u.num}. ${u.title}: ${u.done}/${u.total} topics (${pct}%)`,
+    });
+
+    const onInspect = () => {
+      if (inspect) inspect.textContent = `Unit ${u.num} · ${u.title} — ${u.done}/${u.total} topics (${pct}%)`;
+    };
+    const onLeave = () => {
+      if (inspect) inspect.textContent = defaultHint;
+    };
+    const onOpen = () => {
+      ACTIVE_PATHWAY_ID = pw.id;
+      OPEN_UNITS.add(u.folder);
+      renderStudyTab();
+      switchTab("study");
+    };
+
+    rect.addEventListener("mouseenter", onInspect);
+    rect.addEventListener("focus", onInspect);
+    rect.addEventListener("mouseleave", onLeave);
+    rect.addEventListener("blur", onLeave);
+    rect.addEventListener("click", onOpen);
+    rect.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        onOpen();
+      }
+    });
+    svg.appendChild(rect);
+
+    const numTxt = svgEl("text", {
+      x: (x + barW / 2).toFixed(1),
+      y: h - 8,
+      "text-anchor": "middle",
+      fill: u.done > 0 ? "#efeae4" : "#958c84",
+      "font-size": "11",
+      "font-family": "var(--mono)",
+    });
+    numTxt.textContent = String(u.num).padStart(2, "0");
+    svg.appendChild(numTxt);
+  });
+
+  wrap.appendChild(svg);
+}
+
 function renderJobsBox(jobs) {
   const jBox = document.getElementById("jobs-box");
   clearNode(jBox);
   if (!jobs || jobs.length === 0) {
-    jBox.textContent = "No jobs started in this session yet.";
+    jBox.textContent = "No jobs started in this session yet";
     return;
   }
   jobs.slice(0, 5).forEach(j => {
@@ -193,7 +406,7 @@ function renderOverview() {
   clearNode(pwBody);
   const pathways = STATE.pathways || [];
   if (pathways.length === 0) {
-    pwBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No pathways created yet." })]));
+    pwBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No pathways created yet" })]));
   } else {
     pathways.forEach(p => {
       const targetText = p.daysLeft !== null && p.daysLeft !== undefined ? `${p.daysLeft}d` : (p.targetDate || "-");
@@ -202,7 +415,7 @@ function renderOverview() {
           el("td", null, [el("strong", { textContent: p.title }), " ", el("span", { className: "pill", textContent: p.category })]),
           el("td", null, [makePctBar(p.coveragePct, 84)]),
           el("td", { className: "count-mono", textContent: targetText }),
-          el("td", null, [
+          el("td", { className: "col-right" }, [
             el("button", {
               type: "button",
               className: "btn sm",
@@ -219,12 +432,15 @@ function renderOverview() {
   clearNode(ovAgents);
   (STATE.platforms || []).forEach(p => {
     const profCount = (p.profiles || []).length;
-    const cls = p.connected ? (p.available ? "ok" : "warn") : "";
-    const status = p.connected ? (p.available ? "connected" : "missing binary") : "disconnected";
-    const row = el("div", { className: "task-card", style: "margin-bottom:6px;" }, [
-      el("div", null, [el("strong", { textContent: p.label }), " ", el("span", { className: `pill ${cls}`, textContent: status })]),
+    const statusText = p.connected ? (p.available ? "Ready" : "Missing binary") : "Disconnected";
+    const statusCls = p.connected ? (p.available ? "ok" : "warn") : "";
+    const row = el("div", { className: "profile-row", style: "margin-bottom:8px;" }, [
+      el("div", { style: "display:flex;align-items:center;gap:8px;min-width:0;" }, [
+        el("strong", { textContent: p.label }),
+        el("span", { className: `pill ${statusCls}`, textContent: statusText }),
+      ]),
       el("div", { className: "row-actions" }, [
-        el("span", { className: "count-mono", textContent: `${profCount} acct(s)` }),
+        el("span", { className: "count-mono", textContent: `${profCount} acct` }),
         p.connected && p.available
           ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
           : null,
@@ -244,17 +460,17 @@ function populateEngineSelects() {
     if (!sel) return;
     const prev = sel.value;
     clearNode(sel);
-    sel.appendChild(el("option", { value: "", textContent: "Routed Default (Task Routing Matrix)" }));
+    sel.appendChild(el("option", { value: "", textContent: "Routed default (Task routing matrix)" }));
     plats.forEach(p => {
       sel.appendChild(el("option", { value: `agent:${p.id}`, textContent: `Agent: ${p.label}` }));
       (p.profiles || []).forEach(pr => {
-        sel.appendChild(el("option", { value: `agent:${p.id}:${pr.name}`, textContent: `Agent: ${p.id} [${pr.name}]` }));
+        sel.appendChild(el("option", { value: `agent:${p.id}:${pr.name}`, textContent: `Agent: ${p.id} (${pr.name})` }));
       });
     });
     keys.forEach(k => {
       sel.appendChild(el("option", { value: `key:${k.id}`, textContent: `Key: ${k.label} (${k.provider})` }));
     });
-    if (allowLocal) sel.appendChild(el("option", { value: "local", textContent: "Local Structural Parser (Offline)" }));
+    if (allowLocal) sel.appendChild(el("option", { value: "local", textContent: "Local structural parser (Offline)" }));
     if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
   };
   populate("pw-engine", true);
@@ -295,7 +511,7 @@ function renderActivePathway() {
   if (!pw) return;
   document.getElementById("active-pw-title").textContent = pw.title;
   document.getElementById("active-pw-desc").textContent =
-    (pw.description || "") + (pw.targetDate ? ` · Target: ${pw.targetDate}` : "");
+    (pw.description || "").replace(/\.$/, "") + (pw.targetDate ? ` · Target ${pw.targetDate}` : "");
   document.getElementById("btn-del-pathway").style.display = pw.isBuiltin ? "none" : "inline-flex";
   document.getElementById("syl-summary").textContent = `${pw.completedTopics} / ${pw.totalTopics} topics completed`;
   document.getElementById("syl-rem").textContent = `${pw.remainingTopics} remaining`;
@@ -331,7 +547,7 @@ function renderActivePathway() {
     }, [
       el("div", { className: "syl-sec-title", textContent: `${u.num}. ${u.title}` }),
       el("div", { className: "syl-sec-meta" }, [
-        makePctBar(u.pct, 76),
+        makePctBar(u.pct, 80),
         el("span", { className: "count-mono", textContent: `${u.done}/${u.total}` }),
       ]),
     ]);
@@ -366,7 +582,7 @@ function renderActivePathway() {
         el("div", { className: "topic-actions" }, [
           el("button", {
             type: "button",
-            className: "btn sm primary",
+            className: "btn sm",
             textContent: "Learn",
             onClick: () => {
               document.getElementById("tut-subj").value = u.title;
@@ -403,7 +619,7 @@ function renderEditablePreview(draft) {
       type: "text",
       value: u.title || "",
       "aria-label": `Unit ${uIdx + 1} title`,
-      style: "max-width:420px;",
+      style: "max-width:440px;",
     });
     unitTitleInp.addEventListener("input", () => { u.title = unitTitleInp.value; });
 
@@ -423,7 +639,7 @@ function renderEditablePreview(draft) {
 
     content.appendChild(
       el("div", { className: "syl-sec open", style: "margin-bottom:10px;padding:12px;" }, [
-        el("div", { className: "field" }, [el("label", { textContent: `Unit ${u.num} Title` }), unitTitleInp]),
+        el("div", { className: "field" }, [el("label", { textContent: `Unit ${u.num} title` }), unitTitleInp]),
         el("div", { className: "field", style: "margin-bottom:0;" }, [el("label", { textContent: "Topics (one per line; optional `title: details`)" }), topicsText]),
       ])
     );
@@ -435,7 +651,7 @@ async function generatePathway(saveImmediately, forceLocal = false) {
   const engineVal = forceLocal ? "local" : document.getElementById("pw-engine").value;
   const mode = engineVal === "local" ? "local" : "ai";
   const wsId = document.getElementById("pw-workspace").value;
-  showToast(mode === "ai" ? "Structuring pathway with AI..." : "Parsing outline locally...");
+  showToast(mode === "ai" ? "Structuring pathway via routed engine" : "Parsing outline locally");
   const res = await apiPost("/api/study/pathways/generate", {
     title: document.getElementById("pw-title").value.trim(),
     category: document.getElementById("pw-cat").value,
@@ -457,7 +673,7 @@ async function generatePathway(saveImmediately, forceLocal = false) {
     return;
   }
   renderEditablePreview(res.draft);
-  showToast("Preview generated — edit if needed and save");
+  showToast("Preview ready — edit if needed and save");
 }
 
 // ── WORKSPACES & RAW INBOX ─────────────────────────────────────────────────
@@ -468,11 +684,11 @@ function renderWorkspacesTab() {
   (STATE.workspaces || []).forEach(w => {
     wsBody.appendChild(
       el("tr", null, [
-        el("td", null, [el("strong", { textContent: w.name }), " ", w.isDefault ? el("span", { className: "pill ok", textContent: "default" }) : null]),
+        el("td", null, [el("strong", { textContent: w.name }), " ", w.isDefault ? el("span", { className: "pill ok", textContent: "Default" }) : null]),
         el("td", { className: "count-mono", textContent: w.rootPath }),
         el("td", null, [el("span", { className: "pill", textContent: w.kind })]),
-        el("td", null, [el("span", { className: `pill ${w.exists ? "ok" : "warn"}`, textContent: w.exists ? "ready" : "missing" })]),
-        el("td", null, [
+        el("td", null, [el("span", { className: `pill ${w.exists ? "ok" : "warn"}`, textContent: w.exists ? "Ready" : "Missing" })]),
+        el("td", { className: "col-right" }, [
           el("button", {
             type: "button",
             className: "btn sm danger",
@@ -519,7 +735,7 @@ function renderWorkspacesTab() {
   clearNode(bList);
   const files = [...(STATE.canvasFiles || []).slice(0, 8), ...(STATE.recentNotes || [])];
   if (files.length === 0) {
-    bList.appendChild(el("span", { className: "sub", textContent: "No Markdown notes or Canvas diagrams found yet." }));
+    bList.appendChild(el("span", { className: "sub", textContent: "No Markdown notes or Canvas diagrams found yet" }));
   } else {
     files.forEach(p => {
       bList.appendChild(
@@ -545,26 +761,26 @@ function renderAgentsAndKeys() {
   const plats = STATE.platforms || [];
 
   plats.forEach(p => {
-    const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:6px;" });
+    const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
     if ((p.profiles || []).length === 0) {
-      profContainer.appendChild(el("span", { className: "count-mono", textContent: "No separate profiles yet — add below." }));
+      profContainer.appendChild(el("span", { className: "count-mono", textContent: "No isolated profiles configured yet" }));
     } else {
       (p.profiles || []).forEach(pr => {
         profContainer.appendChild(
-          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;" }, [
-            el("div", null, [
+          el("div", { className: "profile-row" }, [
+            el("div", { style: "min-width:0;" }, [
               el("strong", { textContent: pr.label || pr.name }),
-              pr.accountEmail ? el("span", { className: "count-mono", textContent: ` (${pr.accountEmail})` }) : null,
+              pr.accountEmail ? el("span", { className: "count-mono", textContent: ` · ${pr.accountEmail}` }) : null,
               " ",
-              pr.isDefault ? el("span", { className: "pill ok", textContent: "active" }) : null,
+              pr.isDefault ? el("span", { className: "pill ok", textContent: "Default" }) : null,
             ]),
             el("div", { className: "row-actions" }, [
-              el("button", { type: "button", className: "btn sm primary", textContent: "Run Parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
+              el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
               pr.source === "hellgate" && !pr.isDefault
                 ? el("button", {
                     type: "button",
                     className: "btn sm",
-                    textContent: "Default",
+                    textContent: "Set default",
                     onClick: () => safeAction(async () => {
                       await apiPost("/api/platforms/profile/default", { platformId: p.id, name: pr.name });
                       await refreshState();
@@ -575,7 +791,7 @@ function renderAgentsAndKeys() {
                 ? el("button", {
                     type: "button",
                     className: "btn sm danger",
-                    textContent: "Del",
+                    textContent: "Delete",
                     onClick: () => safeAction(async () => {
                       await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
                       await refreshState();
@@ -588,13 +804,28 @@ function renderAgentsAndKeys() {
       });
     }
 
-    const binInp = el("input", { type: "text", value: p.binaryPath || "", placeholder: `Custom binary path (default: ${p.binaryName})`, "aria-label": `Binary path for ${p.label}`, style: "flex:1;min-width:140px;" });
-    const nameInp = el("input", { type: "text", placeholder: "New account (e.g. work)", "aria-label": `Account name for ${p.label}`, style: "width:150px;" });
-    const emailInp = el("input", { type: "text", placeholder: "Email (optional)", "aria-label": `Email for ${p.label}`, style: "width:150px;" });
+    const binInp = el("input", {
+      type: "text",
+      value: p.binaryPath || "",
+      placeholder: `Custom binary path (default: ${p.binaryName})`,
+      "aria-label": `Binary path for ${p.label}`,
+    });
+    const nameInp = el("input", {
+      type: "text",
+      placeholder: "Account name",
+      "aria-label": `Account name for ${p.label}`,
+    });
+    const emailInp = el("input", {
+      type: "text",
+      placeholder: "Email (optional)",
+      "aria-label": `Email for ${p.label}`,
+    });
+
+    const descText = ((p.config && p.config.description) || "").replace(/\.$/, "");
 
     grid.appendChild(
       el("div", { className: `platform-card ${p.connected ? "" : "disconnected"}` }, [
-        el("div", { className: "card-head", style: "margin-bottom:4px;" }, [
+        el("div", { className: "card-head", style: "margin-bottom:0;" }, [
           el("div", null, [
             el("h3", { textContent: p.label }),
             el("div", { className: "count-mono", textContent: p.available ? p.resolvedPath : `Binary '${p.binaryName}' not found on PATH` }),
@@ -602,14 +833,19 @@ function renderAgentsAndKeys() {
           el("div", { className: "row-actions" }, [
             el("button", {
               type: "button",
-              className: `btn sm ${p.connected ? "accent" : ""}`,
-              textContent: p.connected ? "Connected" : "Disconnected",
+              className: `status-toggle ${p.connected ? "on" : ""}`,
               onClick: () => safeAction(async () => {
                 await apiPost("/api/platforms/toggle", { platformId: p.id, connected: !p.connected });
                 showToast(`${p.id} ${!p.connected ? "connected" : "disconnected"}`);
                 await refreshState();
               }),
-            }),
+            }, [
+              el("span", { className: `dot ${p.connected ? "" : "off"}` }),
+              el("span", { textContent: p.connected ? "Connected" : "Disconnected" }),
+            ]),
+            p.connected && p.available
+              ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+              : null,
             p.isCustom
               ? el("button", {
                   type: "button",
@@ -623,31 +859,28 @@ function renderAgentsAndKeys() {
               : null,
           ]),
         ]),
-        el("div", { className: "sub", textContent: (p.config && p.config.description) || "" }),
+        el("div", { className: "sub", style: "margin-top:0;", textContent: descText }),
         profContainer,
-        el("div", { className: "row-actions", style: "margin-top:4px;" }, [
+        el("div", { className: "plat-add-grid" }, [
           nameInp,
           emailInp,
           el("button", {
             type: "button",
             className: "btn sm",
-            textContent: "+ Account",
+            textContent: "Add account",
             onClick: () => safeAction(async () => {
               await apiPost("/api/platforms/profile", { platformId: p.id, name: nameInp.value.trim(), accountEmail: emailInp.value.trim() });
               showToast(`Added isolated profile '${nameInp.value.trim()}' for ${p.id}`);
               await refreshState();
             }),
           }),
-          p.connected && p.available
-            ? el("button", { type: "button", className: "btn sm", textContent: "Launch Default", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
-            : null,
         ]),
-        el("div", { className: "row-actions" }, [
+        el("div", { className: "plat-bin-row" }, [
           binInp,
           el("button", {
             type: "button",
             className: "btn sm",
-            textContent: "Set Binary",
+            textContent: "Set binary",
             onClick: () => safeAction(async () => {
               await apiPost("/api/platforms/config", { platformId: p.id, binaryPath: binInp.value.trim() });
               showToast(`Updated binary path for ${p.id}`);
@@ -678,7 +911,10 @@ function renderAgentsAndKeys() {
       const ident = a.identity || {};
       tbody.appendChild(
         el("tr", null, [
-          el("td", null, [el("strong", { textContent: (a.name === agy.active ? "* " : "") + a.name })]),
+          el("td", null, [
+            el("strong", { textContent: a.name }),
+            a.name === agy.active ? el("span", { className: "pill ok", style: "margin-left:6px;", textContent: "Active" }) : null,
+          ]),
           el("td", null, [
             el("div", { textContent: ident.email || "-" }),
             el("div", { className: "count-mono", textContent: a.plan_type || "Standard" }),
@@ -686,10 +922,10 @@ function renderAgentsAndKeys() {
           el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
           el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
           el("td", null, [el("span", { className: "pill", textContent: a.status || "standby" })]),
-          el("td", null, [
+          el("td", { className: "col-right" }, [
             el("div", { className: "row-actions" }, [
-              el("button", { type: "button", className: "btn sm primary", textContent: "Run Parallel", onClick: () => safeAction(() => agyAction("run", a.name)) }),
-              el("button", { type: "button", className: "btn sm", textContent: "Set Default", onClick: () => safeAction(() => agyAction("switch", a.name)) }),
+              el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => agyAction("run", a.name)) }),
+              el("button", { type: "button", className: "btn sm", textContent: "Set default", onClick: () => safeAction(() => agyAction("switch", a.name)) }),
             ]),
           ]),
         ])
@@ -704,7 +940,7 @@ function renderAgentsAndKeys() {
   clearNode(kBody);
   const keys = STATE.keys || [];
   if (keys.length === 0) {
-    kBody.appendChild(el("tr", null, [el("td", { colSpan: 5, className: "sub", textContent: "No external API keys added yet." })]));
+    kBody.appendChild(el("tr", null, [el("td", { colSpan: 5, className: "sub", textContent: "No external API keys added yet" })]));
   } else {
     keys.forEach(k => {
       kBody.appendChild(
@@ -712,15 +948,15 @@ function renderAgentsAndKeys() {
           el("td", null, [el("strong", { textContent: k.label })]),
           el("td", null, [el("div", { textContent: k.providerLabel }), el("div", { className: "count-mono", textContent: k.defaultModel })]),
           el("td", { className: "count-mono", textContent: k.maskedPreview }),
-          el("td", null, [el("span", { className: `pill ${k.enabled ? "ok" : "warn"}`, textContent: k.enabled ? "active" : "disabled" })]),
-          el("td", null, [
+          el("td", null, [el("span", { className: `pill ${k.enabled ? "ok" : "warn"}`, textContent: k.enabled ? "Active" : "Disabled" })]),
+          el("td", { className: "col-right" }, [
             el("div", { className: "row-actions" }, [
               el("button", {
                 type: "button",
                 className: "btn sm",
                 textContent: "Test",
                 onClick: () => safeAction(async () => {
-                  showToast("Testing API key...");
+                  showToast("Testing API key");
                   const res = await apiPost("/api/keys/test", { keyId: k.id });
                   showToast("Key OK: " + (res.reply || "verified"));
                 }),
@@ -761,8 +997,8 @@ function renderAgentsAndKeys() {
       ...connAgents.map(p => ({ val: `agent:${p.id}`, text: `Agent: ${p.label}` })),
       ...enKeys.map(k => ({ val: `key:${k.id}`, text: `Key: ${k.label} (${k.provider})` })),
     ];
-    if (r.taskKey === "raw_ingest") opts.push({ val: "local:obsidian-ingest", text: "Local Tool (obsidian-ingest)" });
-    if (r.taskKey === "yt_fallback") opts.push({ val: "local:local-transcribe", text: "Local Tool (local-transcribe)" });
+    if (r.taskKey === "raw_ingest") opts.push({ val: "local:obsidian-ingest", text: "Local tool (obsidian-ingest)" });
+    if (r.taskKey === "yt_fallback") opts.push({ val: "local:local-transcribe", text: "Local tool (local-transcribe)" });
 
     const curVal = `${r.targetType}:${r.targetId}`;
     if (!opts.some(o => o.val === curVal)) {
@@ -772,13 +1008,13 @@ function renderAgentsAndKeys() {
     const sel = el("select", { style: "flex:1;min-width:190px;", "aria-label": `Target for ${r.label}` },
       opts.map(o => el("option", { value: o.val, selected: o.val === curVal, textContent: o.text }))
     );
-    const acctInp = el("input", { type: "text", value: r.accountName, placeholder: "Account (optional)", style: "width:130px;", "aria-label": `Account profile for ${r.label}` });
+    const acctInp = el("input", { type: "text", value: r.accountName, placeholder: "Account profile", style: "width:140px;", "aria-label": `Account profile for ${r.label}` });
     const modelInp = el("input", { type: "text", value: r.model, placeholder: "Model override", style: "width:150px;", "aria-label": `Model override for ${r.label}` });
 
     rHost.appendChild(
       el("div", { className: "task-card", style: "flex-direction:column;align-items:stretch;gap:8px;" }, [
         el("div", { style: "display:flex;justify-content:space-between;align-items:center;" }, [
-          el("div", null, [el("strong", { textContent: r.label }), el("div", { className: "topic-details", textContent: r.description })]),
+          el("div", null, [el("strong", { textContent: r.label }), el("div", { className: "topic-details", textContent: (r.description || "").replace(/\.$/, "") })]),
           el("span", { className: "pill", textContent: r.taskKey }),
         ]),
         el("div", { className: "row-actions" }, [
@@ -818,7 +1054,7 @@ async function launchPlatformSession(platformId, accountName) {
 }
 
 async function loadAgy(refresh = false) {
-  if (refresh) showToast("Refreshing AGY quotas...");
+  if (refresh) showToast("Refreshing AGY quotas");
   AGY_DATA = await apiGet("/api/agy" + (refresh ? "?refresh=1" : ""));
   renderAgentsAndKeys();
   if (refresh) showToast("AGY quotas updated");
@@ -840,21 +1076,31 @@ async function agyAction(action, account = "") {
 
 function renderFocusUI(f) {
   const running = !!f.running;
-  const phase = f.isBreak ? "BREAK" : (running ? "FOCUS" : "READY");
+  const phase = f.isBreak ? "Break" : (running ? "Focusing" : "Ready");
   const t = f.timeText || "50:00";
   const frac = Math.max(0, Math.min(1, Number(f.fraction || 0)));
+  const circ = 351.86;
   const arc = document.getElementById("ov-focus-arc");
   if (arc) {
-    arc.style.strokeDashoffset = String(163.36 * (1 - frac));
+    arc.style.strokeDashoffset = String(circ * (1 - frac));
     arc.style.stroke = f.isBreak ? "var(--ok)" : "var(--accent)";
   }
-  document.getElementById("focus-dot").classList.toggle("off", !running);
-  document.getElementById("focus-aside").textContent = `Focus: ${t} (${phase.toLowerCase()})`;
-  document.getElementById("aside-focus-btn").textContent = running ? "Pause Timer" : "Start Timer";
+
+  const fDot = document.getElementById("focus-dot");
+  fDot.classList.toggle("off", !running);
+  fDot.classList.toggle("focus-live", running);
+
+  document.getElementById("focus-aside").textContent = `Focus ${t} (${phase.toLowerCase()})`;
+  document.getElementById("aside-focus-btn").textContent = running ? "Pause timer" : "Start timer";
   document.getElementById("ov-focus-phase").textContent = phase;
+  document.getElementById("ov-focus-phase").className = "pill" + (running ? (f.isBreak ? " ok" : "") : "");
   document.getElementById("ov-focus-time").textContent = t;
-  document.getElementById("ov-guard-lbl").textContent = "Focus Guard: " + (f.guardEnabled ? "ON" : "OFF");
-  document.getElementById("ov-focus-toggle").textContent = running ? "Pause" : "Start";
+  document.getElementById("ov-guard-lbl").textContent = f.guardEnabled ? "Focus guard active" : "Focus guard paused";
+
+  const togBtn = document.getElementById("ov-focus-toggle");
+  clearNode(togBtn);
+  togBtn.appendChild(svgIcon(running ? "i-pause" : "i-play"));
+  togBtn.appendChild(el("span", { textContent: running ? "Pause focus" : "Start focus" }));
 }
 
 async function focusAct(action) {
@@ -880,21 +1126,24 @@ function renderSchedule() {
   if (d.currentDirective) {
     ovDir.appendChild(el("strong", { textContent: "Active: " }));
     ovDir.appendChild(document.createTextNode(d.currentDirective.title + " "));
-    ovDir.appendChild(el("span", { className: "count-mono", textContent: `(${d.currentDirective.minutesRemaining}m left)` }));
+    ovDir.appendChild(el("span", { className: "count-mono", textContent: `${d.currentDirective.minutesRemaining}m left` }));
   } else if (d.nextDirective) {
     ovDir.appendChild(el("strong", { textContent: "Next: " }));
     ovDir.appendChild(document.createTextNode(d.nextDirective.title + " "));
-    ovDir.appendChild(el("span", { className: "count-mono", textContent: `(in ${d.nextDirective.startsInMinutes}m)` }));
+    ovDir.appendChild(el("span", { className: "count-mono", textContent: `in ${d.nextDirective.startsInMinutes}m` }));
   } else {
-    ovDir.textContent = `${d.completedCountToday}/${d.totalCountToday} blocks completed today (${fmtMins(d.totalLoggedToday)} logged).`;
+    ovDir.textContent = `${d.completedCountToday}/${d.totalCountToday} blocks completed today · ${fmtMins(d.totalLoggedToday)} logged`;
   }
 
   const ovTodos = document.getElementById("ov-todos-quick");
   clearNode(ovTodos);
   (d.todos || []).filter(t => !t.completed).slice(0, 4).forEach(t => {
     ovTodos.appendChild(
-      el("div", { className: "task-card", style: "padding:8px 10px;margin-bottom:6px;" }, [
-        el("span", { textContent: (t.pinned ? "* " : "") + t.title }),
+      el("div", { className: "profile-row", style: "margin-bottom:6px;" }, [
+        el("div", { style: "display:flex;align-items:center;gap:8px;min-width:0;" }, [
+          el("span", { textContent: t.title }),
+          t.pinned ? el("span", { className: "pill", textContent: "Pinned" }) : null,
+        ]),
         el("button", {
           type: "button",
           className: "btn sm",
@@ -908,11 +1157,12 @@ function renderSchedule() {
   const dayBox = document.getElementById("rt-days");
   clearNode(dayBox);
   ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].forEach(k => {
+    const label = k.charAt(0).toUpperCase() + k.slice(1);
     dayBox.appendChild(
       el("button", {
         type: "button",
         className: `day-pill ${k === d.selectedDay ? "active" : ""}`,
-        textContent: k.toUpperCase(),
+        textContent: label,
         onClick: () => safeAction(() => loadSchedule(k)),
       })
     );
@@ -922,11 +1172,11 @@ function renderSchedule() {
   const swBar = document.getElementById("rt-sw-bar");
   clearNode(swBar);
   if (sw.running) {
-    swBar.appendChild(document.createTextNode("Stopwatch running — "));
+    swBar.appendChild(document.createTextNode("Stopwatch running · "));
     swBar.appendChild(el("button", {
       type: "button",
       className: "btn sm accent",
-      textContent: "Stop & Log",
+      textContent: "Stop & log",
       onClick: () => safeAction(async () => { await apiPost("/api/schedule/stopwatch", { action: "stop", taskId: sw.taskId || "" }); await loadSchedule(); }),
     }));
   } else {
@@ -934,7 +1184,7 @@ function renderSchedule() {
     swBar.appendChild(el("button", {
       type: "button",
       className: "btn sm",
-      textContent: "Start Stopwatch",
+      textContent: "Start stopwatch",
       onClick: () => safeAction(async () => {
         const tid = d.scheduledTasks[0] ? d.scheduledTasks[0].id : "";
         await apiPost("/api/schedule/stopwatch", { action: "start", taskId: tid });
@@ -945,14 +1195,16 @@ function renderSchedule() {
 
   const tasksHost = document.getElementById("rt-tasks-list");
   clearNode(tasksHost);
+  const activeTaskId = d.currentDirective ? d.currentDirective.id : "";
   const addTaskRow = (t, isParked) => {
     const cb = el("input", { type: "checkbox", checked: !!t.completed });
     cb.addEventListener("change", () => safeAction(async () => {
       await apiPost("/api/schedule/task", { action: "toggleDone", day: d.selectedDay, date: d.selectedDate, taskId: t.id });
       await loadSchedule();
     }));
+    const isNow = activeTaskId && t.id === activeTaskId;
     tasksHost.appendChild(
-      el("div", { className: `task-card ${t.completed ? "done" : ""}` }, [
+      el("div", { className: `task-card ${t.completed ? "done" : ""} ${isNow ? "active-now" : ""}` }, [
         el("label", { style: "display:flex;align-items:center;gap:8px;color:var(--text);" }, [
           cb,
           el("span", { className: "count-mono", textContent: t.time }),
@@ -963,7 +1215,7 @@ function renderSchedule() {
           el("span", { className: "count-mono", textContent: fmtMins(t.timeSpentMinutes) }),
           el("button", { type: "button", className: "btn sm", textContent: "+15m", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: "logTime", day: d.selectedDay, date: d.selectedDate, taskId: t.id, deltaMinutes: 15 }); await loadSchedule(); }) }),
           el("button", { type: "button", className: "btn sm", textContent: isParked ? "Restore" : "Park", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: isParked ? "restore" : "park", scope: "today", day: d.selectedDay, taskId: t.id }); await loadSchedule(); }) }),
-          el("button", { type: "button", className: "btn sm danger", textContent: "Del", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: "delete", scope: "all", day: d.selectedDay, taskId: t.id }); await loadSchedule(); }) }),
+          el("button", { type: "button", className: "btn sm danger", textContent: "Delete", onClick: () => safeAction(async () => { await apiPost("/api/schedule/task", { action: "delete", scope: "all", day: d.selectedDay, taskId: t.id }); await loadSchedule(); }) }),
         ]),
       ])
     );
@@ -974,23 +1226,27 @@ function renderSchedule() {
     d.parkedTasks.forEach(t => addTaskRow(t, true));
   }
   if ((d.scheduledTasks || []).length === 0 && (d.parkedTasks || []).length === 0) {
-    tasksHost.appendChild(el("div", { className: "sub", textContent: `No blocks scheduled for ${d.selectedDay.toUpperCase()}.` }));
+    tasksHost.appendChild(el("div", { className: "sub", textContent: `No blocks scheduled for ${d.selectedDay.charAt(0).toUpperCase() + d.selectedDay.slice(1)}` }));
   }
 
   const todosHost = document.getElementById("todos-list");
   clearNode(todosHost);
   if ((d.todos || []).length === 0) {
-    todosHost.appendChild(el("div", { className: "sub", textContent: "No to-dos yet." }));
+    todosHost.appendChild(el("div", { className: "sub", textContent: "No to-dos yet" }));
   } else {
     d.todos.forEach(t => {
       const cb = el("input", { type: "checkbox", checked: !!t.completed });
       cb.addEventListener("change", () => safeAction(async () => { await apiPost("/api/todos", { action: "toggle", id: t.id }); await loadSchedule(); }));
       todosHost.appendChild(
         el("div", { className: `task-card ${t.completed ? "done" : ""}` }, [
-          el("label", { style: "display:flex;align-items:center;gap:8px;color:var(--text);" }, [cb, el("span", { textContent: (t.pinned ? "* " : "") + t.title })]),
+          el("label", { style: "display:flex;align-items:center;gap:8px;color:var(--text);" }, [
+            cb,
+            el("span", { textContent: t.title }),
+            t.pinned ? el("span", { className: "pill", textContent: "Pinned" }) : null,
+          ]),
           el("div", { className: "row-actions" }, [
-            el("button", { type: "button", className: "btn sm", textContent: "To Tutor", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "toTutor", title: t.title }); showToast("Launched tutor terminal"); }) }),
-            el("button", { type: "button", className: "btn sm danger", textContent: "Del", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "delete", id: t.id }); await loadSchedule(); }) }),
+            el("button", { type: "button", className: "btn sm", textContent: "Open in tutor", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "toTutor", title: t.title }); showToast("Launched tutor terminal"); }) }),
+            el("button", { type: "button", className: "btn sm danger", textContent: "Delete", onClick: () => safeAction(async () => { await apiPost("/api/todos", { action: "delete", id: t.id }); await loadSchedule(); }) }),
           ]),
         ])
       );
@@ -1000,7 +1256,7 @@ function renderSchedule() {
   const habHost = document.getElementById("habits-list");
   clearNode(habHost);
   if ((d.habits || []).length === 0) {
-    habHost.appendChild(el("div", { className: "sub", textContent: "No habits configured yet." }));
+    habHost.appendChild(el("div", { className: "sub", textContent: "No habits configured yet" }));
   } else {
     d.habits.forEach(h => {
       const dots = el("div", { className: "habit-dots" }, [
@@ -1015,7 +1271,7 @@ function renderSchedule() {
         el("button", {
           type: "button",
           className: "btn sm danger",
-          textContent: "Del",
+          textContent: "Delete",
           onClick: () => safeAction(async () => { await apiPost("/api/habits", { action: "delete", id: h.id }); await loadSchedule(); }),
         }),
       ]);
@@ -1032,7 +1288,7 @@ function renderSchedule() {
   const histBox = document.getElementById("rt-history-box");
   clearNode(histBox);
   if ((d.hierarchy || []).length === 0) {
-    histBox.textContent = "Log time on scheduled blocks to build history.";
+    histBox.textContent = "Log time on scheduled blocks to build history";
   } else {
     d.hierarchy.forEach(mo => {
       const moDet = el("details", { open: true, style: "margin-bottom:8px;" }, [
@@ -1058,7 +1314,7 @@ function renderSchedule() {
   clearNode(aBody);
   const auditRows = d.audit || [];
   if (auditRows.length === 0) {
-    aBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No logged task hours yet." })]));
+    aBody.appendChild(el("tr", null, [el("td", { colSpan: 4, className: "sub", textContent: "No logged task hours yet" })]));
   } else {
     auditRows.forEach(a => {
       aBody.appendChild(
@@ -1066,7 +1322,7 @@ function renderSchedule() {
           el("td", null, [el("strong", { textContent: a.title })]),
           el("td", null, [el("span", { className: `cat-pill cat-${a.category}`, textContent: a.category })]),
           el("td", { className: "count-mono", textContent: `${a.completedSessionsCount}/${a.totalSessionsCount}` }),
-          el("td", { className: "count-mono", textContent: fmtMins(a.totalTimeMinutes) }),
+          el("td", { className: "count-mono col-right", textContent: fmtMins(a.totalTimeMinutes) }),
         ])
       );
     });
@@ -1105,16 +1361,16 @@ function wireStaticListeners() {
     const btn = ev.currentTarget;
     if (btn.dataset.armed === "1") {
       btn.dataset.armed = "";
-      btn.textContent = "+15m (Safe)";
+      btn.textContent = "Log 15m";
       clearTimeout(_logConfirmTimer);
       await focusAct("quickLog15");
       await refreshState();
       return;
     }
     btn.dataset.armed = "1";
-    btn.textContent = "Confirm +15m";
+    btn.textContent = "Confirm 15m";
     clearTimeout(_logConfirmTimer);
-    _logConfirmTimer = setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "+15m (Safe)"; }, 3500);
+    _logConfirmTimer = setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "Log 15m"; }, 3500);
   }));
 
   document.getElementById("btn-log-study").addEventListener("click", () => safeAction(async () => {
@@ -1166,6 +1422,18 @@ function wireStaticListeners() {
   }));
   document.getElementById("syl-search").addEventListener("input", renderActivePathway);
 
+  // `/` keyboard shortcut focuses Study filter
+  window.addEventListener("keydown", ev => {
+    if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const studyTab = document.getElementById("tab-study");
+    if (studyTab && studyTab.classList.contains("active")) {
+      ev.preventDefault();
+      document.getElementById("syl-search").focus();
+    }
+  });
+
   const doTutor = mode => safeAction(async () => {
     const pw = activePathway();
     await apiPost("/api/tutor", {
@@ -1178,7 +1446,7 @@ function wireStaticListeners() {
       withPractice: document.getElementById("tut-practice").checked,
       mode,
     });
-    showToast(mode === "background" ? "Tutor generation started" : "Launched Tutor terminal");
+    showToast(mode === "background" ? "Tutor generation started" : "Launched tutor terminal");
     await refreshState();
   });
   document.getElementById("btn-tut-interactive").addEventListener("click", () => doTutor("interactive"));
@@ -1360,7 +1628,7 @@ function wireStaticListeners() {
     });
     document.getElementById("ek-label").value = "";
     document.getElementById("ek-secret").value = "";
-    showToast("External API key stored cleanly");
+    showToast("External API key stored");
     await refreshState();
   }));
 
@@ -1377,6 +1645,7 @@ function wireStaticListeners() {
   }));
 }
 
+initChronoTicks();
 wireStaticListeners();
 
 if (location.hash && location.hash.length > 1) {

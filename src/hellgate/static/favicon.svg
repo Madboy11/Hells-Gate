@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#111214"/>
-  <rect x="6" y="6" width="8" height="20" rx="2" fill="#e59f3e"/>
-  <rect x="18" y="6" width="8" height="8" rx="2" fill="#eceef2"/>
-  <rect x="18" y="18" width="8" height="8" rx="2" fill="#4caf82"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="hg-fav-title">
+  <title id="hg-fav-title">HellGate</title>
+  <rect width="256" height="256" rx="56" fill="#121010"/>
+  <path fill="#efeae4" d="
+    M 48 76 L 76 48 H 104 V 208 H 48 Z
+    M 152 48 H 180 L 208 76 V 208 H 152 Z
+  "/>
+  <polygon points="128,98 148,128 128,158 108,128" fill="#ea622c"/>
 </svg>
