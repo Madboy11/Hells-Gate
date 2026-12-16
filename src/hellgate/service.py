@@ -43,7 +43,7 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
         exec_line = " ".join(f'"{a}"' if " " in a else a for a in argv)
         content = (
             "[Unit]\n"
-            "Description=HellGate Local Command, Study & Multi-Agent Studio\n"
+            "Description=Hell'sGate Local Command, Study & Multi-Agent Studio\n"
             "After=graphical-session.target\n\n"
             "[Service]\n"
             "Type=simple\n"
@@ -57,7 +57,8 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
         unit.write_text(content, encoding="utf-8")
         if shutil.which("systemctl"):
             subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
-            subprocess.run(["systemctl", "--user", "enable", "--now", "hellgate.service"], check=True)
+            subprocess.run(["systemctl", "--user", "enable", "hellgate.service"], check=True)
+            subprocess.run(["systemctl", "--user", "restart", "hellgate.service"], check=True)
         return f"Installed and started systemd user service: {unit}"
 
     if sys.platform == "darwin":

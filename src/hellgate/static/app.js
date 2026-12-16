@@ -275,10 +275,11 @@ function renderAll() {
   const activePw = activePathway();
   if (activePw) ACTIVE_PATHWAY_ID = activePw.id;
 
+  const isInstalled = p => Boolean(p.installed !== undefined ? p.installed : p.available);
   const platforms = STATE.platforms || [];
-  const connPlats = platforms.filter(p => p.connected);
-  const availPlats = connPlats.filter(p => p.available);
-  const totalAccounts = platforms.reduce((acc, p) => acc + (p.profiles || []).length, 0);
+  const installedPlats = platforms.filter(isInstalled);
+  const connPlats = installedPlats.filter(p => p.connected);
+  const totalAccounts = installedPlats.reduce((acc, p) => acc + (p.profiles || []).length, 0);
   const keys = STATE.keys || [];
   const enabledKeys = keys.filter(k => k.enabled);
 
@@ -286,7 +287,7 @@ function renderAll() {
   document.getElementById("nav-ov").textContent = `${pathways.length}p`;
   document.getElementById("nav-study").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
   document.getElementById("nav-raw").textContent = String(STATE.totalRaw || 0);
-  document.getElementById("nav-agents").textContent = `${connPlats.length}/${platforms.length}`;
+  document.getElementById("nav-agents").textContent = `${connPlats.length}/${installedPlats.length}`;
   document.getElementById("nav-port").textContent = String(STATE.system.port);
 
   document.getElementById("st-cov").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
@@ -297,13 +298,13 @@ function renderAll() {
   if (STATE.focus) renderFocusUI(STATE.focus);
   document.getElementById("st-mins").textContent = `${(STATE.focus && STATE.focus.minutesToday) || 0}m`;
   document.getElementById("st-blocks").textContent = `${(STATE.focus && STATE.focus.sessionsToday) || 0} blocks · ${(STATE.focus && STATE.focus.streakDays) || 0}d streak`;
-  document.getElementById("st-agents").textContent = String(connPlats.length);
-  document.getElementById("st-accounts").textContent = `${availPlats.length} ready · ${totalAccounts} accounts`;
+  document.getElementById("st-agents").textContent = `${connPlats.length}/${installedPlats.length}`;
+  document.getElementById("st-accounts").textContent = `${installedPlats.length} installed · ${totalAccounts} accounts`;
   document.getElementById("st-keys").textContent = String(enabledKeys.length);
   document.getElementById("st-raw-sub").textContent = `${STATE.totalRaw || 0} pending clips`;
 
-  document.getElementById("platforms-dot").classList.toggle("off", availPlats.length === 0 && enabledKeys.length === 0);
-  document.getElementById("platforms-aside").textContent = `${availPlats.length} ready · ${enabledKeys.length} keys`;
+  document.getElementById("platforms-dot").classList.toggle("off", connPlats.length === 0 && enabledKeys.length === 0);
+  document.getElementById("platforms-aside").textContent = `${connPlats.length} ready · ${enabledKeys.length} keys`;
 
   renderHorizonChart(activePw);
   renderOverview();
@@ -488,30 +489,48 @@ function renderOverview() {
 
   const ovAgents = document.getElementById("ov-agents-box");
   clearNode(ovAgents);
-  (STATE.platforms || []).forEach(p => {
-    const profCount = (p.profiles || []).length;
-    const statusText = p.connected ? (p.available ? "Ready" : "Missing binary") : "Disconnected";
-    const statusCls = p.connected ? (p.available ? "ok" : "warn") : "";
-    const row = el("div", { className: "profile-row", style: "margin-bottom:8px;" }, [
-      el("div", { style: "display:flex;align-items:center;gap:8px;min-width:0;" }, [
-        el("strong", { textContent: p.label }),
-        el("span", { className: `pill ${statusCls}`, textContent: statusText }),
-      ]),
-      el("div", { className: "row-actions" }, [
-        el("span", { className: "count-mono", textContent: `${profCount} acct` }),
-        p.connected && p.available
-          ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
-          : null,
-      ]),
-    ]);
-    ovAgents.appendChild(row);
-  });
+  const isInstalled = p => Boolean(p.installed !== undefined ? p.installed : p.available);
+  const allPlats = STATE.platforms || [];
+  const installedPlats = allPlats.filter(isInstalled);
+  const missingPlats = allPlats.filter(p => !isInstalled(p));
+
+  if (installedPlats.length === 0) {
+    ovAgents.appendChild(el("div", { className: "sub", textContent: "No supported agent CLIs detected on system PATH" }));
+  } else {
+    installedPlats.forEach(p => {
+      const profCount = (p.profiles || []).length;
+      const statusText = p.connected ? "Ready" : "Disconnected";
+      const statusCls = p.connected ? "ok" : "";
+      const row = el("div", { className: "profile-row", style: "margin-bottom:8px;" }, [
+        el("div", { style: "display:flex;align-items:center;gap:8px;min-width:0;" }, [
+          el("strong", { textContent: p.label }),
+          el("span", { className: `pill ${statusCls}`, textContent: statusText }),
+        ]),
+        el("div", { className: "row-actions" }, [
+          el("span", { className: "count-mono", textContent: `${profCount} acct` }),
+          p.connected
+            ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+            : null,
+        ]),
+      ]);
+      ovAgents.appendChild(row);
+    });
+  }
+  if (missingPlats.length > 0) {
+    ovAgents.appendChild(
+      el("div", { className: "profile-row", style: "margin-top:4px;border-style:dashed;opacity:0.75;" }, [
+        el("div", { className: "sub", style: "margin:0;", textContent: `Not installed: ${missingPlats.map(p => p.label).join(", ")}` }),
+        el("span", { className: "pill muted", textContent: "Not installed" }),
+      ])
+    );
+  }
 
   renderJobsBox(STATE.jobs || []);
 }
 
 function populateEngineSelects() {
-  const plats = (STATE.platforms || []).filter(p => p.connected);
+  const isInstalled = p => Boolean(p.installed !== undefined ? p.installed : p.available);
+  const plats = (STATE.platforms || []).filter(p => isInstalled(p) && p.connected);
   const keys = (STATE.keys || []).filter(k => k.enabled);
   const populate = (selId, allowLocal) => {
     const sel = document.getElementById(selId);
@@ -814,52 +833,191 @@ async function previewNote(relPath) {
 // ── AGENTS, MULTI-ACCOUNT & EXTERNAL KEYS ──────────────────────────────────
 
 function renderAgentsAndKeys() {
+  const isInstalled = p => Boolean(p.installed !== undefined ? p.installed : p.available);
   const grid = document.getElementById("platforms-grid");
+  const missingWrap = document.getElementById("platforms-missing-wrap");
+  const missingList = document.getElementById("platforms-missing-list");
   clearNode(grid);
-  const plats = STATE.platforms || [];
+  clearNode(missingList);
 
-  plats.forEach(p => {
-    const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
-    if ((p.profiles || []).length === 0) {
-      profContainer.appendChild(el("span", { className: "count-mono", textContent: "No isolated profiles configured yet" }));
-    } else {
-      (p.profiles || []).forEach(pr => {
-        profContainer.appendChild(
-          el("div", { className: "profile-row" }, [
-            el("div", { style: "min-width:0;" }, [
-              el("strong", { textContent: pr.label || pr.name }),
-              pr.accountEmail ? el("span", { className: "count-mono", textContent: ` · ${pr.accountEmail}` }) : null,
-              " ",
-              pr.isDefault ? el("span", { className: "pill ok", textContent: "Default" }) : null,
-            ]),
-            el("div", { className: "row-actions" }, [
-              el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
-              pr.source === "hellgate" && !pr.isDefault
-                ? el("button", {
-                    type: "button",
-                    className: "btn sm",
-                    textContent: "Set default",
-                    onClick: () => safeAction(async () => {
-                      await apiPost("/api/platforms/profile/default", { platformId: p.id, name: pr.name });
-                      await refreshState();
-                    }),
-                  })
-                : null,
-              pr.source === "hellgate"
-                ? el("button", {
-                    type: "button",
-                    className: "btn sm danger",
-                    textContent: "Delete",
-                    onClick: () => safeAction(async () => {
-                      await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
-                      await refreshState();
-                    }),
-                  })
-                : null,
-            ]),
-          ])
-        );
+  const cwdSel = document.getElementById("agent-cwd");
+  if (cwdSel) {
+    const prevCwd = cwdSel.value;
+    clearNode(cwdSel);
+    cwdSel.appendChild(el("option", { value: "~", textContent: "Home (~)" }));
+    (STATE.workspaces || []).forEach(w => cwdSel.appendChild(el("option", { value: w.rootPath, textContent: w.name })));
+    if (prevCwd && [...cwdSel.options].some(o => o.value === prevCwd)) cwdSel.value = prevCwd;
+  }
+
+  const plats = STATE.platforms || [];
+  const installedPlats = plats.filter(isInstalled);
+  const missingPlats = plats.filter(p => !isInstalled(p));
+  const agy = AGY_DATA || STATE.agy;
+  const agyLiveOk = Boolean(agy && agy.available);
+  const refreshBtn = document.getElementById("btn-agy-refresh");
+  if (refreshBtn) refreshBtn.style.display = agyLiveOk ? "inline-flex" : "none";
+
+  if (installedPlats.length === 0) {
+    grid.appendChild(el("div", { className: "sub", textContent: "No installed agent CLIs detected on PATH yet. Install an agent CLI or locate its binary below." }));
+  }
+
+  const singleStandardCard = installedPlats.filter(p => !(p.id === "agy" && agyLiveOk)).length === 1;
+
+  installedPlats.forEach(p => {
+    const showUnifiedAgy = p.id === "agy" && agyLiveOk;
+    const isWide = showUnifiedAgy || singleStandardCard;
+    let bodyContent;
+
+    if (showUnifiedAgy) {
+      // Single unified table merging agy-cli-manager quota data & Hell'sGate profiles without duplication.
+      const seenNames = new Set();
+      const rows = [];
+      (agy.accounts || []).forEach(a => {
+        seenNames.add(a.name);
+        rows.push({ kind: "agy", name: a.name, label: a.alias || a.name, data: a });
       });
+      (p.profiles || []).forEach(pr => {
+        if (!seenNames.has(pr.name)) {
+          seenNames.add(pr.name);
+          rows.push({ kind: "local", name: pr.name, label: pr.label || pr.name, profile: pr });
+        }
+      });
+
+      const tbody = el("tbody");
+      if (rows.length === 0) {
+        tbody.appendChild(el("tr", null, [el("td", { colSpan: 6, className: "sub", textContent: "No accounts configured yet" })]));
+      } else {
+        rows.forEach(item => {
+          if (item.kind === "agy") {
+            const a = item.data;
+            const gem = (a.usage_families && a.usage_families.gemini) || {};
+            const ident = a.identity || {};
+            const isAct = a.name === agy.active;
+            tbody.appendChild(
+              el("tr", null, [
+                el("td", null, [
+                  el("strong", { textContent: item.name }),
+                  isAct ? el("span", { className: "pill ok", style: "margin-left:6px;", textContent: "Active" }) : null,
+                ]),
+                el("td", null, [
+                  el("div", { textContent: ident.email || "-" }),
+                  el("div", { className: "count-mono", textContent: a.plan_type || "Standard" }),
+                ]),
+                el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
+                el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
+                el("td", null, [el("span", { className: "pill", textContent: a.status || "standby" })]),
+                el("td", { className: "col-right" }, [
+                  el("div", { className: "row-actions" }, [
+                    el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, a.name)) }),
+                    !isAct
+                      ? el("button", { type: "button", className: "btn sm", textContent: "Set default", onClick: () => safeAction(() => agyAction("switch", a.name)) })
+                      : null,
+                  ]),
+                ]),
+              ])
+            );
+          } else {
+            const pr = item.profile;
+            tbody.appendChild(
+              el("tr", null, [
+                el("td", null, [
+                  el("strong", { textContent: item.label }),
+                  pr.isDefault ? el("span", { className: "pill ok", style: "margin-left:6px;", textContent: "Default" }) : null,
+                ]),
+                el("td", null, [
+                  el("div", { textContent: pr.accountEmail || "-" }),
+                  el("div", { className: "count-mono", textContent: "isolated profile" }),
+                ]),
+                el("td", null, [el("span", { className: "count-mono", textContent: "-" })]),
+                el("td", null, [el("span", { className: "count-mono", textContent: "-" })]),
+                el("td", null, [el("span", { className: "pill", textContent: "ready" })]),
+                el("td", { className: "col-right" }, [
+                  el("div", { className: "row-actions" }, [
+                    el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
+                    !pr.isDefault
+                      ? el("button", {
+                          type: "button",
+                          className: "btn sm",
+                          textContent: "Set default",
+                          onClick: () => safeAction(async () => {
+                            await apiPost("/api/platforms/profile/default", { platformId: p.id, name: pr.name });
+                            await refreshState();
+                          }),
+                        })
+                      : null,
+                    el("button", {
+                      type: "button",
+                      className: "btn sm danger",
+                      textContent: "Delete",
+                      onClick: () => safeAction(async () => {
+                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
+                        await refreshState();
+                      }),
+                    }),
+                  ]),
+                ]),
+              ])
+            );
+          }
+        });
+      }
+      bodyContent = el("table", { className: "list-table" }, [
+        el("thead", null, [
+          el("tr", null, [
+            el("th", { textContent: "Account" }),
+            el("th", { textContent: "Email & plan" }),
+            el("th", { textContent: "5h quota" }),
+            el("th", { textContent: "Weekly quota" }),
+            el("th", { textContent: "State" }),
+            el("th", { className: "col-right", textContent: "Actions" }),
+          ]),
+        ]),
+        tbody,
+      ]);
+    } else {
+      const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
+      if ((p.profiles || []).length === 0) {
+        profContainer.appendChild(el("span", { className: "count-mono", textContent: "No isolated profiles configured yet" }));
+      } else {
+        (p.profiles || []).forEach(pr => {
+          profContainer.appendChild(
+            el("div", { className: "profile-row" }, [
+              el("div", { style: "min-width:0;" }, [
+                el("strong", { textContent: pr.label || pr.name }),
+                pr.accountEmail ? el("span", { className: "count-mono", textContent: ` · ${pr.accountEmail}` }) : null,
+                " ",
+                pr.isDefault ? el("span", { className: "pill ok", textContent: "Default" }) : null,
+              ]),
+              el("div", { className: "row-actions" }, [
+                el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
+                pr.source === "hellgate" && !pr.isDefault
+                  ? el("button", {
+                      type: "button",
+                      className: "btn sm",
+                      textContent: "Set default",
+                      onClick: () => safeAction(async () => {
+                        await apiPost("/api/platforms/profile/default", { platformId: p.id, name: pr.name });
+                        await refreshState();
+                      }),
+                    })
+                  : null,
+                pr.source === "hellgate"
+                  ? el("button", {
+                      type: "button",
+                      className: "btn sm danger",
+                      textContent: "Delete",
+                      onClick: () => safeAction(async () => {
+                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
+                        await refreshState();
+                      }),
+                    })
+                  : null,
+              ]),
+            ])
+          );
+        });
+      }
+      bodyContent = profContainer;
     }
 
     const binInp = el("input", {
@@ -880,45 +1038,52 @@ function renderAgentsAndKeys() {
     });
 
     const descText = ((p.config && p.config.description) || "").replace(/\.$/, "");
+    const headerActions = [
+      el("button", {
+        type: "button",
+        className: `status-toggle ${p.connected ? "on" : ""}`,
+        onClick: () => safeAction(async () => {
+          await apiPost("/api/platforms/toggle", { platformId: p.id, connected: !p.connected });
+          showToast(`${p.id} ${!p.connected ? "connected" : "disconnected"}`);
+          await refreshState();
+        }),
+      }, [
+        el("span", { className: `dot ${p.connected ? "" : "off"}` }),
+        el("span", { textContent: p.connected ? "Connected" : "Disconnected" }),
+      ]),
+      p.connected
+        ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+        : null,
+      showUnifiedAgy
+        ? el("button", { type: "button", className: "btn sm accent", textContent: "Relay chat", onClick: () => safeAction(() => agyAction("relay")) })
+        : null,
+      showUnifiedAgy
+        ? el("button", { type: "button", className: "btn sm", textContent: "TUI dashboard", onClick: () => safeAction(() => agyAction("dashboard")) })
+        : null,
+      p.isCustom
+        ? el("button", {
+            type: "button",
+            className: "btn sm danger",
+            textContent: "Delete",
+            onClick: () => safeAction(async () => {
+              await apiPost("/api/platforms/custom/delete", { platformId: p.id });
+              await refreshState();
+            }),
+          })
+        : null,
+    ];
 
     grid.appendChild(
-      el("div", { className: `platform-card ${p.connected ? "" : "disconnected"}` }, [
+      el("div", { className: `platform-card ${isWide ? "wide " : ""}${p.connected ? "" : "disconnected"}` }, [
         el("div", { className: "card-head", style: "margin-bottom:0;" }, [
           el("div", null, [
             el("h3", { textContent: p.label }),
-            el("div", { className: "count-mono", textContent: p.available ? p.resolvedPath : `Binary '${p.binaryName}' not found on PATH` }),
+            el("div", { className: "count-mono", textContent: p.resolvedPath }),
           ]),
-          el("div", { className: "row-actions" }, [
-            el("button", {
-              type: "button",
-              className: `status-toggle ${p.connected ? "on" : ""}`,
-              onClick: () => safeAction(async () => {
-                await apiPost("/api/platforms/toggle", { platformId: p.id, connected: !p.connected });
-                showToast(`${p.id} ${!p.connected ? "connected" : "disconnected"}`);
-                await refreshState();
-              }),
-            }, [
-              el("span", { className: `dot ${p.connected ? "" : "off"}` }),
-              el("span", { textContent: p.connected ? "Connected" : "Disconnected" }),
-            ]),
-            p.connected && p.available
-              ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
-              : null,
-            p.isCustom
-              ? el("button", {
-                  type: "button",
-                  className: "btn sm danger",
-                  textContent: "Delete",
-                  onClick: () => safeAction(async () => {
-                    await apiPost("/api/platforms/custom/delete", { platformId: p.id });
-                    await refreshState();
-                  }),
-                })
-              : null,
-          ]),
+          el("div", { className: "row-actions" }, headerActions),
         ]),
         el("div", { className: "sub", style: "margin-top:0;", textContent: descText }),
-        profContainer,
+        bodyContent,
         el("div", { className: "plat-add-grid" }, [
           nameInp,
           emailInp,
@@ -933,64 +1098,71 @@ function renderAgentsAndKeys() {
             }),
           }),
         ]),
-        el("div", { className: "plat-bin-row" }, [
-          binInp,
-          el("button", {
-            type: "button",
-            className: "btn sm",
-            textContent: "Set binary",
-            onClick: () => safeAction(async () => {
-              await apiPost("/api/platforms/config", { platformId: p.id, binaryPath: binInp.value.trim() });
-              showToast(`Updated binary path for ${p.id}`);
-              await refreshState();
+        el("details", { className: "plat-bin-details" }, [
+          el("summary", { textContent: "Binary path & override" }),
+          el("div", { className: "plat-bin-row" }, [
+            binInp,
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Set binary",
+              onClick: () => safeAction(async () => {
+                await apiPost("/api/platforms/config", { platformId: p.id, binaryPath: binInp.value.trim() });
+                showToast(`Updated binary path for ${p.id}`);
+                await refreshState();
+              }),
             }),
-          }),
+          ]),
         ]),
       ])
     );
   });
 
-  // Live AGY quotas panel when agy-cli-manager is active
-  const agy = AGY_DATA || STATE.agy;
-  const agyCard = document.getElementById("agy-detail-card");
-  if (agy && agy.available) {
-    agyCard.style.display = "block";
-    const cwdSel = document.getElementById("agy-cwd");
-    const prevCwd = cwdSel.value;
-    clearNode(cwdSel);
-    cwdSel.appendChild(el("option", { value: "~", textContent: "Home (~)" }));
-    (STATE.workspaces || []).forEach(w => cwdSel.appendChild(el("option", { value: w.rootPath, textContent: w.name })));
-    if (prevCwd && [...cwdSel.options].some(o => o.value === prevCwd)) cwdSel.value = prevCwd;
-
-    const tbody = document.querySelector("#agy-table tbody");
-    clearNode(tbody);
-    (agy.accounts || []).forEach(a => {
-      const gem = (a.usage_families && a.usage_families.gemini) || {};
-      const ident = a.identity || {};
-      tbody.appendChild(
-        el("tr", null, [
-          el("td", null, [
-            el("strong", { textContent: a.name }),
-            a.name === agy.active ? el("span", { className: "pill ok", style: "margin-left:6px;", textContent: "Active" }) : null,
-          ]),
-          el("td", null, [
-            el("div", { textContent: ident.email || "-" }),
-            el("div", { className: "count-mono", textContent: a.plan_type || "Standard" }),
-          ]),
-          el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
-          el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
-          el("td", null, [el("span", { className: "pill", textContent: a.status || "standby" })]),
-          el("td", { className: "col-right" }, [
-            el("div", { className: "row-actions" }, [
-              el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => agyAction("run", a.name)) }),
-              el("button", { type: "button", className: "btn sm", textContent: "Set default", onClick: () => safeAction(() => agyAction("switch", a.name)) }),
+  if (missingWrap) {
+    missingWrap.style.display = missingPlats.length > 0 ? "block" : "none";
+    missingPlats.forEach(p => {
+      const pathInp = el("input", {
+        type: "text",
+        value: p.binaryPath || "",
+        placeholder: `Path to '${p.binaryName}' executable`,
+        "aria-label": `Executable path for ${p.label}`,
+      });
+      missingList.appendChild(
+        el("div", { className: "missing-plat-row" }, [
+          el("div", { className: "missing-plat-info" }, [
+            el("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap;" }, [
+              el("strong", { textContent: p.label }),
+              el("span", { className: "pill muted", textContent: "Not installed" }),
             ]),
+            el("div", { className: "count-mono", textContent: `Binary '${p.binaryName}' not found on PATH` }),
+          ]),
+          el("div", { className: "missing-plat-actions" }, [
+            pathInp,
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Check path",
+              onClick: () => safeAction(async () => {
+                await apiPost("/api/platforms/config", { platformId: p.id, binaryPath: pathInp.value.trim() });
+                showToast(`Verified binary path for ${p.label}`);
+                await refreshState();
+              }),
+            }),
+            p.isCustom
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm danger",
+                  textContent: "Remove",
+                  onClick: () => safeAction(async () => {
+                    await apiPost("/api/platforms/custom/delete", { platformId: p.id });
+                    await refreshState();
+                  }),
+                })
+              : null,
           ]),
         ])
       );
     });
-  } else {
-    agyCard.style.display = "none";
   }
 
   // External API keys table (masked previews ONLY)
@@ -1048,7 +1220,7 @@ function renderAgentsAndKeys() {
   // Task Routing Matrix
   const rHost = document.getElementById("routing-list");
   clearNode(rHost);
-  const connAgents = plats.filter(p => p.connected);
+  const connAgents = installedPlats.filter(p => p.connected);
   const enKeys = keys.filter(k => k.enabled);
   (STATE.routes || []).forEach(r => {
     const opts = [
@@ -1104,7 +1276,7 @@ function renderAgentsAndKeys() {
 }
 
 async function launchPlatformSession(platformId, accountName) {
-  const cwdEl = document.getElementById("agy-cwd");
+  const cwdEl = document.getElementById("agent-cwd");
   const cwd = (cwdEl && cwdEl.value) || "~";
   const res = await apiPost("/api/platforms/launch", { platformId, accountName, cwd });
   showToast(`Launched ${platformId}${accountName ? " (" + accountName + ")" : ""} via ${res.terminal}`);
@@ -1119,7 +1291,7 @@ async function loadAgy(refresh = false) {
 }
 
 async function agyAction(action, account = "") {
-  const cwdEl = document.getElementById("agy-cwd");
+  const cwdEl = document.getElementById("agent-cwd");
   const cwd = (cwdEl && cwdEl.value) || "~";
   const res = await apiPost("/api/agy", { action, account, cwd });
   if (res.agy) {
@@ -1623,7 +1795,7 @@ function wireStaticListeners() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `hellgate-schedule-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `hellsgate-schedule-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   }));
 
@@ -1653,8 +1825,6 @@ function wireStaticListeners() {
   }));
 
   document.getElementById("btn-agy-refresh").addEventListener("click", () => safeAction(() => loadAgy(true)));
-  document.getElementById("btn-agy-relay").addEventListener("click", () => safeAction(() => agyAction("relay")));
-  document.getElementById("btn-agy-tui").addEventListener("click", () => safeAction(() => agyAction("dashboard")));
   document.getElementById("btn-cp-add").addEventListener("click", () => safeAction(async () => {
     await apiPost("/api/platforms/custom", {
       id: document.getElementById("cp-id").value.trim(),

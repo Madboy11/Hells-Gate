@@ -129,7 +129,7 @@ class MediaExtractor:
                 local_err = str(exc)[:200]
 
         if not allow_gemini:
-            raise RuntimeError(f"Local extraction unavailable ({local_err}). Enable AI fallback or add a Gemini key in HellGate.")
+            raise RuntimeError(f"Local extraction unavailable ({local_err}). Enable AI fallback or add a Gemini key in Hell'sGate.")
         if not gemini_api_key:
             raise RuntimeError("No Gemini API key available for fallback YouTube extraction.")
 

@@ -745,6 +745,8 @@ textarea {
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -915,6 +917,8 @@ textarea {
   font-size: 11px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pill.ok {
@@ -1190,7 +1194,7 @@ pre.log-view {
 
 .platform-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
   gap: 16px;
 }
 
@@ -1202,6 +1206,10 @@ pre.log-view {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.platform-card.wide {
+  grid-column: 1 / -1;
 }
 
 .platform-card.disconnected { opacity: 0.68; }
@@ -1225,11 +1233,88 @@ pre.log-view {
   align-items: center;
 }
 
+.plat-bin-details {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.plat-bin-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+.plat-bin-details[open] summary {
+  margin-bottom: 8px;
+  color: var(--text-2);
+}
+
 .plat-bin-row {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;
+}
+
+.missing-platforms-wrap {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.missing-platforms-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.missing-platforms-head h3 {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.missing-platforms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.missing-plat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: rgba(18, 16, 16, 0.55);
+}
+
+.missing-plat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+}
+
+.missing-plat-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  max-width: 440px;
+  min-width: 240px;
+}
+
+.pill.muted {
+  border-color: var(--border);
+  color: var(--muted);
+  background: transparent;
 }
 
 /* ── OBSIDIAN GATE THRESHOLD OPENING ────────────────────────────────────── */

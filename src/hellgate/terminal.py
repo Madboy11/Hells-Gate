@@ -172,7 +172,7 @@ def _posix_interactive_script(*, workdir: str, overrides: dict[str, str]) -> str
         + '  "$@"\n'
         + "  rc=$?\n"
         + '  if [ ! -t 0 ]; then exit "$rc"; fi\n'
-        + '  printf "\\n[HellGate] session \'%s\' exited (code %s)\\n" "$1" "$rc"\n'
+        + '  printf "\\n[Hell\'sGate] session \'%s\' exited (code %s)\\n" "$1" "$rc"\n'
         + '  printf "Press [Enter] to close, [r] to relaunch, or [s] for interactive shell: "\n'
         + "  IFS= read -r ans || exit \"$rc\"\n"
         + '  case "$ans" in\n'
@@ -187,7 +187,7 @@ def _posix_interactive_script(*, workdir: str, overrides: dict[str, str]) -> str
 def spawn_terminal(
     argv: list[str],
     *,
-    title: str = "HellGate Session",
+    title: str = "Hell'sGate Session",
     cwd: Path | str | None = None,
     env: dict[str, str] | None = None,
     preferred_terminal: str = "auto",
@@ -207,7 +207,7 @@ def spawn_terminal(
             quoted = " ".join('"' + a.replace('"', '""') + '"' for a in argv)
             fd, bat_path = tempfile.mkstemp(prefix="hellgate-", suffix=".cmd")
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(f'@echo off\r\ncd /d "{workdir}"\r\n{quoted}\r\necho.\r\necho [HellGate] exited (%errorlevel%).\r\npause\r\n')
+                handle.write(f'@echo off\r\ncd /d "{workdir}"\r\n{quoted}\r\necho.\r\necho [Hell\'sGate] exited (%errorlevel%).\r\npause\r\n')
             cmd = [term, "--title", title, "-d", workdir, "--", "cmd.exe", "/c", bat_path]
         elif name in ("pwsh.exe", "powershell.exe"):
             # Encode PowerShell script in UTF-16LE base64 so prompt strings cannot inject PowerShell tokens.
@@ -252,7 +252,7 @@ def spawn_terminal(
             "while true; do\n"
             '  "$@"\n'
             "  rc=$?\n"
-            '  printf "\\n[HellGate] session \'%s\' exited (code %s)\\n" "$1" "$rc"\n'
+            '  printf "\\n[Hell\'sGate] session \'%s\' exited (code %s)\\n" "$1" "$rc"\n'
             '  printf "Press [Enter] to close, [r] to relaunch, or [s] for interactive shell: "\n'
             '  IFS= read -r ans || break\n'
             '  case "$ans" in\n'

@@ -20,7 +20,7 @@ from .terminal import build_gui_env
 
 
 class FocusTracker:
-    """Tracks Pomodoro focus state across HellGate and syncs with Linux Ryoku plugin if present."""
+    """Tracks Pomodoro focus state across Hell'sGate and syncs with Linux Ryoku plugin if present."""
 
     def __init__(self, paths: AppPaths, schedule: ScheduleStore) -> None:
         self.paths = paths

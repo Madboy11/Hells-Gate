@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HellGate</title>
+  <title>Hell'sGate</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <script src="/static/gate-boot.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
@@ -16,7 +16,7 @@
       <svg class="gate-pylon gate-pylon-left" viewBox="0 0 128 256" width="64" height="128" aria-hidden="true">
         <path fill="#efeae4" d="M 32 60 L 68 24 H 96 V 232 H 32 Z"/>
       </svg>
-      <div class="gate-word gate-word-left">Hell</div>
+      <div class="gate-word gate-word-left">Hell's</div>
       <div class="gate-leaf-stamp gate-stamp-left">Basalt forge · 127.0.0.1</div>
     </div>
   </div>
@@ -97,7 +97,7 @@
         <polygon points="128,94 152,128 128,162 104,128" fill="#ea622c"/>
       </svg>
       <div>
-        <div class="brand-title">HellGate</div>
+        <div class="brand-title">Hell'sGate</div>
         <div class="brand-sub" id="aside-sys">Command studio</div>
       </div>
     </button>
@@ -306,8 +306,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Connected agent pool</h2>
-                <p class="card-desc">Isolated CLI sessions and account reserves</p>
+                <h2>System agent pool</h2>
+                <p class="card-desc">Detected CLIs and isolated accounts on this host</p>
               </div>
               <button type="button" class="btn sm" id="btn-ov-open-agents">Manage all</button>
             </div>
@@ -711,35 +711,27 @@
         <div class="card-head">
           <div>
             <h2>Agentic platforms &amp; isolated multi-account pool</h2>
-            <p class="card-desc" style="margin-bottom:0;">Connect or disconnect platforms, configure binaries, and launch isolated accounts in parallel</p>
-          </div>
-          <button type="button" class="btn sm" id="btn-agy-refresh"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh AGY quotas</span></button>
-        </div>
-        <div class="platform-grid" id="platforms-grid"></div>
-      </div>
-
-      <div class="card" id="agy-detail-card" style="display:none;">
-        <div class="card-head">
-          <div>
-            <h2>Antigravity quota &amp; failover reserve</h2>
-            <p class="card-desc" style="margin-bottom:0;">Live usage across saved accounts and running instances</p>
+            <p class="card-desc" style="margin-bottom:0;">Only CLIs installed on this system can be connected and launched</p>
           </div>
           <div class="row-actions">
-            <select id="agy-cwd" style="width:auto;min-width:170px;" aria-label="Launch directory">
+            <select id="agent-cwd" style="width:auto;min-width:170px;" aria-label="Launch directory">
               <option value="~">Home (~)</option>
             </select>
-            <button type="button" class="btn sm accent" id="btn-agy-relay">Relay chat</button>
-            <button type="button" class="btn sm" id="btn-agy-tui">TUI dashboard</button>
+            <button type="button" class="btn sm" id="btn-agy-refresh" style="display:none;"><svg class="ico"><use href="#i-refresh"/></svg><span>Refresh AGY quotas</span></button>
           </div>
         </div>
-        <table class="list-table" id="agy-table">
-          <thead><tr><th>Account</th><th>Email &amp; plan</th><th>5h quota</th><th>Weekly quota</th><th>State</th><th class="col-right">Actions</th></tr></thead>
-          <tbody></tbody>
-        </table>
+        <div class="platform-grid" id="platforms-grid"></div>
+        <div class="missing-platforms-wrap" id="platforms-missing-wrap" style="display:none;">
+          <div class="missing-platforms-head">
+            <h3>Not installed on this system</h3>
+            <span class="card-meta">Install on PATH or provide an existing executable path to enable</span>
+          </div>
+          <div class="missing-platforms-list" id="platforms-missing-list"></div>
+        </div>
       </div>
 
       <div class="card">
-        <h3>Connect custom agent CLI</h3>
+        <h3>Add custom agent CLI</h3>
         <div class="form-grid-3">
           <div class="field"><label for="cp-id">Platform ID</label><input type="text" id="cp-id" placeholder="aider"></div>
           <div class="field"><label for="cp-label">Display name</label><input type="text" id="cp-label" placeholder="Aider CLI"></div>
@@ -792,7 +784,7 @@
     <!-- SETTINGS -->
     <section class="section" id="tab-settings">
       <div class="card">
-        <h2>HellGate runtime &amp; launcher settings</h2>
+        <h2>Hell'sGate runtime &amp; launcher settings</h2>
         <p class="card-desc">Portability, Chromium webapp profile, terminal detection, and workspace sync behavior</p>
         <div class="form-grid">
           <div class="field"><label for="set-host">Bind host</label><input type="text" id="set-host" value="127.0.0.1"></div>

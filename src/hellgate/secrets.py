@@ -71,7 +71,7 @@ class SecretStore:
                 [
                     "secret-tool",
                     "store",
-                    f"--label=HellGate API Key ({key_id})",
+                    f"--label=Hell'sGate API Key ({key_id})",
                     "service",
                     self.SERVICE_NAME,
                     "key_id",

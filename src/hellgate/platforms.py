@@ -143,11 +143,26 @@ class PlatformManager:
             found = shutil.which(binary_name)
             if found:
                 return found
-            local_bin = Path.home() / ".local" / "bin"
-            if local_bin.is_dir():
-                found_local = shutil.which(binary_name, path=str(local_bin))
-                if found_local:
-                    return found_local
+            home = Path.home()
+            extra_dirs = [
+                home / ".local" / "bin",
+                home / ".npm-global" / "bin",
+                home / ".cargo" / "bin",
+                Path("/opt/homebrew/bin"),
+                Path("/usr/local/bin"),
+            ]
+            if os.name == "nt":
+                appdata = os.environ.get("APPDATA")
+                localappdata = os.environ.get("LOCALAPPDATA")
+                if appdata:
+                    extra_dirs.append(Path(appdata) / "npm")
+                if localappdata:
+                    extra_dirs.append(Path(localappdata) / "Microsoft" / "WinGet" / "Links")
+            existing_dirs = [str(d) for d in extra_dirs if d.is_dir()]
+            if existing_dirs:
+                found_extra = shutil.which(binary_name, path=os.pathsep.join(existing_dirs))
+                if found_extra:
+                    return found_extra
         return ""
 
     def agy_manager_bin(self) -> str:
@@ -240,6 +255,8 @@ class PlatformManager:
                                 }
                             )
 
+            installed = bool(resolved)
+            connected = bool(r["connected"]) and installed
             out.append(
                 {
                     "id": pid,
@@ -248,8 +265,9 @@ class PlatformManager:
                     "binaryName": r["binary_name"],
                     "binaryPath": r["binary_path"],
                     "resolvedPath": resolved,
-                    "available": bool(resolved),
-                    "connected": bool(r["connected"]),
+                    "installed": installed,
+                    "available": installed,
+                    "connected": connected,
                     "isCustom": bool(r["is_custom"]),
                     "config": cfg,
                     "profiles": profs,
@@ -266,10 +284,17 @@ class PlatformManager:
 
     def toggle_platform(self, platform_id: str, connected: bool) -> dict[str, Any]:
         pid = _validate_id(platform_id, "Platform ID")
+        plat = self.get_platform(pid)
+        want = bool(connected)
+        if want and not plat["installed"]:
+            raise ValueError(
+                f"{plat['label']} is not installed on this system "
+                f"(binary '{plat['binaryName']}' not found). Install it or set a valid binary path first."
+            )
         with self.db.connect() as conn:
             cur = conn.execute(
                 "UPDATE platforms SET connected = ?, updated_at = ? WHERE id = ?",
-                (int(bool(connected)), utc_iso(), pid),
+                (int(want), utc_iso(), pid),
             )
             if cur.rowcount == 0:
                 raise ValueError(f"Unknown agent platform: {pid}")
@@ -302,28 +327,37 @@ class PlatformManager:
             "headless_args": headless_args or ["-p", "{prompt}"],
         }
         now = utc_iso()
+        clean_bp = binary_path.strip()
+        is_installed = bool(self.find_binary(clean_bin, clean_bp))
         with self.db.connect() as conn:
             conn.execute(
                 """
                 INSERT INTO platforms (id, label, kind, binary_name, binary_path, connected, is_custom, config_json, updated_at)
-                VALUES (?, ?, 'cli', ?, ?, 1, 1, ?, ?)
+                VALUES (?, ?, 'cli', ?, ?, ?, 1, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     label = excluded.label,
                     binary_name = excluded.binary_name,
                     binary_path = excluded.binary_path,
+                    connected = excluded.connected,
                     config_json = excluded.config_json,
                     updated_at = excluded.updated_at
                 """,
-                (pid, clean_label, clean_bin, binary_path.strip(), json.dumps(cfg), now),
+                (pid, clean_label, clean_bin, clean_bp, int(is_installed), json.dumps(cfg), now),
             )
         return self.get_platform(pid)
 
     def update_binary_path(self, platform_id: str, binary_path: str) -> dict[str, Any]:
         pid = _validate_id(platform_id, "Platform ID")
+        clean_path = binary_path.strip()
+        if clean_path and not Path(clean_path).expanduser().is_file():
+            raise ValueError(f"Binary file not found: {clean_path}")
+        plat = self.get_platform(pid)
+        resolved = self.find_binary(plat["binaryName"], clean_path)
+        new_conn = 1 if resolved else 0
         with self.db.connect() as conn:
             cur = conn.execute(
-                "UPDATE platforms SET binary_path = ?, updated_at = ? WHERE id = ?",
-                (binary_path.strip(), utc_iso(), pid),
+                "UPDATE platforms SET binary_path = ?, connected = ?, updated_at = ? WHERE id = ?",
+                (clean_path, new_conn, utc_iso(), pid),
             )
             if cur.rowcount == 0:
                 raise ValueError(f"Unknown agent platform: {pid}")
@@ -406,6 +440,8 @@ class PlatformManager:
     ) -> tuple[list[str], dict[str, str]]:
         """Build safe shell=False command argv and isolated environment for a connected platform."""
         plat = self.get_platform(platform_id)
+        if not plat["installed"]:
+            raise RuntimeError(f"{plat['label']} is not installed on this system (binary '{plat['binaryName']}' not found).")
         if not plat["connected"]:
             raise RuntimeError(f"Platform '{plat['label']}' is disconnected. Reconnect it in Agents & Keys first.")
 
@@ -496,7 +532,7 @@ class PlatformManager:
             cwd=cwd,
         )
         settings = load_settings(self.paths)
-        lbl = title or f"HellGate · {platform_id}" + (f" ({account_name})" if account_name else "")
+        lbl = title or f"Hell'sGate · {platform_id}" + (f" ({account_name})" if account_name else "")
         term_used = spawn_terminal(
             argv,
             title=lbl,

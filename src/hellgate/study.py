@@ -232,7 +232,7 @@ class StudyManager:
             return draft
 
         prompt = (
-            "You are a curriculum architect for HellGate Study Hub. Convert the user's dropped syllabus, "
+            "You are a curriculum architect for Hell'sGate Study Hub. Convert the user's dropped syllabus, "
             "roadmap, or subject outline into STRICT JSON only (no prose, no markdown explanation).\n\n"
             f"Pathway Title: {clean_title}\n"
             f"Category: {category}\n"
@@ -377,6 +377,7 @@ class StudyManager:
         dest_dir.mkdir(parents=True, exist_ok=True)
         out_path = dest_dir / f"{pathway['slug']}.md"
         clean_yaml_title = pathway["title"].replace('"', "")
+        desc_line = pathway["description"] or "Generated inside Hell'sGate Study Hub"
         lines = [
             "---",
             f'title: "{clean_yaml_title}"',
@@ -386,7 +387,7 @@ class StudyManager:
             "---",
             f"# {pathway['title']}",
             "",
-            f"> {pathway['description'] or 'Generated inside HellGate Study Hub'}",
+            f"> {desc_line}",
             "",
         ]
         for u in pathway.get("units", []):

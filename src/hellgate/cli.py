@@ -1,4 +1,4 @@
-"""HellGate CLI entry point for Windows, macOS, and Linux."""
+"""Hell'sGate CLI entry point for Windows, macOS, and Linux."""
 from __future__ import annotations
 
 import argparse
@@ -22,7 +22,7 @@ def _cmd_doctor(app: HellGateApp, *, as_json: bool) -> int:
     browser = find_chromium_browser()
     term = detect_terminal(str(settings.get("preferredTerminal") or "auto"))
     checks = [
-        {"name": "version", "ok": True, "detail": f"HellGate {__version__} ({platform.system()} / Python {platform.python_version()})"},
+        {"name": "version", "ok": True, "detail": f"Hell'sGate {__version__} ({platform.system()} / Python {platform.python_version()})"},
         {"name": "database", "ok": app.paths.db_path.is_file(), "detail": str(app.paths.db_path)},
         {"name": "browser_webapp", "ok": bool(browser), "detail": browser or "default system browser fallback"},
         {"name": "terminal", "ok": bool(term), "detail": term or "none detected on PATH"},
@@ -43,16 +43,16 @@ def _cmd_doctor(app: HellGateApp, *, as_json: bool) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="hellgate", description="HellGate — Personal Command, Study Pathway & Multi-Agent Studio")
+    p = argparse.ArgumentParser(prog="hellgate", description="Hell'sGate — Personal Command, Study Pathway & Multi-Agent Studio")
     p.add_argument("--root", default=None, help="Override storage root directory")
     sub = p.add_subparsers(dest="cmd")
 
-    s_serve = sub.add_parser("serve", help="Start the HellGate web server")
+    s_serve = sub.add_parser("serve", help="Start the Hell'sGate web server")
     s_serve.add_argument("--host", default=None, help="Bind address (default 127.0.0.1)")
     s_serve.add_argument("--port", type=int, default=None, help="Bind port (default 8765)")
     s_serve.add_argument("--open", action="store_true", help="Open webapp window after starting")
 
-    s_open = sub.add_parser("open", help="Open HellGate in standalone Chromium/Brave/Edge webapp mode")
+    s_open = sub.add_parser("open", help="Open Hell'sGate in standalone Chromium/Brave/Edge webapp mode")
     s_open.add_argument("--tab", default="", help="Initial tab hash (e.g. study, agents, overview)")
 
     s_doc = sub.add_parser("doctor", help="Inspect OS paths, installed CLIs, browser, terminal, and DB")

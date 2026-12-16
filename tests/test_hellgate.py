@@ -123,12 +123,31 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(self.app.keys.get_route("pathway_builder")["targetType"], "agent")
 
     def test_platform_connect_disconnect_and_multi_account_env(self) -> None:
-        self.app.platforms.toggle_platform("claude", False)
-        with self.assertRaises(RuntimeError):
-            self.app.platforms.build_exec_spec("claude", mode="headless", prompt="hello")
+        # Uninstalled binary cannot report connected or be toggled connected
+        with mock.patch.object(self.app.platforms, "find_binary", return_value=""):
+            plat_uninstalled = self.app.platforms.get_platform("claude")
+            self.assertFalse(plat_uninstalled["installed"])
+            self.assertFalse(plat_uninstalled["connected"])
+            with self.assertRaises(ValueError):
+                self.app.platforms.toggle_platform("claude", True)
+            with self.assertRaises(RuntimeError):
+                self.app.platforms.build_exec_spec("claude", mode="headless", prompt="hello")
 
         with self.assertRaises(ValueError):
             self.app.platforms.create_profile(platform_id="claude", name="..")
+
+        # Reject nonexistent custom binary path; accept real existing file
+        with self.assertRaises(ValueError):
+            self.app.platforms.update_binary_path("claude", str(self.root / "missing-claude-bin"))
+        fake_claude = self.root / "fake-claude"
+        fake_claude.write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+        plat_configured = self.app.platforms.update_binary_path("claude", str(fake_claude))
+        self.assertTrue(plat_configured["installed"])
+        self.assertTrue(plat_configured["connected"])
+
+        self.app.platforms.toggle_platform("claude", False)
+        with self.assertRaises(RuntimeError):
+            self.app.platforms.build_exec_spec("claude", mode="headless", prompt="hello")
 
         self.app.platforms.toggle_platform("claude", True)
         prof = self.app.platforms.create_profile(
@@ -138,13 +157,12 @@ class HellGateTests(unittest.TestCase):
             is_default=True,
         )
         self.assertEqual(prof["name"], "work")
-        with mock.patch.object(self.app.platforms, "find_binary", return_value="/fake/bin/claude"):
-            argv, env = self.app.platforms.build_exec_spec(
-                "claude",
-                mode="headless",
-                prompt="structure syllabus",
-            )
-        self.assertEqual(argv, ["/fake/bin/claude", "-p", "structure syllabus"])
+        argv, env = self.app.platforms.build_exec_spec(
+            "claude",
+            mode="headless",
+            prompt="structure syllabus",
+        )
+        self.assertEqual(argv, [str(fake_claude), "-p", "structure syllabus"])
         self.assertEqual(env["CLAUDE_CONFIG_DIR"], str(self.paths.profiles_dir / "claude" / "work" / ".claude"))
 
         # Verify agy headless uses `run <acct> -- -p <prompt>` cleanly
@@ -156,6 +174,8 @@ class HellGateTests(unittest.TestCase):
                      {
                          "id": "agy",
                          "label": "AGY",
+                         "installed": True,
+                         "available": True,
                          "connected": True,
                          "resolvedPath": "/fake/agy",
                          "binaryName": "agy",
@@ -172,12 +192,15 @@ class HellGateTests(unittest.TestCase):
             self.app.platforms.add_or_update_custom_platform(
                 platform_id="bad", label="Bad", binary_name="bad", interactive_args="not-a-list"  # type: ignore[arg-type]
             )
-        custom = self.app.platforms.add_or_update_custom_platform(
-            platform_id="aider",
-            label="Aider",
-            binary_name="aider",
-        )
-        self.assertTrue(custom["isCustom"])
+        with mock.patch.object(self.app.platforms, "find_binary", return_value=""):
+            custom = self.app.platforms.add_or_update_custom_platform(
+                platform_id="aider",
+                label="Aider",
+                binary_name="aider",
+            )
+            self.assertTrue(custom["isCustom"])
+            self.assertFalse(custom["installed"])
+            self.assertFalse(custom["connected"])
         self.app.platforms.delete_custom_platform("aider")
 
     def test_http_end_to_end_security_and_offline_pathway_drop(self) -> None:
@@ -205,8 +228,11 @@ class HellGateTests(unittest.TestCase):
             # Static UI & gate boot script render
             with urllib.request.urlopen(base + "/", timeout=5) as r:
                 html = r.read().decode("utf-8")
-                self.assertIn("<title>HellGate</title>", html)
+                self.assertIn("<title>Hell'sGate</title>", html)
+                self.assertIn("Hell's", html)
                 self.assertIn("/static/gate-boot.js", html)
+            _, h_res = get_json("/api/health")
+            self.assertEqual(h_res["app"], "Hell'sGate")
             for asset in ("gate-boot.js", "app.js", "styles.css", "favicon.svg"):
                 with urllib.request.urlopen(base + "/static/" + asset, timeout=5) as r:
                     self.assertEqual(r.status, 200)
@@ -391,6 +417,7 @@ class HellGateTests(unittest.TestCase):
                 hg_service.install_service(host="127.0.0.1", port=8765)
             unit_txt = fake_unit.read_text(encoding="utf-8")
             self.assertIn("KillMode=process", unit_txt)
+            self.assertIn("Hell'sGate", unit_txt)
 
     def test_duplicate_folder_pathway_save_and_cli_commands(self) -> None:
         saved = self.app.study.save_pathway(

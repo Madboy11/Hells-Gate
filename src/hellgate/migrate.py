@@ -1,4 +1,4 @@
-"""One-time / idempotent migration from local `gate-studio` & Obsidian setup to HellGate."""
+"""One-time / idempotent migration from local `gate-studio` & Obsidian setup to Hell'sGate."""
 from __future__ import annotations
 
 import json
@@ -50,7 +50,7 @@ def migrate_gate_studio(
         except (OSError, ValueError):
             pass
 
-    # 2. Copy schedule-store.json cleanly if HellGate schedule store doesn't exist yet
+    # 2. Copy schedule-store.json cleanly if Hell'sGate schedule store doesn't exist yet
     legacy_sched = legacy_dir / "schedule-store.json"
     if legacy_sched.is_file() and not paths.schedule_path.is_file():
         paths.schedule_path.parent.mkdir(parents=True, exist_ok=True)

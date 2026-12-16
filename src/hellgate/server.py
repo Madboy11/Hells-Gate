@@ -1,4 +1,4 @@
-"""HellGate HTTP server & application container dispatching Study, Agents, Keys, Routine & Workspaces."""
+"""Hell'sGate HTTP server & application container dispatching Study, Agents, Keys, Routine & Workspaces."""
 from __future__ import annotations
 
 import base64
@@ -187,7 +187,7 @@ class HellGateApp:
         sched = self.schedule.get_compact_summary()
         gate_p = next((p for p in pathways if p["id"] == "gate-cs-2027"), pathways[0] if pathways else None)
         return {
-            "appName": "HellGate",
+            "appName": "Hell'sGate",
             "version": __version__,
             "system": {
                 "os": platform.system(),
@@ -342,7 +342,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/health":
-            self._send_json(200, {"ok": True, "app": "HellGate", "version": __version__})
+            self._send_json(200, {"ok": True, "app": "Hell'sGate", "version": __version__})
             return
         if path == "/api/state":
             self._send_json(200, self.app.gather_state())
@@ -397,7 +397,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip()
         sec_fetch = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
         if origin and not self._cors_origin(path):
-            self._send_json(403, {"ok": False, "error": "Disallowed Origin for HellGate API."}, path=path)
+            self._send_json(403, {"ok": False, "error": "Disallowed Origin for Hell'sGate API."}, path=path)
             return
         if sec_fetch == "cross-site" and path not in self._CLIPPER_PATHS:
             self._send_json(403, {"ok": False, "error": "Cross-site mutation blocked."}, path=path)
@@ -751,7 +751,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             res = self.app.router.launch_interactive(
                 "raw_ingest" if self.app.keys.get_route("raw_ingest")["targetType"] == "agent" else "general_chat",
                 prompt,
-                title="HellGate Note Polish",
+                title="Hell'sGate Note Polish",
                 cwd=ws["rootPath"],
                 override=self.app._override_from_body(body),
             )
@@ -1014,7 +1014,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, res)
             return
         if not mgr:
-            raise RuntimeError("agy-cli-manager was not found on PATH; use Run Parallel with HellGate profiles instead.")
+            raise RuntimeError("agy-cli-manager was not found on PATH; use Run Parallel with Hell'sGate profiles instead.")
         settings = load_settings(self.app.paths)
         pref = str(settings.get("preferredTerminal") or "auto")
         if act == "relay":
@@ -1051,7 +1051,7 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     app = HellGateApp(paths=paths)
     app.focus.start_background_loop()
     srv, _ = create_server(bind_host, bind_port, app=app)
-    print(f"HellGate listening at http://{bind_host}:{bind_port}")
+    print(f"Hell'sGate listening at http://{bind_host}:{bind_port}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
