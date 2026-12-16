@@ -202,10 +202,14 @@ class HellGateTests(unittest.TestCase):
                 with urllib.request.urlopen(req, timeout=5) as r:
                     return r.status, json.loads(r.read().decode("utf-8"))
 
-            # Static UI renders
+            # Static UI & gate boot script render
             with urllib.request.urlopen(base + "/", timeout=5) as r:
                 html = r.read().decode("utf-8")
                 self.assertIn("<title>HellGate</title>", html)
+                self.assertIn("/static/gate-boot.js", html)
+            for asset in ("gate-boot.js", "app.js", "styles.css", "favicon.svg"):
+                with urllib.request.urlopen(base + "/static/" + asset, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
 
             # Create custom Study pathway via local parser over HTTP
             code, res = post_json(

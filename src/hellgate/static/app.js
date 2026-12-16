@@ -120,6 +120,55 @@ async function apiPost(path, payload) {
   return data;
 }
 
+let _GATE_TIMERS = [];
+
+function clearGateTimers() {
+  _GATE_TIMERS.forEach(t => clearTimeout(t));
+  _GATE_TIMERS = [];
+}
+
+function finishGateIntro() {
+  clearGateTimers();
+  const root = document.documentElement;
+  root.classList.remove("hg-gate-boot", "hg-gate-unlock", "hg-gate-part");
+  try {
+    sessionStorage.setItem("hg_threshold_opened", "1");
+  } catch (e) {}
+}
+
+function runGateIntro(force = false) {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    finishGateIntro();
+    return;
+  }
+  const root = document.documentElement;
+  if (!force && !root.classList.contains("hg-gate-boot")) return;
+
+  clearGateTimers();
+  if (force) {
+    root.classList.remove("hg-gate-unlock", "hg-gate-part", "hg-gate-boot");
+    void root.offsetWidth;
+    root.classList.add("hg-gate-boot");
+  }
+
+  _GATE_TIMERS.push(setTimeout(() => root.classList.add("hg-gate-unlock"), 300));
+  _GATE_TIMERS.push(setTimeout(() => {
+    root.classList.add("hg-gate-part");
+    try { sessionStorage.setItem("hg_threshold_opened", "1"); } catch (e) {}
+  }, 540));
+  _GATE_TIMERS.push(setTimeout(finishGateIntro, 1300));
+}
+
+function skipGateIntro() {
+  const root = document.documentElement;
+  if (!root.classList.contains("hg-gate-boot") || root.classList.contains("hg-gate-part")) return;
+  clearGateTimers();
+  root.classList.add("hg-gate-unlock", "hg-gate-part");
+  try { sessionStorage.setItem("hg_threshold_opened", "1"); } catch (e) {}
+  _GATE_TIMERS.push(setTimeout(finishGateIntro, 720));
+}
+
 function initChronoTicks() {
   const ticksHost = document.getElementById("ov-focus-ticks");
   if (!ticksHost) return;
@@ -1652,10 +1701,24 @@ function wireStaticListeners() {
     showToast("Settings saved");
     await refreshState();
   }));
+
+  const veil = document.getElementById("gate-veil");
+  if (veil) veil.addEventListener("click", skipGateIntro);
+  window.addEventListener("keydown", ev => {
+    if (document.documentElement.classList.contains("hg-gate-boot") && (ev.key === "Escape" || ev.key === " " || ev.key === "Enter")) {
+      ev.preventDefault();
+      skipGateIntro();
+    }
+  });
+  const replayNavBtn = document.getElementById("btn-replay-gate");
+  if (replayNavBtn) replayNavBtn.addEventListener("click", () => runGateIntro(true));
+  const replaySetBtn = document.getElementById("btn-replay-threshold");
+  if (replaySetBtn) replaySetBtn.addEventListener("click", () => runGateIntro(true));
 }
 
 initChronoTicks();
 wireStaticListeners();
+runGateIntro(false);
 
 if (location.hash && location.hash.length > 1) {
   switchTab(location.hash.slice(1), false);

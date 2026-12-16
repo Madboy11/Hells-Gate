@@ -5,9 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HellGate</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/gate-boot.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+<div class="gate-veil" id="gate-veil" aria-hidden="true">
+  <div class="gate-leaf gate-leaf-left">
+    <div class="gate-leaf-inner">
+      <div class="gate-seam-edge"></div>
+      <svg class="gate-pylon gate-pylon-left" viewBox="0 0 128 256" width="64" height="128" aria-hidden="true">
+        <path fill="#efeae4" d="M 32 60 L 68 24 H 96 V 232 H 32 Z"/>
+      </svg>
+      <div class="gate-word gate-word-left">Hell</div>
+      <div class="gate-leaf-stamp gate-stamp-left">Basalt forge · 127.0.0.1</div>
+    </div>
+  </div>
+  <div class="gate-leaf gate-leaf-right">
+    <div class="gate-leaf-inner">
+      <div class="gate-seam-edge"></div>
+      <svg class="gate-pylon gate-pylon-right" viewBox="128 0 128 256" width="64" height="128" aria-hidden="true">
+        <path fill="#ea622c" d="M 160 24 H 188 L 224 60 V 232 H 160 Z"/>
+      </svg>
+      <div class="gate-word gate-word-right">Gate</div>
+      <div class="gate-leaf-stamp gate-stamp-right">Click or press Esc</div>
+    </div>
+  </div>
+  <div class="gate-seam gate-seam-top" id="gate-seam-top"></div>
+  <div class="gate-seam gate-seam-bottom" id="gate-seam-bottom"></div>
+  <div class="gate-keystone-wrap" id="gate-keystone-wrap">
+    <svg class="gate-keystone-ring" viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">
+      <polygon points="64,12 116,64 64,116 12,64" fill="none" stroke="rgba(234,98,44,0.52)" stroke-width="1.25"/>
+    </svg>
+    <svg class="gate-keystone-core" viewBox="0 0 256 256" width="128" height="128" aria-hidden="true">
+      <polygon points="128,94 152,128 128,162 104,128" fill="#ea622c"/>
+    </svg>
+  </div>
+</div>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 20V5l3-2h2v17H4Z"/><path d="M15 20V3h2l3 2v15h-5Z"/><path d="M12 9.5 14 12l-2 2.5L10 12l2-2.5Z"/>
@@ -58,7 +91,7 @@
 
 <div class="shell">
   <aside aria-label="Primary navigation">
-    <div class="brand">
+    <button type="button" class="brand" id="btn-replay-gate" title="Replay gate opening">
       <svg class="brand-mark" viewBox="0 0 256 256" width="28" height="28" aria-hidden="true">
         <path fill="#efeae4" d="M 32 60 L 68 24 H 96 V 232 H 32 Z M 160 24 H 188 L 224 60 V 232 H 160 Z"/>
         <polygon points="128,94 152,128 128,162 104,128" fill="#ea622c"/>
@@ -67,7 +100,7 @@
         <div class="brand-title">HellGate</div>
         <div class="brand-sub" id="aside-sys">Command studio</div>
       </div>
-    </div>
+    </button>
 
     <div class="nav-group">
       <div class="nav-label">Threshold</div>
@@ -657,7 +690,7 @@
         <div id="raw-summary" class="sub">Checking raw inbox</div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2 grid-preview">
         <div class="card">
           <h2>Recent notes &amp; Canvas diagrams</h2>
           <div id="browser-list" class="chips" style="flex-direction:column;align-items:stretch;"></div>
@@ -772,7 +805,10 @@
         <div class="check-row">
           <label><input type="checkbox" id="set-sync-md" checked> Export generated pathways as Markdown checklists into default workspace</label>
         </div>
-        <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
+        <div class="row-actions">
+          <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
+          <button type="button" class="btn" id="btn-replay-threshold">Replay gate opening</button>
+        </div>
       </div>
     </section>
   </main>

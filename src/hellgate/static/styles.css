@@ -80,7 +80,24 @@ aside {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 4px 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+}
+
+.brand:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.brand:active {
+  transform: scale(0.985);
 }
 
 .brand-mark {
@@ -556,9 +573,13 @@ h3 {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 16px;
+}
+
+.grid-preview {
+  grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.5fr);
 }
 
 .grid-equal {
@@ -568,12 +589,19 @@ h3 {
   margin-bottom: 16px;
 }
 
+.gate-stage > *,
+.grid-2 > *,
+.grid-equal > * {
+  min-width: 0;
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 20px 24px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .threshold-card {
@@ -588,6 +616,14 @@ h3 {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+}
+
+.card-head > * {
+  min-width: 0;
+}
+
+#preview-title {
+  overflow-wrap: anywhere;
 }
 
 .card-desc {
@@ -827,6 +863,7 @@ textarea {
   padding: 10px 8px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .list-table th {
@@ -903,6 +940,7 @@ textarea {
   background: var(--bg);
   color: var(--text-2);
   font-size: 12px;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: border-color 150ms var(--ease), color 150ms var(--ease), background-color 150ms var(--ease);
 }
@@ -928,6 +966,9 @@ pre.log-view {
   font-size: 12px;
   color: var(--text-2);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
   max-height: 360px;
   overflow: auto;
 }
@@ -1191,6 +1232,260 @@ pre.log-view {
   align-items: center;
 }
 
+/* ── OBSIDIAN GATE THRESHOLD OPENING ────────────────────────────────────── */
+
+.gate-veil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+html.hg-gate-boot .gate-veil {
+  display: block;
+}
+
+html.hg-gate-boot,
+html.hg-gate-boot body {
+  overflow: hidden;
+}
+
+html.hg-gate-part .gate-veil {
+  pointer-events: none;
+}
+
+html.hg-gate-boot .shell {
+  opacity: 0.28;
+  transform: scale(0.986);
+  transform-origin: center center;
+}
+
+html.hg-gate-part .shell {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 640ms var(--ease) 80ms, transform 640ms var(--ease) 80ms;
+}
+
+html.hg-gate-part .gate-stage .card {
+  animation: gateStageRise 560ms var(--ease) 140ms both;
+}
+
+@keyframes gateStageRise {
+  from { opacity: 0.65; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.gate-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50vw;
+  z-index: 2;
+  background-color: var(--bg-deep);
+  background-image:
+    linear-gradient(to bottom, transparent 18%, rgba(239, 234, 228, 0.04) 18%, rgba(239, 234, 228, 0.04) calc(18% + 1px), transparent calc(18% + 1px)),
+    linear-gradient(to bottom, transparent 82%, rgba(239, 234, 228, 0.04) 82%, rgba(239, 234, 228, 0.04) calc(82% + 1px), transparent calc(82% + 1px)),
+    repeating-linear-gradient(90deg, rgba(239, 234, 228, 0.025) 0 1px, transparent 1px 48px);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 700ms var(--ease);
+}
+
+.gate-leaf-left {
+  left: 0;
+}
+
+.gate-leaf-right {
+  right: 0;
+}
+
+html.hg-gate-part .gate-leaf-left {
+  transform: translate3d(-103%, 0, 0);
+}
+
+html.hg-gate-part .gate-leaf-right {
+  transform: translate3d(103%, 0, 0);
+}
+
+.gate-leaf-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.gate-seam-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0.28;
+  transition: opacity 240ms var(--ease);
+}
+
+.gate-leaf-left .gate-seam-edge { right: 0; }
+.gate-leaf-right .gate-seam-edge { left: 0; }
+
+html.hg-gate-unlock .gate-seam-edge {
+  opacity: 0.9;
+}
+
+.gate-pylon {
+  position: absolute;
+  top: calc(50% - 88px);
+  width: 64px;
+  height: 128px;
+  display: block;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: gateSigilIn 280ms var(--ease) 40ms forwards;
+}
+
+.gate-pylon-left { right: 0; }
+.gate-pylon-right { left: 0; }
+
+.gate-word {
+  position: absolute;
+  top: calc(50% + 52px);
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: gateSigilIn 280ms var(--ease) 70ms forwards;
+}
+
+.gate-word-left { right: 5px; }
+.gate-word-right { left: 5px; color: var(--accent-text); }
+
+@keyframes gateSigilIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.gate-leaf-stamp {
+  position: absolute;
+  bottom: 28px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  opacity: 0;
+  animation: gateSigilIn 260ms var(--ease) 100ms forwards;
+}
+
+.gate-stamp-left { right: 20px; }
+.gate-stamp-right { left: 20px; }
+
+.gate-seam {
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  z-index: 3;
+  background: var(--accent);
+  transform: scaleY(0);
+  opacity: 0.92;
+  animation: gateSeamShoot 260ms var(--ease) 20ms forwards;
+}
+
+.gate-seam-top {
+  top: 0;
+  bottom: calc(50% + 104px);
+  transform-origin: center bottom;
+}
+
+.gate-seam-bottom {
+  top: calc(50% + 106px);
+  bottom: 0;
+  transform-origin: center top;
+}
+
+@keyframes gateSeamShoot {
+  from { transform: scaleY(0); opacity: 0.35; }
+  to { transform: scaleY(1); opacity: 0.92; }
+}
+
+@keyframes gateSeamOut {
+  from { transform: scaleY(1); opacity: 0.92; }
+  to { transform: scaleY(0.2); opacity: 0; }
+}
+
+html.hg-gate-part .gate-seam {
+  animation: gateSeamOut 180ms var(--ease) forwards;
+}
+
+.gate-keystone-wrap {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 24px);
+  width: 128px;
+  height: 128px;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.gate-keystone-ring,
+.gate-keystone-core {
+  position: absolute;
+  inset: 0;
+}
+
+.gate-keystone-ring {
+  opacity: 0;
+  transform: scale(0.68);
+  animation: gateRingStrike 440ms var(--ease) 120ms forwards;
+}
+
+@keyframes gateRingStrike {
+  0% { opacity: 0; transform: scale(0.68); }
+  45% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.24); }
+}
+
+.gate-keystone-core {
+  opacity: 0;
+  transform: scale(0.75);
+  animation: gateCoreAppear 240ms var(--ease) 40ms forwards;
+}
+
+@keyframes gateCoreAppear {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gateCoreUnlock {
+  from { opacity: 1; transform: scale(1) rotate(0deg); }
+  to { opacity: 1; transform: scale(1.06) rotate(45deg); }
+}
+
+@keyframes gateCoreOut {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.65); }
+}
+
+html.hg-gate-unlock .gate-keystone-core {
+  animation: gateCoreUnlock 220ms var(--ease) forwards;
+}
+
+html.hg-gate-part .gate-keystone-wrap {
+  animation: gateCoreOut 160ms var(--ease) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-veil { display: none !important; }
+  .gate-leaf, .gate-pylon, .gate-word, .gate-seam, .gate-keystone-core, .gate-keystone-ring, .section.active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .toast {
   position: fixed;
   right: 24px;
@@ -1215,5 +1510,5 @@ pre.log-view {
   .shell { grid-template-columns: 1fr; }
   aside { position: static; height: auto; }
   main { padding: 20px 20px 44px; }
-  .grid-2, .grid-equal, .form-grid, .form-grid-3, .platform-grid, .plat-add-grid { grid-template-columns: 1fr; }
+  .grid-2, .grid-preview, .grid-equal, .form-grid, .form-grid-3, .platform-grid, .plat-add-grid { grid-template-columns: 1fr; }
 }
