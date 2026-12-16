@@ -38,6 +38,7 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(gate["completedTopics"], 0)
 
         legacy = self.paths.legacy_gate_studio_state
+        self.assertTrue(str(legacy).startswith(str(self.root)))
         legacy.mkdir(parents=True, exist_ok=True)
         (legacy / "syllabus-progress.json").write_text(
             json.dumps({"completed": {"02-Engineering-Mathematics::Bayes' theorem": True}}),

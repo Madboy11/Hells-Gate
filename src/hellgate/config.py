@@ -62,16 +62,18 @@ def resolve_paths(root_override: Path | str | None = None) -> AppPaths:
         cfg = base / "config"
         data = base / "data"
         cache = base / "cache"
+        default_legacy = base / "legacy-gate-studio"
     else:
         default_cfg, default_data, default_cache = _platform_base_dirs()
         cfg = Path(os.environ.get("HELLGATE_CONFIG_DIR") or default_cfg).expanduser()
         data = Path(os.environ.get("HELLGATE_DATA_DIR") or default_data).expanduser()
         cache = Path(os.environ.get("HELLGATE_CACHE_DIR") or default_cache).expanduser()
         base = data
+        default_legacy = Path.home() / ".local" / "state" / "gate-studio"
 
     legacy_dir = Path(
         os.environ.get("HELLGATE_LEGACY_GATE_STUDIO")
-        or (Path.home() / ".local" / "state" / "gate-studio")
+        or default_legacy
     ).expanduser()
 
     return AppPaths(
