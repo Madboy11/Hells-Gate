@@ -40,6 +40,14 @@ def _decode_systemd_env_value(raw: str) -> str:
     return raw
 
 
+def _linux_runtime_dir(env: dict[str, str]) -> str:
+    runtime_dir = env.get("XDG_RUNTIME_DIR") or ""
+    if runtime_dir:
+        return runtime_dir
+    getuid = getattr(os, "getuid", None)
+    return f"/run/user/{getuid()}" if callable(getuid) else ""
+
+
 def build_gui_env(base_env: dict[str, str] | None = None) -> dict[str, str]:
     """Ensure Wayland/X11/Hyprland/PATH variables exist when started from background services."""
     env = dict(base_env or os.environ)
@@ -67,12 +75,13 @@ def build_gui_env(base_env: dict[str, str] | None = None) -> dict[str, str]:
             pass
 
     if sys.platform.startswith("linux"):
-        runtime_dir = env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
-        env["XDG_RUNTIME_DIR"] = runtime_dir
-        if not env.get("WAYLAND_DISPLAY") and os.path.isdir(runtime_dir):
-            socks = sorted(f for f in os.listdir(runtime_dir) if f.startswith("wayland-") and not f.endswith(".lock"))
-            if socks:
-                env["WAYLAND_DISPLAY"] = socks[-1]
+        runtime_dir = _linux_runtime_dir(env)
+        if runtime_dir:
+            env["XDG_RUNTIME_DIR"] = runtime_dir
+            if not env.get("WAYLAND_DISPLAY") and os.path.isdir(runtime_dir):
+                socks = sorted(f for f in os.listdir(runtime_dir) if f.startswith("wayland-") and not f.endswith(".lock"))
+                if socks:
+                    env["WAYLAND_DISPLAY"] = socks[-1]
         if not env.get("DISPLAY") and os.path.isdir("/tmp/.X11-unix"):
             xs = sorted(f for f in os.listdir("/tmp/.X11-unix") if f.startswith("X"))
             if xs:
@@ -85,8 +94,8 @@ def _detach_linux_scope_cmd(cmd: list[str], env: dict[str, str]) -> list[str]:
     if not sys.platform.startswith("linux"):
         return cmd
     sd_run = shutil.which("systemd-run", path=env.get("PATH"))
-    runtime_dir = env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
-    if sd_run and (Path(runtime_dir) / "systemd" / "private").exists():
+    runtime_dir = _linux_runtime_dir(env)
+    if sd_run and runtime_dir and (Path(runtime_dir) / "systemd" / "private").exists():
         return [sd_run, "--user", "--scope", "--quiet", "--collect", "--", *cmd]
     return cmd
 

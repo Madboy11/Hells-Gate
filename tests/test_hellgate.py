@@ -359,10 +359,12 @@ class HellGateTests(unittest.TestCase):
             self.assertIn("--profile-directory=Profile 1", cmd)
 
         # Verify Linux scope isolation & interactive recovery wrapper keep profile env off host GUI
-        with mock.patch.object(terminal.sys, "platform", "linux"), \
+        with mock.patch.dict(os.environ, {"HOME": "/home/testuser", "XDG_RUNTIME_DIR": "/run/user/1000"}, clear=False), \
+             mock.patch.object(terminal.sys, "platform", "linux"), \
              mock.patch.object(terminal, "_is_windows", return_value=False), \
              mock.patch.object(terminal, "detect_terminal", return_value="/usr/bin/kitty"), \
              mock.patch.object(terminal.shutil, "which", return_value="/usr/bin/systemd-run"), \
+             mock.patch.object(terminal.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="")), \
              mock.patch.object(terminal.Path, "exists", return_value=True), \
              mock.patch.object(terminal.subprocess, "Popen") as m_popen:
             prof_env = dict(os.environ)
@@ -373,7 +375,7 @@ class HellGateTests(unittest.TestCase):
             launched_cmd = m_popen.call_args[0][0]
             launched_env = m_popen.call_args.kwargs["env"]
             self.assertEqual(launched_cmd[:5], ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--collect"])
-            self.assertEqual(launched_env.get("HOME"), os.environ.get("HOME"))
+            self.assertEqual(launched_env.get("HOME"), "/home/testuser")
             sh_idx = launched_cmd.index("/bin/sh")
             self.assertIn("/tmp/isolated-claude/.claude", launched_cmd[sh_idx + 2])
             self.assertIn("relaunch", launched_cmd[sh_idx + 2])
