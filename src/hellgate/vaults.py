@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import Database
-from .terminal import build_gui_env
+from .terminal import build_gui_env, spawn_detached
 
 
 class WorkspaceManager:
@@ -208,7 +208,7 @@ class WorkspaceManager:
 
         obs = shutil.which("obsidian", path=env.get("PATH")) or str(Path.home() / ".local" / "bin" / "obsidian")
         if Path(obs).is_file():
-            subprocess.Popen([obs], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            spawn_detached([obs], env=env)
             return
         self._open_os_target(str(Path(self.get_default_workspace()["rootPath"])), env)
 
@@ -220,4 +220,4 @@ class WorkspaceManager:
         else:
             opener = shutil.which("xdg-open", path=env.get("PATH"))
             if opener:
-                subprocess.Popen([opener, target], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                spawn_detached([opener, target], env=env)

@@ -47,6 +47,7 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
             "After=graphical-session.target\n\n"
             "[Service]\n"
             "Type=simple\n"
+            "KillMode=process\n"
             f"ExecStart={exec_line}\n"
             "Restart=on-failure\n"
             "RestartSec=3\n\n"

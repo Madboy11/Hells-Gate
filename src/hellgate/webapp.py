@@ -8,7 +8,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from .terminal import build_gui_env
+from .terminal import spawn_detached
 
 
 def find_chromium_browser() -> str | None:
@@ -56,13 +56,7 @@ def open_webapp(url: str, *, profile_directory: str = "", browser_fallback: bool
         if profile_directory.strip():
             cmd.append(f"--profile-directory={profile_directory.strip()}")
         cmd.append(f"--app={url}")
-        subprocess.Popen(
-            cmd,
-            env=build_gui_env(),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        spawn_detached(cmd, subprocess_mod=subprocess)
         return Path(browser).name
     if browser_fallback:
         webbrowser.open(url)

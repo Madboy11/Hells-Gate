@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -21,10 +22,9 @@ from hellgate.server import HellGateApp, HellGateRequestHandler
 class HellGateTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = unittest.util.safe_repr  # no-op reference check
-        import tempfile
 
         self.td = tempfile.TemporaryDirectory()
-        self.root = Path(self.td.name) / "hg-root"
+        self.root = (Path(self.td.name) / "hg-root").resolve()
         self.paths = resolve_paths(self.root)
         self.app = HellGateApp(paths=self.paths, allow_os_keyring=False)
 
@@ -38,7 +38,7 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(gate["completedTopics"], 0)
 
         legacy = self.paths.legacy_gate_studio_state
-        self.assertTrue(str(legacy).startswith(str(self.root)))
+        self.assertEqual(legacy.resolve(), (self.root / "legacy-gate-studio").resolve())
         legacy.mkdir(parents=True, exist_ok=True)
         (legacy / "syllabus-progress.json").write_text(
             json.dumps({"completed": {"02-Engineering-Mathematics::Bayes' theorem": True}}),
@@ -357,6 +357,38 @@ class HellGateTests(unittest.TestCase):
             cmd = m_popen.call_args[0][0]
             self.assertIn("--app=http://127.0.0.1:8765/", cmd)
             self.assertIn("--profile-directory=Profile 1", cmd)
+
+        # Verify Linux scope isolation & interactive recovery wrapper keep profile env off host GUI
+        with mock.patch.object(terminal.sys, "platform", "linux"), \
+             mock.patch.object(terminal, "_is_windows", return_value=False), \
+             mock.patch.object(terminal, "detect_terminal", return_value="/usr/bin/kitty"), \
+             mock.patch.object(terminal.shutil, "which", return_value="/usr/bin/systemd-run"), \
+             mock.patch.object(terminal.Path, "exists", return_value=True), \
+             mock.patch.object(terminal.subprocess, "Popen") as m_popen:
+            prof_env = dict(os.environ)
+            prof_env["HOME"] = "/tmp/isolated-claude"
+            prof_env["CLAUDE_CONFIG_DIR"] = "/tmp/isolated-claude/.claude"
+            used_linux = terminal.spawn_terminal(["claude"], title="Test Claude", cwd=self.root, env=prof_env)
+            self.assertEqual(used_linux, "kitty")
+            launched_cmd = m_popen.call_args[0][0]
+            launched_env = m_popen.call_args.kwargs["env"]
+            self.assertEqual(launched_cmd[:5], ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--collect"])
+            self.assertEqual(launched_env.get("HOME"), os.environ.get("HOME"))
+            sh_idx = launched_cmd.index("/bin/sh")
+            self.assertIn("/tmp/isolated-claude/.claude", launched_cmd[sh_idx + 2])
+            self.assertIn("relaunch", launched_cmd[sh_idx + 2])
+
+        # Verify systemd service unit uses KillMode=process so restarts never kill launched terminals
+        from hellgate import service as hg_service
+
+        with tempfile.TemporaryDirectory() as td_unit:
+            fake_unit = Path(td_unit) / "hellgate.service"
+            with mock.patch.object(hg_service.sys, "platform", "linux"), \
+                 mock.patch.object(hg_service, "linux_unit_path", return_value=fake_unit), \
+                 mock.patch.object(hg_service.shutil, "which", return_value=None):
+                hg_service.install_service(host="127.0.0.1", port=8765)
+            unit_txt = fake_unit.read_text(encoding="utf-8")
+            self.assertIn("KillMode=process", unit_txt)
 
     def test_duplicate_folder_pathway_save_and_cli_commands(self) -> None:
         saved = self.app.study.save_pathway(
