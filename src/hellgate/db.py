@@ -189,6 +189,46 @@ CREATE TABLE IF NOT EXISTS agent_sessions (
     launched_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS custom_commands (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    linux_cmd TEXT NOT NULL DEFAULT '',
+    macos_cmd TEXT NOT NULL DEFAULT '',
+    windows_ps TEXT NOT NULL DEFAULT '',
+    windows_cmd TEXT NOT NULL DEFAULT '',
+    risk TEXT NOT NULL DEFAULT 'safe',
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS command_favorites (
+    command_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS crash_reports (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    error_type TEXT NOT NULL,
+    message TEXT NOT NULL,
+    stack_trace TEXT NOT NULL DEFAULT '',
+    app_tab TEXT NOT NULL DEFAULT '',
+    os_info TEXT NOT NULL DEFAULT '',
+    sanitized_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS plugins_state (
+    id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    approved_hash TEXT NOT NULL DEFAULT '',
+    permissions_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL

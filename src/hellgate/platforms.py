@@ -1,6 +1,7 @@
 """Agentic platform registry, connect/disconnect state, multi-account profile isolation & runners."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -128,6 +129,169 @@ def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
                 _link_or_copy(cx_src / name, cx_dst / name)
 
 
+def _safe_remove_profile_dir(profile_dir: Path) -> None:
+    """Delete an isolated profile directory safely without following symlinks into shared host assets."""
+    if not profile_dir.exists() and not profile_dir.is_symlink():
+        return
+    if profile_dir.is_symlink():
+        profile_dir.unlink(missing_ok=True)
+        return
+    for root, dirs, files in os.walk(profile_dir, topdown=False, followlinks=False):
+        rpath = Path(root)
+        for fn in files:
+            fp = rpath / fn
+            fp.unlink(missing_ok=True)
+        for dn in dirs:
+            dp = rpath / dn
+            if dp.is_symlink():
+                dp.unlink(missing_ok=True)
+            else:
+                with contextlib.suppress(OSError):
+                    dp.rmdir()
+    try:
+        profile_dir.rmdir()
+    except OSError:
+        shutil.rmtree(profile_dir, ignore_errors=True)
+
+
+def _read_agy_email(base_dir: Path) -> str:
+    ga = base_dir / ".gemini" / "google_accounts.json"
+    if ga.is_file():
+        try:
+            data = json.loads(ga.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("active"), str):
+                return data["active"].strip()
+        except (OSError, ValueError):
+            pass
+    return ""
+
+
+def _inspect_profile_auth(
+    platform_id: str,
+    profile_dir: Path,
+    *,
+    mgr_info: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Inspect whether an isolated profile or managed account holds valid login credentials."""
+    if mgr_info is not None:
+        st = str(mgr_info.get("status") or "standby")
+        ident = mgr_info.get("identity") or {}
+        email = str(ident.get("email") or ident.get("account_name") or "").strip()
+        if st in ("auth_missing", "auth_expired"):
+            return {
+                "authenticated": False,
+                "authStatus": st,
+                "authDetail": "Sign-in expired or missing — click Sign in to re-authenticate.",
+                "detectedEmail": email,
+            }
+        if st == "cooldown":
+            return {
+                "authenticated": True,
+                "authStatus": "cooldown",
+                "authDetail": "Authenticated (rate-limit cooldown active)",
+                "detectedEmail": email,
+            }
+        return {
+            "authenticated": True,
+            "authStatus": "authenticated",
+            "authDetail": f"Authenticated ({st})",
+            "detectedEmail": email,
+        }
+
+    detected_email = _read_agy_email(profile_dir) if platform_id == "agy" else ""
+    if platform_id == "agy":
+        cands = (
+            profile_dir / ".gemini" / "antigravity-cli" / "antigravity-oauth-token-unified",
+            profile_dir / ".gemini" / "oauth_creds.json",
+            profile_dir / ".gemini" / "antigravity-cli" / "credentials.json",
+        )
+        ok = any(p.is_file() and p.stat().st_size > 12 for p in cands)
+        return {
+            "authenticated": ok,
+            "authStatus": "authenticated" if ok else "needs_login",
+            "authDetail": "Authenticated isolated AGY profile" if ok else "Not signed in yet — click Sign in",
+            "detectedEmail": detected_email,
+        }
+    if platform_id == "opencode":
+        auth_f = profile_dir / ".local" / "share" / "opencode" / "auth.json"
+        ok = (auth_f.is_file() and auth_f.stat().st_size > 4) or (profile_dir / ".hellgate_auth_ready").is_file()
+        return {
+            "authenticated": ok,
+            "authStatus": "authenticated" if ok else "needs_login",
+            "authDetail": "OpenCode credentials saved" if ok else "Run Sign in to authorize OpenCode",
+            "detectedEmail": "",
+        }
+    if platform_id == "claude":
+        ok = any(
+            (p.is_file() and p.stat().st_size > 8)
+            for p in (
+                profile_dir / ".claude" / ".credentials.json",
+                profile_dir / ".claude.json",
+                profile_dir / ".hellgate_auth_ready",
+            )
+        )
+        return {
+            "authenticated": ok,
+            "authStatus": "authenticated" if ok else "needs_login",
+            "authDetail": "Claude session active" if ok else "Needs sign-in",
+            "detectedEmail": "",
+        }
+    if platform_id == "codex":
+        ok = any(
+            (p.is_file() and p.stat().st_size > 8)
+            for p in (profile_dir / ".codex" / "auth.json", profile_dir / ".hellgate_auth_ready")
+        )
+        return {
+            "authenticated": ok,
+            "authStatus": "authenticated" if ok else "needs_login",
+            "authDetail": "Codex credentials ready" if ok else "Needs sign-in",
+            "detectedEmail": "",
+        }
+    ok = (profile_dir / ".hellgate_auth_ready").is_file()
+    return {
+        "authenticated": ok,
+        "authStatus": "authenticated" if ok else "needs_login",
+        "authDetail": "Ready" if ok else "Profile created (click Sign in if login required)",
+        "detectedEmail": "",
+    }
+
+
+def _clone_host_auth_artifacts(platform_id: str, profile_dir: Path) -> int:
+    """Copy non-symlink credential files from the user's host home into an isolated profile directory."""
+    home = Path.home()
+    copied = 0
+    if platform_id == "agy":
+        pairs = [
+            (home / ".gemini" / "antigravity-cli" / "antigravity-oauth-token-unified", profile_dir / ".gemini" / "antigravity-cli" / "antigravity-oauth-token-unified"),
+            (home / ".gemini" / "oauth_creds.json", profile_dir / ".gemini" / "oauth_creds.json"),
+            (home / ".gemini" / "google_accounts.json", profile_dir / ".gemini" / "google_accounts.json"),
+        ]
+    elif platform_id == "opencode":
+        pairs = [
+            (home / ".local" / "share" / "opencode" / "auth.json", profile_dir / ".local" / "share" / "opencode" / "auth.json"),
+        ]
+    elif platform_id == "claude":
+        pairs = [
+            (home / ".claude" / ".credentials.json", profile_dir / ".claude" / ".credentials.json"),
+            (home / ".claude.json", profile_dir / ".claude.json"),
+        ]
+    elif platform_id == "codex":
+        pairs = [
+            (home / ".codex" / "auth.json", profile_dir / ".codex" / "auth.json"),
+        ]
+    else:
+        pairs = []
+    for src, dst in pairs:
+        if src.is_file() and src.stat().st_size > 4:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            if os.name != "nt":
+                with contextlib.suppress(OSError):
+                    dst.chmod(0o600)
+            copied += 1
+    return copied
+
+
 class PlatformManager:
     """Handles platform connections, custom CLIs, multi-account isolation, and AGY manager bridge."""
 
@@ -206,22 +370,37 @@ class PlatformManager:
             p_rows = conn.execute("SELECT * FROM platforms ORDER BY is_custom ASC, id ASC").fetchall()
             prof_rows = conn.execute("SELECT * FROM agent_profiles ORDER BY platform_id ASC, is_default DESC, name ASC").fetchall()
 
+        agy_live = self.agy_manager_status(include_doctor=False) if include_agy_live else None
+        mgr_accounts = {a["name"]: a for a in ((agy_live or {}).get("accounts") or [])}
+
         profiles_by_platform: dict[str, list[dict[str, Any]]] = {}
         for pr in prof_rows:
-            profiles_by_platform.setdefault(pr["platform_id"], []).append(
+            pid_row = pr["platform_id"]
+            pdir = Path(pr["profile_dir"])
+            auth_info = _inspect_profile_auth(pid_row, pdir)
+            acct_email = pr["account_email"] or auth_info["detectedEmail"]
+            mgr_match = mgr_accounts.get(pr["name"]) if pid_row == "agy" else None
+            if mgr_match:
+                mgr_auth = _inspect_profile_auth("agy", Path.home() / ".agy-cli-manager" / "accounts" / pr["name"], mgr_info=mgr_match)
+                if mgr_auth["authenticated"]:
+                    auth_info = mgr_auth
+                    acct_email = acct_email or mgr_auth["detectedEmail"]
+            profiles_by_platform.setdefault(pid_row, []).append(
                 {
                     "id": pr["id"],
-                    "platformId": pr["platform_id"],
+                    "platformId": pid_row,
                     "name": pr["name"],
                     "label": pr["label"] or pr["name"],
-                    "accountEmail": pr["account_email"],
+                    "accountEmail": acct_email,
                     "profileDir": pr["profile_dir"],
                     "isDefault": bool(pr["is_default"]),
                     "source": "hellgate",
+                    "authenticated": auth_info["authenticated"],
+                    "authStatus": auth_info["authStatus"],
+                    "authDetail": auth_info["authDetail"],
                 }
             )
 
-        agy_live = self.agy_manager_status(include_doctor=False) if include_agy_live else None
         out: list[dict[str, Any]] = []
         for r in p_rows:
             pid = r["id"]
@@ -241,6 +420,8 @@ class PlatformManager:
                         if a["name"] not in existing_names:
                             ident = a.get("identity") or {}
                             gem = ((a.get("usage_families") or {}).get("gemini") or {}).get("short") or {}
+                            mgr_dir = Path.home() / ".agy-cli-manager" / "accounts" / a["name"]
+                            auth_info = _inspect_profile_auth("agy", mgr_dir, mgr_info=a)
                             profs.append(
                                 {
                                     "id": f"agy::{a['name']}",
@@ -248,11 +429,14 @@ class PlatformManager:
                                     "name": a["name"],
                                     "label": a.get("alias") or a["name"],
                                     "accountEmail": ident.get("email") or ident.get("account_name") or "",
-                                    "profileDir": str(Path.home() / ".agy-cli-manager" / "accounts" / a["name"]),
+                                    "profileDir": str(mgr_dir),
                                     "isDefault": a["name"] == live_data.get("active"),
                                     "source": "agy-cli-manager",
                                     "quota5h": gem.get("value"),
                                     "status": a.get("status", "standby"),
+                                    "authenticated": auth_info["authenticated"],
+                                    "authStatus": auth_info["authStatus"],
+                                    "authDetail": auth_info["authDetail"],
                                 }
                             )
 
@@ -411,11 +595,211 @@ class PlatformManager:
             )
         return next(p for p in self.get_platform(pid)["profiles"] if p["name"] == pname)
 
-    def delete_profile(self, platform_id: str, name: str) -> None:
+    def delete_profile(self, platform_id: str, name: str, *, source: str = "") -> None:
         pid = _validate_id(platform_id, "Platform ID")
         pname = _validate_id(name, "Account name")
+        mgr = self.agy_manager_bin() if pid == "agy" else ""
         with self.db.connect() as conn:
             conn.execute("DELETE FROM agent_profiles WHERE platform_id = ? AND name = ?", (pid, pname))
+        if source == "agy-cli-manager" or (pid == "agy" and mgr and (Path.home() / ".agy-cli-manager" / "accounts" / pname).exists()):
+            proc = subprocess.run([mgr, "remove", "--yes", pname], capture_output=True, text=True, timeout=20, check=False)
+            if proc.returncode != 0 and source == "agy-cli-manager":
+                raise RuntimeError((proc.stderr or proc.stdout or f"Could not remove AGY account '{pname}'").strip())
+        _safe_remove_profile_dir(self.paths.profiles_dir / pid / pname)
+
+    def sync_agy_profile_to_manager(self, name: str, profile_dir: Path, *, overwrite: bool = False) -> tuple[bool, str]:
+        pname = _validate_id(name, "Account name")
+        mgr = self.agy_manager_bin()
+        if not mgr:
+            return False, "agy-cli-manager not installed"
+        if not _inspect_profile_auth("agy", profile_dir)["authenticated"]:
+            return False, "Profile does not have saved AGY login credentials yet"
+        mgr_acct_dir = Path.home() / ".agy-cli-manager" / "accounts" / pname
+        if mgr_acct_dir.exists():
+            if not overwrite:
+                return True, f"Account '{pname}' already registered in agy-cli-manager"
+            rm_proc = subprocess.run([mgr, "remove", "--yes", pname], capture_output=True, text=True, timeout=20, check=False)
+            if rm_proc.returncode != 0:
+                return False, (rm_proc.stderr or rm_proc.stdout or f"Could not overwrite active AGY account '{pname}'").strip()
+        proc = subprocess.run([mgr, "add", pname, str(profile_dir)], capture_output=True, text=True, timeout=25, check=False)
+        if proc.returncode != 0:
+            return False, (proc.stderr or proc.stdout or f"agy-cli-manager add exited {proc.returncode}").strip()
+        return True, f"Registered '{pname}' in agy-cli-manager"
+
+    def import_current_account(
+        self,
+        platform_id: str,
+        name: str,
+        *,
+        label: str = "",
+        account_email: str = "",
+        is_default: bool = False,
+    ) -> dict[str, Any]:
+        pid = _validate_id(platform_id, "Platform ID")
+        pname = _validate_id(name, "Account name")
+        self.get_platform(pid)
+        mgr = self.agy_manager_bin() if pid == "agy" else ""
+        if pid == "agy" and mgr:
+            proc = subprocess.run([mgr, "import-current", pname], capture_output=True, text=True, timeout=25, check=False)
+            if proc.returncode != 0:
+                err = (proc.stderr or proc.stdout or "Failed to import current AGY login.").strip()
+                raise RuntimeError(err)
+            return next(p for p in self.get_platform(pid)["profiles"] if p["name"] == pname)
+
+        profile_dir = self.paths.profiles_dir / pid / pname
+        sync_platform_profile_assets(pid, profile_dir)
+        copied = _clone_host_auth_artifacts(pid, profile_dir)
+        if not copied and not _inspect_profile_auth(pid, profile_dir)["authenticated"]:
+            raise RuntimeError(
+                f"No signed-in host session found for '{pid}'. Use 'Sign in interactively' instead."
+            )
+        auth_info = _inspect_profile_auth(pid, profile_dir)
+        prof = self.create_profile(
+            platform_id=pid,
+            name=pname,
+            label=label or pname,
+            account_email=account_email or auth_info["detectedEmail"],
+            is_default=is_default,
+        )
+        return prof
+
+    def build_auth_exec_spec(
+        self,
+        platform_id: str,
+        name: str,
+        *,
+        no_browser: bool = False,
+    ) -> tuple[list[str], dict[str, str], Path]:
+        pid = _validate_id(platform_id, "Platform ID")
+        pname = _validate_id(name, "Account name")
+        plat = self.get_platform(pid)
+        if not plat["installed"]:
+            raise RuntimeError(f"{plat['label']} is not installed (binary '{plat['binaryName']}' not found).")
+        binary = plat["resolvedPath"]
+        if not binary:
+            raise RuntimeError(f"CLI binary '{plat['binaryName']}' not found.")
+        profile_dir = self.paths.profiles_dir / pid / pname
+        sync_platform_profile_assets(pid, profile_dir)
+        env = dict(os.environ)
+        self._apply_profile_env(pid, profile_dir, env)
+        if pid == "agy":
+            argv = [binary, "login", "--no-browser"] if no_browser else [binary, "login"]
+        elif pid == "opencode":
+            argv = [binary, "auth", "login"]
+        elif pid == "claude":
+            argv = [binary, "login"]
+        elif pid == "codex":
+            argv = [binary, "login", "--device-auth"] if no_browser else [binary, "login"]
+        else:
+            argv = [binary]
+        return argv, env, profile_dir
+
+    def run_account_auth_blocking(
+        self,
+        platform_id: str,
+        name: str,
+        *,
+        no_browser: bool = False,
+        interactive_pause: bool = True,
+    ) -> int:
+        pid = _validate_id(platform_id, "Platform ID")
+        pname = _validate_id(name, "Account name")
+        argv, env, profile_dir = self.build_auth_exec_spec(pid, pname, no_browser=no_browser)
+        print(f"Hell'sGate Account Sign-In · platform={pid} · account={pname}")
+        print(f"Isolated profile: {profile_dir}")
+        if pid == "agy":
+            print("Complete Google sign-in in the browser (or paste auth code). After login succeeds, agy-cli-manager will sync automatically.")
+        print()
+        sys.stdout.flush()
+
+        rc = subprocess.run(argv, cwd=str(profile_dir), env=env, check=False).returncode
+        if pid == "agy":
+            st = subprocess.run([argv[0], "login", "--status"], cwd=str(profile_dir), env=env, capture_output=True, text=True, check=False)
+            auth = _inspect_profile_auth("agy", profile_dir)
+            if st.returncode == 0 or auth["authenticated"]:
+                self.create_profile(
+                    platform_id="agy",
+                    name=pname,
+                    label=pname,
+                    account_email=auth["detectedEmail"],
+                    is_default=False,
+                )
+                synced, msg = self.sync_agy_profile_to_manager(pname, profile_dir, overwrite=True)
+                print(f"\n[ok] Account '{pname}' signed in cleanly" + (f" ({auth['detectedEmail']})" if auth["detectedEmail"] else "") + ".")
+                print(f"[info] {msg}")
+                if interactive_pause:
+                    with contextlib.suppress(EOFError):
+                        input("\nPress Enter to close this window...")
+                return 0
+            print(f"\n[warn] Sign-in did not complete cleanly (exit={rc}): {(st.stderr or st.stdout).strip()}")
+            if interactive_pause:
+                with contextlib.suppress(EOFError):
+                    input("\nPress Enter to close...")
+            return rc or 1
+
+        auth = _inspect_profile_auth(pid, profile_dir)
+        if rc == 0:
+            (profile_dir / ".hellgate_auth_ready").write_text(utc_iso() + "\n", encoding="utf-8")
+            self.create_profile(
+                platform_id=pid,
+                name=pname,
+                label=pname,
+                account_email=auth["detectedEmail"],
+                is_default=False,
+            )
+            print(f"\n[ok] '{pname}' on {pid} authenticated.")
+        else:
+            print(f"\n[warn] {pid} auth exited with code {rc}.")
+        if interactive_pause:
+            with contextlib.suppress(EOFError):
+                input("\nPress Enter to close...")
+        return rc
+
+    def launch_account_auth(
+        self,
+        platform_id: str,
+        name: str,
+        *,
+        label: str = "",
+        account_email: str = "",
+        no_browser: bool = False,
+        is_default: bool = False,
+        cwd: Path | str | None = None,
+    ) -> dict[str, Any]:
+        pid = _validate_id(platform_id, "Platform ID")
+        pname = _validate_id(name, "Account name")
+        plat = self.get_platform(pid)
+        if not plat["installed"]:
+            raise RuntimeError(f"{plat['label']} is not installed on this system.")
+        prof = self.create_profile(
+            platform_id=pid,
+            name=pname,
+            label=label or pname,
+            account_email=account_email,
+            is_default=is_default,
+        )
+        cmd = [sys.executable, "-m", "hellgate"]
+        if self.paths.db_path == self.paths.root / "data" / "hellgate.db":
+            cmd += ["--root", str(self.paths.root)]
+        cmd += ["agent", "auth", pid, pname]
+        if no_browser:
+            cmd.append("--no-browser")
+        settings = load_settings(self.paths)
+        workdir = str(Path(cwd).expanduser().resolve()) if cwd and Path(cwd).expanduser().is_dir() else str(Path.home())
+        term_used = spawn_terminal(
+            cmd,
+            title=f"Hell'sGate Sign-In · {pid} ({pname})",
+            cwd=workdir,
+            preferred_terminal=str(settings.get("preferredTerminal") or "auto"),
+        )
+        return {
+            "ok": True,
+            "platform": pid,
+            "account": pname,
+            "profile": prof,
+            "authLaunched": True,
+            "terminal": term_used,
+        }
 
     def set_default_profile(self, platform_id: str, name: str) -> dict[str, Any]:
         pid = _validate_id(platform_id, "Platform ID")

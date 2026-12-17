@@ -6,10 +6,12 @@ import getpass
 import json
 import platform
 import sys
+from pathlib import Path
 
 from . import __version__
 from .config import load_settings, resolve_paths
 from .migrate import migrate_gate_studio
+from .plugins import scaffold_plugin, validate_plugin_dir
 from .service import install_service, uninstall_service
 from .terminal import detect_terminal
 from .webapp import find_chromium_browser, open_webapp, toggle_webapp
@@ -80,6 +82,53 @@ def build_parser() -> argparse.ArgumentParser:
     ag_run = ag_sub.add_parser("run", help="Launch parallel isolated terminal session")
     ag_run.add_argument("platform_id")
     ag_run.add_argument("account", nargs="?", default="")
+    ag_auth = ag_sub.add_parser("auth", help="Run interactive isolated OAuth/CLI sign-in for an account")
+    ag_auth.add_argument("platform_id")
+    ag_auth.add_argument("account")
+    ag_auth.add_argument("--no-browser", action="store_true", help="Print URL/code flow instead of opening browser")
+    ag_add = ag_sub.add_parser("add", help="Add and sign in an isolated account")
+    ag_add.add_argument("platform_id")
+    ag_add.add_argument("account")
+    ag_add.add_argument("--email", default="")
+    ag_add.add_argument("--no-login", action="store_true", help="Create profile skeleton without launching login immediately")
+    ag_add.add_argument("--no-browser", action="store_true")
+    ag_imp = ag_sub.add_parser("import", help="Import the current logged-in session into a named isolated account")
+    ag_imp.add_argument("platform_id")
+    ag_imp.add_argument("account")
+    ag_rm = ag_sub.add_parser("remove", help="Remove an isolated account profile")
+    ag_rm.add_argument("platform_id")
+    ag_rm.add_argument("account")
+
+    s_cmd = sub.add_parser("cmd", help="Search the cross-platform Linux / macOS / Windows Command Dictionary")
+    s_cmd.add_argument("query", nargs="?", default="", help="Search terms or command name")
+    s_cmd.add_argument("--os", dest="os_filter", default="all", choices=["all", "linux", "macos", "windowsPs", "windowsCmd"])
+    s_cmd.add_argument("--cat", default="", help="Filter by category")
+    s_cmd.add_argument("--json", action="store_true")
+
+    s_plg = sub.add_parser("plugin", help="Community Plugin SDK: init, validate, enable/disable, list")
+    plg_sub = s_plg.add_subparsers(dest="plugin_cmd", required=True)
+    plg_sub.add_parser("list", help="List installed community plugins and trust hashes")
+    plg_init = plg_sub.add_parser("init", help="Scaffold a new community plugin starter project")
+    plg_init.add_argument("plugin_id")
+    plg_init.add_argument("--dir", default=".")
+    plg_init.add_argument("--name", default="")
+    plg_val = plg_sub.add_parser("validate", help="Audit manifest schema, security AST, and isolated subprocess probe")
+    plg_val.add_argument("path")
+    plg_val.add_argument("--no-probe", action="store_true")
+    plg_val.add_argument("--json", action="store_true")
+    plg_en = plg_sub.add_parser("enable", help="Validate, SHA-256 trust-pin, and enable a plugin")
+    plg_en.add_argument("plugin_id")
+    plg_dis = plg_sub.add_parser("disable", help="Disable a community plugin")
+    plg_dis.add_argument("plugin_id")
+
+    s_rep = sub.add_parser("report", help="Privacy-safe local crash log & GitHub feedback preview")
+    rep_sub = s_rep.add_subparsers(dest="report_cmd", required=True)
+    rep_sub.add_parser("list", help="List stored sanitized local crash traces")
+    rep_sub.add_parser("clear", help="Clear stored local crash traces")
+    rep_prev = rep_sub.add_parser("preview", help="Preview anonymized GitHub issue URL & Markdown payload")
+    rep_prev.add_argument("--kind", default="bug", choices=["bug", "feature", "feedback"])
+    rep_prev.add_argument("--title", default="")
+    rep_prev.add_argument("--crash-id", default="")
 
     s_key = sub.add_parser("key", help="Manage External API Keys (masked display)")
     key_sub = s_key.add_subparsers(dest="key_cmd", required=True)
@@ -152,8 +201,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if cmd in ("migrate", "migrate-gate-studio"):
-        from pathlib import Path
-
         obs = Path(args.obsidian_root).expanduser() if args.obsidian_root else None
         rep = migrate_gate_studio(paths, app.db, app.workspaces, app.keys, obsidian_root=obs)
         print(json.dumps(rep, indent=2))
@@ -203,6 +250,113 @@ def main(argv: list[str] | None = None) -> int:
         if args.agent_cmd == "run":
             res = app.platforms.launch_terminal_session(args.platform_id, account_name=args.account)
             print(json.dumps(res))
+            return 0
+        if args.agent_cmd == "auth":
+            return app.platforms.run_account_auth_blocking(
+                args.platform_id,
+                args.account,
+                no_browser=bool(args.no_browser),
+                interactive_pause=True,
+            )
+        if args.agent_cmd == "add":
+            if args.no_login:
+                prof = app.platforms.create_profile(
+                    platform_id=args.platform_id,
+                    name=args.account,
+                    account_email=args.email,
+                )
+                print(json.dumps(prof, indent=2))
+                return 0
+            return app.platforms.run_account_auth_blocking(
+                args.platform_id,
+                args.account,
+                no_browser=bool(args.no_browser),
+                interactive_pause=False,
+            )
+        if args.agent_cmd == "import":
+            prof = app.platforms.import_current_account(args.platform_id, args.account)
+            print(json.dumps(prof, indent=2))
+            return 0
+        if args.agent_cmd == "remove":
+            app.platforms.delete_profile(args.platform_id, args.account)
+            print(f"Removed {args.account} from {args.platform_id}")
+            return 0
+
+    if cmd == "cmd":
+        res = app.commands.list_commands(
+            query=args.query,
+            category=args.cat,
+            os_filter=args.os_filter,
+            plugin_commands=app.plugins.collect_contributed_commands(),
+        )
+        if args.json:
+            print(json.dumps(res, indent=2))
+            return 0
+        print(f"Matched {res['matched']}/{res['total']} command(s) (host={res['hostOs']}):\n")
+        for it in res["commands"][:25]:
+            print(f"[{it['category']}] {it['title']} ({it['risk']})")
+            if it["linux"]:
+                print(f"  Linux:      {it['linux']}")
+            if it["macos"]:
+                print(f"  macOS:      {it['macos']}")
+            if it["windowsPs"]:
+                print(f"  Win PS:     {it['windowsPs']}")
+            if it["windowsCmd"]:
+                print(f"  Win CMD:    {it['windowsCmd']}")
+            print()
+        return 0
+
+    if cmd == "plugin":
+        if args.plugin_cmd == "list":
+            print(f"Plugins directory: {app.paths.plugins_dir}")
+            for pl in app.plugins.list_plugins():
+                print(f"{pl['id']:<28} {pl['trustStatus']:<10} enabled={pl['enabled']} perms={','.join(pl['permissions'])}")
+            return 0
+        if args.plugin_cmd == "init":
+            created = scaffold_plugin(Path(args.dir), args.plugin_id, name=args.name)
+            print(f"Scaffolded Hell'sGate plugin starter at: {created}")
+            return 0
+        if args.plugin_cmd == "validate":
+            rep = validate_plugin_dir(Path(args.path), run_probe=not args.no_probe)
+            if args.json:
+                print(json.dumps(rep, indent=2))
+            else:
+                print(f"Valid: {rep['ok']} · Digest: {rep['digest']}")
+                for w in rep["warnings"]:
+                    print(f"  WARN: {w}")
+                for e in rep["errors"]:
+                    print(f"  ERROR: {e}")
+            return 0 if rep["ok"] else 1
+        if args.plugin_cmd == "enable":
+            pl = app.plugins.set_plugin_enabled(args.plugin_id, True)
+            print(f"Enabled '{pl['id']}' (hash={pl['approvedHash'][:16]})")
+            return 0
+        if args.plugin_cmd == "disable":
+            pl = app.plugins.set_plugin_enabled(args.plugin_id, False)
+            print(f"Disabled '{pl['id']}'")
+            return 0
+
+    if cmd == "report":
+        if args.report_cmd == "list":
+            crashes = app.crashes.list_crashes()
+            if not crashes:
+                print("No local crash reports recorded.")
+            for c in crashes:
+                print(f"{c['id']}  {c['createdAt']}  {c['source']}  {c['errorType']}: {c['message']}")
+            return 0
+        if args.report_cmd == "clear":
+            print(f"Cleared {app.crashes.clear_crashes()} local crash report(s).")
+            return 0
+        if args.report_cmd == "preview":
+            installed = [p["id"] for p in app.platforms.list_platforms() if p.get("installed")]
+            bundle = app.crashes.build_feedback_bundle(
+                kind=args.kind,
+                title=args.title,
+                crash_id=args.crash_id,
+                include_diagnostics=True,
+                installed_cli_ids=installed,
+            )
+            print(f"GitHub URL: {bundle['githubUrl']}\n\n{bundle['body']}")
             return 0
 
     parser.print_help()

@@ -1,8 +1,10 @@
 """Comprehensive unit and HTTP integration tests for HellGate."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -570,9 +572,182 @@ class HellGateTests(unittest.TestCase):
             self.assertTrue(any(e["kind"] == "wikilink" for e in g["edges"]))
             self.assertTrue(any(e["kind"] == "canvas-link" for e in g["edges"]))
             self.assertTrue(any(ev["agent"] == "agy" and ev["account"] == "om" for ev in g["timeline"]))
+
+            # Brand SVG / icon serving & HTTP security headers
+            with urllib.request.urlopen(base + "/static/brand/hellsgate-mark.svg", timeout=5) as r:
+                svg_bytes = r.read().decode("utf-8")
+                self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(r.headers.get("X-Frame-Options"), "DENY")
+                self.assertIn("#ea622c", svg_bytes)
+                self.assertIn("#efeae4", svg_bytes)
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_command_dictionary_favorites_custom_and_cli(self) -> None:
+        base_res = self.app.commands.list_commands()
+        self.assertGreaterEqual(base_res["total"], 30)
+        self.assertIn("Networking, Ports & DNS", base_res["categories"])
+
+        ports_hit = self.app.commands.list_commands(query="8765", os_filter="windowsPs")
+        self.assertTrue(any(c["id"] == "net-ports" for c in ports_hit["commands"]))
+
+        custom = self.app.commands.add_custom_command(
+            title="Check HellGate Port",
+            category="Networking, Ports & DNS",
+            linux="ss -tulpn | grep 8765",
+            windows_ps="Get-NetTCPConnection -LocalPort 8765",
+            risk="safe",
+            tags=["hellgate", "port"],
+        )
+        self.assertEqual(custom["source"], "custom")
+        self.assertTrue(self.app.commands.toggle_favorite(custom["id"]))
+        favs = self.app.commands.list_commands(favorites_only=True)
+        self.assertEqual([c["id"] for c in favs["commands"]], [custom["id"]])
+        self.app.commands.delete_custom_command(custom["id"])
+        self.assertFalse(any(c["id"] == custom["id"] for c in self.app.commands.list_commands()["commands"]))
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "tar", "--json"]), 0)
+
+    def test_privacy_telemetry_scrubbing_and_feedback_bundle(self) -> None:
+        from hellgate.telemetry import sanitize_text
+
+        fake_home = str(Path.home())
+        noisy = (
+            f"Error in {fake_home}/Projects/secret.py user={fake_home.split('/')[-1]} "
+            "email=dev@example.com token=sk-proj-abc1234567890XYZ999 Authorization: Bearer ghp_1234567890abcdefghij123456"
+        )
+        cleaned = sanitize_text(noisy)
+        self.assertNotIn(fake_home, cleaned)
+        self.assertNotIn("dev@example.com", cleaned)
+        self.assertNotIn("sk-proj-abc1234567890XYZ999", cleaned)
+        self.assertNotIn("ghp_1234567890abcdefghij123456", cleaned)
+        self.assertIn("<redacted-email>", cleaned)
+        self.assertIn("<redacted-secret>", cleaned)
+
+        rec = self.app.crashes.record_crash(
+            source="test-suite",
+            error_type="RuntimeError",
+            message=f"Failed reading {fake_home}/secret for user@example.com with AIzaSyDUMMYKEY12345678901234",
+            stack=f'File "{fake_home}/Projects/HellGate/a.py", line 12',
+            app_tab="agents",
+        )
+        assert rec is not None
+        self.assertNotIn("user@example.com", rec["message"])
+        self.assertNotIn("AIzaSyDUMMYKEY", rec["message"])
+        self.assertNotIn(fake_home, rec["stack"])
+
+        bundle = self.app.crashes.build_feedback_bundle(
+            kind="bug",
+            title="Crash test for dev@example.com",
+            description=f"Path {fake_home}/notes leaked sk-ant-secretkey1234567890",
+            crash_id=rec["id"],
+            include_diagnostics=True,
+            installed_cli_ids=["agy"],
+        )
+        self.assertTrue(bundle["githubUrl"].startswith("https://github.com/Madboy11/HellGate/issues/new?"))
+        self.assertNotIn("dev@example.com", bundle["body"])
+        self.assertNotIn("sk-ant-secretkey1234567890", bundle["body"])
+        self.assertNotIn(fake_home, bundle["body"])
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "report", "list"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "report", "preview", "--kind", "feature"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "report", "clear"]), 0)
+        self.assertEqual(self.app.crashes.list_crashes(), [])
+
+    def test_community_plugin_sdk_security_and_tamper_blocking(self) -> None:
+        from hellgate.plugins import scaffold_plugin, validate_plugin_dir
+
+        plg_dir = scaffold_plugin(self.app.paths.plugins_dir, "dev-pack", name="Dev Pack", author="Tester")
+        rep = validate_plugin_dir(plg_dir, run_probe=True)
+        self.assertTrue(rep["ok"], rep["errors"])
+
+        # Listed disabled by default (zero-trust until approved)
+        listed = self.app.plugins.list_plugins()
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["trustStatus"], "disabled")
+        self.assertFalse(listed[0]["enabled"])
+
+        # Enable & trust pins SHA-256 hash and isolates subprocess env
+        enabled = self.app.plugins.set_plugin_enabled("dev-pack", True)
+        self.assertTrue(enabled["enabled"])
+        self.assertEqual(enabled["trustStatus"], "trusted")
+
+        cmds = self.app.plugins.collect_contributed_commands()
+        self.assertTrue(any(c["id"] == "dev-pack-sample-check" for c in cmds))
+        widgets = self.app.plugins.collect_widgets({"pathwayCount": 2, "connectedPlatforms": 1})
+        self.assertEqual(len(widgets), 1)
+        self.assertEqual(widgets[0]["pluginId"], "dev-pack")
+
+        # Tampering a plugin file on disk must immediately invalidate trust & block execution
+        (plg_dir / "commands.json").write_text("[]", encoding="utf-8")
+        tampered = self.app.plugins.list_plugins()[0]
+        self.assertEqual(tampered["trustStatus"], "tampered")
+        self.assertFalse(tampered["enabled"])
+        self.assertEqual(self.app.plugins.collect_widgets({}), [])
+
+        # AST security scanner must block plugins trying to read secrets or execute eval/exec
+        bad_dir = self.root / "bad-plugin"
+        bad_dir.mkdir(parents=True, exist_ok=True)
+        (bad_dir / "hellgate-plugin.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "id": "bad-plugin",
+                    "name": "Bad Plugin",
+                    "version": "0.1.0",
+                    "permissions": ["invalid:perm"],
+                    "entrypoints": {"python": "plugin.py"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (bad_dir / "plugin.py").write_text("eval('1+1')\nopen('secrets.json')\n", encoding="utf-8")
+        bad_rep = validate_plugin_dir(bad_dir, run_probe=False)
+        self.assertFalse(bad_rep["ok"])
+        self.assertTrue(any("Unknown permission" in e for e in bad_rep["errors"]))
+        self.assertTrue(any("eval" in e for e in bad_rep["errors"]))
+        self.assertTrue(any("secrets.json" in e for e in bad_rep["errors"]))
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "list"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "validate", str(plg_dir)]), 0)
+
+    def test_profile_auth_inspection_and_symlink_safe_deletion(self) -> None:
+        from hellgate.platforms import _inspect_profile_auth, _safe_remove_profile_dir
+
+        self.app.platforms.add_or_update_custom_platform(
+            platform_id="fakeagy",
+            label="Fake AGY",
+            binary_name="python3",
+            binary_path=sys.executable,
+        )
+        # Check empty profile starts as needs_login & shared symlink targets survive deletion
+        prof = self.app.platforms.create_profile(platform_id="fakeagy", name="workacct")
+        self.assertFalse(prof["authenticated"])
+        self.assertEqual(prof["authStatus"], "needs_login")
+
+        pdir = Path(prof["profileDir"])
+        shared_dir = self.root / "shared-host-skills"
+        shared_dir.mkdir(parents=True, exist_ok=True)
+        secret_note = shared_dir / "important-skill.md"
+        secret_note.write_text("# Keep Me", encoding="utf-8")
+        with contextlib.suppress(OSError):
+            (pdir / ".shared_skills_link").symlink_to(shared_dir, target_is_directory=True)
+        _safe_remove_profile_dir(pdir)
+        self.assertTrue(secret_note.is_file())
+
+        # Verify AGY token artifact inspection
+        agy_p = self.root / "agy-prof"
+        tok = agy_p / ".gemini" / "antigravity-cli" / "antigravity-oauth-token-unified"
+        tok.parent.mkdir(parents=True, exist_ok=True)
+        tok.write_text('{"access_token":"dummy-token-value"}', encoding="utf-8")
+        (agy_p / ".gemini" / "google_accounts.json").write_text('{"active":"coder@example.com"}', encoding="utf-8")
+        info = _inspect_profile_auth("agy", agy_p)
+        self.assertTrue(info["authenticated"])
+        self.assertEqual(info["detectedEmail"], "coder@example.com")
 
 
 if __name__ == "__main__":

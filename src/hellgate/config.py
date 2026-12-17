@@ -26,6 +26,8 @@ class AppPaths:
     secrets_path: Path
     schedule_path: Path
     profiles_dir: Path
+    plugins_dir: Path
+    crashes_dir: Path
     default_notes_dir: Path
     legacy_gate_studio_state: Path
 
@@ -86,6 +88,8 @@ def resolve_paths(root_override: Path | str | None = None) -> AppPaths:
         secrets_path=cfg / "secrets.json",
         schedule_path=data / "schedule-store.json",
         profiles_dir=data / "profiles",
+        plugins_dir=data / "plugins",
+        crashes_dir=data / "crashes",
         default_notes_dir=data / "notes",
         legacy_gate_studio_state=legacy_dir,
     )
@@ -93,7 +97,15 @@ def resolve_paths(root_override: Path | str | None = None) -> AppPaths:
 
 def ensure_app_dirs(paths: AppPaths) -> None:
     """Create required application directories cleanly."""
-    for d in (paths.config_dir, paths.data_dir, paths.cache_dir, paths.profiles_dir, paths.default_notes_dir):
+    for d in (
+        paths.config_dir,
+        paths.data_dir,
+        paths.cache_dir,
+        paths.profiles_dir,
+        paths.plugins_dir,
+        paths.crashes_dir,
+        paths.default_notes_dir,
+    ):
         d.mkdir(parents=True, exist_ok=True)
 
 
@@ -125,6 +137,7 @@ def default_settings() -> dict[str, Any]:
         "preferredTerminal": "auto",
         "obsidianMode": False,
         "syncPathwaysToMarkdown": True,
+        "crashCollectionEnabled": True,
         "launchCwd": "",
         "recentLaunchCwds": [],
         "dismissedGuides": [],
@@ -189,8 +202,10 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
                     seen.append(cleaned)
             cur[k] = seen[:8]
         elif k == "dismissedGuides" and isinstance(v, list):
-            valid_tabs = {"overview", "study", "routine", "vaults", "agents", "settings"}
+            valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "settings"}
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
+        elif k == "crashCollectionEnabled":
+            cur[k] = bool(v)
         else:
             cur[k] = v
     atomic_write_text(paths.settings_path, json.dumps(cur, indent=2) + "\n")

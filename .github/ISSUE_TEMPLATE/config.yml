@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Hell'sGate Plugin SDK & Security Docs
+    url: https://github.com/Madboy11/HellGate/blob/main/docs/PLUGIN_SDK.md
+    about: Build and validate sandboxed community plugins cleanly.

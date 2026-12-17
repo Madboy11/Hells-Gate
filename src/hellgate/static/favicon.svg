@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="hg-fav-title">
   <title id="hg-fav-title">Hell'sGate</title>
   <rect width="256" height="256" rx="56" fill="#121010"/>
-  <path fill="#efeae4" d="
-    M 48 76 L 76 48 H 104 V 208 H 48 Z
-    M 152 48 H 180 L 208 76 V 208 H 152 Z
-  "/>
-  <polygon points="128,98 148,128 128,158 108,128" fill="#ea622c"/>
+  <g id="symbol">
+    <path id="pillar-left" fill="#efeae4" d="M 48 76 L 76 48 H 102 V 208 H 48 Z"/>
+    <path id="pillar-right" fill="#ea622c" d="M 154 48 H 180 L 208 76 V 208 H 154 Z"/>
+    <polygon id="keystone" fill="#ea622c" points="128,112 144,128 128,144 112,128"/>
+  </g>
 </svg>

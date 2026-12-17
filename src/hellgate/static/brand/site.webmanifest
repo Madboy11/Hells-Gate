@@ -1,0 +1,26 @@
+{
+  "name": "Hell'sGate",
+  "short_name": "Hell'sGate",
+  "description": "Cross-platform command studio, study pathways, multi-account CLI orchestrator, and API router.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0c0b0b",
+  "background_color": "#121010",
+  "icons": [
+    {
+      "src": "/static/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

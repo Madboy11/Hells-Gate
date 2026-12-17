@@ -1,0 +1,21 @@
+[
+  {
+    "id": "hello-hellgate-plugin-sample-check",
+    "category": "Hello Hell'sGate",
+    "title": "Quick workspace status check",
+    "summary": "Example cross-OS command contributed safely via commands.json.",
+    "linux": "git status -sb && df -h .",
+    "macos": "git status -sb && df -h .",
+    "windowsPs": "git status -sb; Get-PSDrive -PSProvider FileSystem",
+    "windowsCmd": "git status -sb",
+    "flags": [
+      "-sb: compact branch tracking status"
+    ],
+    "risk": "safe",
+    "tags": [
+      "hello-hellgate-plugin",
+      "sample",
+      "status"
+    ]
+  }
+]

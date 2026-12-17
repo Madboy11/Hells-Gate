@@ -9,6 +9,9 @@
   <meta name="site-kind" content="software">
   <title>Hell'sGate</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <script src="/static/gate-boot.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -42,7 +45,7 @@
       <polygon points="64,12 116,64 64,116 12,64" fill="none" stroke="rgba(234,98,44,0.52)" stroke-width="1.25"/>
     </svg>
     <svg class="gate-keystone-core" viewBox="0 0 256 256" width="128" height="128" aria-hidden="true">
-      <polygon points="128,94 152,128 128,162 104,128" fill="#ea622c"/>
+      <polygon points="128,108 148,128 128,148 108,128" fill="#ea622c"/>
     </svg>
   </div>
 </div>
@@ -117,8 +120,9 @@
   <aside aria-label="Primary navigation">
     <button type="button" class="brand" id="btn-replay-gate" title="Replay gate opening">
       <svg class="brand-mark" viewBox="0 0 256 256" width="28" height="28" aria-hidden="true">
-        <path fill="#efeae4" d="M 32 60 L 68 24 H 96 V 232 H 32 Z M 160 24 H 188 L 224 60 V 232 H 160 Z"/>
-        <polygon points="128,94 152,128 128,162 104,128" fill="#ea622c"/>
+        <path fill="#efeae4" d="M 28 60 L 64 24 H 92 V 232 H 28 Z"/>
+        <path fill="#ea622c" d="M 164 24 H 192 L 228 60 V 232 H 164 Z"/>
+        <polygon fill="#ea622c" points="128,108 148,128 128,148 108,128"/>
       </svg>
       <div>
         <div class="brand-title">Hell'sGate</div>
@@ -147,6 +151,10 @@
           <span class="nav-main"><svg class="ico"><use href="#i-vaults"/></svg><span>Notes &amp; Inbox</span></span>
           <span class="count-mono" id="nav-raw">-</span>
         </button>
+        <button type="button" data-tab="commands">
+          <span class="nav-main"><svg class="ico"><use href="#i-terminal"/></svg><span>Commands</span></span>
+          <span class="count-mono" id="nav-cmds">-</span>
+        </button>
         <button type="button" data-tab="agents">
           <span class="nav-main"><svg class="ico"><use href="#i-agents"/></svg><span>Agents &amp; Keys</span></span>
           <span class="count-mono" id="nav-agents">-</span>
@@ -171,6 +179,9 @@
         <button type="button" class="btn sm" id="aside-focus-btn">Start timer</button>
         <button type="button" class="btn sm" id="aside-notes-btn">Open notes</button>
       </div>
+      <button type="button" class="btn sm aside-support-btn" id="aside-feedback-btn">
+        <svg class="ico"><use href="#i-shield"/></svg><span>Feedback &amp; crash log</span>
+      </button>
       <div class="aside-kbd-row">
         <span class="muted-label">Window</span>
         <span class="kbd-pair"><kbd>Alt</kbd><kbd>Space</kbd></span>
@@ -365,6 +376,16 @@
             <div id="jobs-box" class="sub">No jobs started in this session yet</div>
           </div>
         </div>
+      </div>
+
+      <div id="ov-plugin-widgets-wrap" class="plugin-widgets-wrap" style="display:none;margin-top:18px;">
+        <div class="card-head" style="margin-bottom:10px;">
+          <div>
+            <h2>Trusted community plugin widgets</h2>
+            <p class="card-desc" style="margin-bottom:0;">Sandboxed declarative cards pinned by SHA-256 hash</p>
+          </div>
+        </div>
+        <div class="plugin-widgets-grid" id="ov-plugin-widgets"></div>
       </div>
     </section>
 
@@ -874,6 +895,82 @@
       </div>
     </section>
 
+    <!-- CROSS-PLATFORM COMMAND DICTIONARY -->
+    <section class="section" id="tab-commands">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Linux · macOS · Windows command dictionary</h2>
+            <p class="card-desc" style="margin-bottom:0;">Cross-OS shell reference with risk tags, flag notes, custom snippets, and plugin command packs (<span class="count-mono" id="cmd-total-count">0 entries</span>)</p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn sm accent" id="btn-cmd-toggle-add"><svg class="ico"><use href="#i-plus"/></svg><span>Add command</span></button>
+          </div>
+        </div>
+
+        <div class="cmd-controls-row">
+          <div class="seg-group cmd-os-seg" id="cmd-os-seg" role="tablist" aria-label="Target operating system">
+            <button type="button" class="seg-btn active" data-cmdos="all">All OS</button>
+            <button type="button" class="seg-btn" data-cmdos="linux">Linux</button>
+            <button type="button" class="seg-btn" data-cmdos="macos">macOS</button>
+            <button type="button" class="seg-btn" data-cmdos="windowsPs">PowerShell</button>
+            <button type="button" class="seg-btn" data-cmdos="windowsCmd">Win CMD</button>
+          </div>
+          <div class="input-icon-wrap" style="flex:1;min-width:200px;">
+            <svg class="ico input-ico"><use href="#i-search"/></svg>
+            <input type="text" id="cmd-search" placeholder="Search commands, flags, or tasks (press '/')" aria-label="Search commands">
+          </div>
+          <select id="cmd-risk-filter" style="width:auto;min-width:130px;" aria-label="Filter by risk level">
+            <option value="all">All risk levels</option>
+            <option value="safe">Safe only</option>
+            <option value="elevated">Elevated / sudo</option>
+            <option value="destructive">Destructive warnings</option>
+          </select>
+          <button type="button" class="btn sm" id="btn-cmd-favs" aria-pressed="false">Starred only</button>
+        </div>
+
+        <div class="chips" id="cmd-cat-pills" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card threshold-card" id="cmd-add-card" style="display:none;">
+        <div class="card-head">
+          <div>
+            <h2>Add custom OS command entry</h2>
+            <p class="card-desc" style="margin-bottom:0;">Stored locally alongside built-in &amp; plugin command packs</p>
+          </div>
+          <button type="button" class="btn sm" id="btn-cmd-close-add">Close</button>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label for="cmd-add-title">Title</label><input type="text" id="cmd-add-title" placeholder="Tail nginx error log cleanly"></div>
+          <div class="field"><label for="cmd-add-cat">Category</label><input type="text" id="cmd-add-cat" value="Custom" placeholder="Networking, Ports & DNS"></div>
+          <div class="field">
+            <label for="cmd-add-risk">Risk level</label>
+            <select id="cmd-add-risk">
+              <option value="safe">Safe</option>
+              <option value="elevated">Elevated / sudo</option>
+              <option value="destructive">Destructive</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="cmd-add-summary">Summary &amp; usage notes</label><input type="text" id="cmd-add-summary" placeholder="Short description of what it does and any flags to watch"></div>
+        <div class="form-grid">
+          <div class="field"><label for="cmd-add-linux">Linux command</label><input type="text" id="cmd-add-linux" placeholder="journalctl -u nginx -n 100 -f"></div>
+          <div class="field"><label for="cmd-add-macos">macOS command</label><input type="text" id="cmd-add-macos" placeholder="tail -n 100 -F /usr/local/var/log/nginx/error.log"></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="cmd-add-winps">Windows PowerShell command</label><input type="text" id="cmd-add-winps" placeholder="Get-Content -Tail 100 -Wait C:\nginx\logs\error.log"></div>
+          <div class="field"><label for="cmd-add-wincmd">Windows CMD command (optional)</label><input type="text" id="cmd-add-wincmd" placeholder="type C:\nginx\logs\error.log"></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="cmd-add-tags">Tags (comma separated)</label><input type="text" id="cmd-add-tags" placeholder="nginx, logs, debug"></div>
+          <div class="field"><label for="cmd-add-notes">Key flags (one per line)</label><input type="text" id="cmd-add-notes" placeholder="-n 100: initial lines"></div>
+        </div>
+        <button type="button" class="btn primary" id="btn-cmd-save">Save custom command</button>
+      </div>
+
+      <div class="cmd-grid" id="cmd-cards-grid"></div>
+    </section>
+
     <!-- AGENTS, MULTI-ACCOUNT & EXTERNAL API KEYS -->
     <section class="section" id="tab-agents">
       <div class="card">
@@ -960,11 +1057,11 @@
       </div>
     </section>
 
-    <!-- SETTINGS -->
+    <!-- SETTINGS, COMMUNITY PLUGINS SDK & SUPPORT -->
     <section class="section" id="tab-settings">
       <div class="card">
         <h2>Hell'sGate runtime &amp; launcher settings</h2>
-        <p class="card-desc">Portability, Chromium webapp profile, terminal detection, and workspace sync behavior</p>
+        <p class="card-desc">Portability, Chromium webapp profile, terminal detection, privacy-safe diagnostics, and workspace sync</p>
         <div class="form-grid">
           <div class="field"><label for="set-host">Bind host</label><input type="text" id="set-host" value="127.0.0.1"></div>
           <div class="field"><label for="set-port">Bind port (requires restart)</label><input type="number" id="set-port" value="8765" min="1024" max="65535"></div>
@@ -975,11 +1072,95 @@
         </div>
         <div class="check-row">
           <label><input type="checkbox" id="set-sync-md" checked> Export generated pathways as Markdown checklists into default workspace</label>
+          <label><input type="checkbox" id="set-crash-collect" checked> Capture anonymized local crash traces (never auto-sent; zero paths, emails, or tokens)</label>
         </div>
         <div class="row-actions">
           <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
           <button type="button" class="btn" id="btn-reset-guides">Show all page guides</button>
           <button type="button" class="btn" id="btn-replay-threshold">Replay gate opening</button>
+        </div>
+      </div>
+
+      <div class="card" id="plugins-card">
+        <div class="card-head">
+          <div>
+            <h2>Community plugins &amp; developer kit (SDK)</h2>
+            <p class="card-desc" style="margin-bottom:0;">Zero-trust extension sandbox: plugins stay disabled until inspected and pinned by SHA-256 hash</p>
+          </div>
+          <span class="pill ok">python -I sandbox</span>
+        </div>
+        <div class="sub" id="plugins-dir-label" style="margin-bottom:12px;">Plugins directory: checking</div>
+
+        <div class="plugin-list" id="plugins-list"></div>
+
+        <details class="plat-bin-details" style="margin-top:14px;">
+          <summary>+ Developer Kit: scaffold &amp; validate a community plugin starter</summary>
+          <p class="card-desc" style="margin:10px 0 10px;">Generates <span class="count-mono">hellgate-plugin.json</span>, isolated <span class="count-mono">plugin.py</span>, <span class="count-mono">commands.json</span>, and <span class="count-mono">test_plugin.py</span> inside your plugins folder. Full guide in <span class="count-mono">docs/PLUGIN_SDK.md</span> &amp; <span class="count-mono">docs/SECURITY.md</span>.</p>
+          <div class="form-grid-3">
+            <div class="field"><label for="plg-init-id">Plugin ID (lowercase slug)</label><input type="text" id="plg-init-id" placeholder="docker-ops-pack"></div>
+            <div class="field"><label for="plg-init-name">Display name</label><input type="text" id="plg-init-name" placeholder="Docker Ops Pack"></div>
+            <div class="field"><label for="plg-init-author">Author</label><input type="text" id="plg-init-author" placeholder="YourHandle"></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn accent sm" id="btn-plg-init">Create starter plugin</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" id="support-card">
+        <div class="card-head">
+          <div>
+            <h2>Support, sanitized crash reports &amp; GitHub feedback</h2>
+            <p class="card-desc" style="margin-bottom:0;">Usernames, home directories, emails, API keys, and vault contents are stripped automatically before preview or submission</p>
+          </div>
+          <span class="pill" id="support-privacy-pill">0 PII policy</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fb-kind">Submission type</label>
+            <select id="fb-kind">
+              <option value="bug">Bug / Crash report</option>
+              <option value="feature">Feature request / Command idea</option>
+              <option value="feedback">General UI &amp; workflow feedback</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fb-crash-select">Attach sanitized crash trace (optional)</label>
+            <select id="fb-crash-select">
+              <option value="">None attached</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="fb-title">GitHub issue title</label><input type="text" id="fb-title" placeholder="Concise summary of the issue or feature request"></div>
+        <div class="field"><label for="fb-desc">Details &amp; steps (sanitized automatically)</label><textarea id="fb-desc" rows="3" placeholder="What happened, expected behavior, or suggestion for Hell'sGate"></textarea></div>
+        <div class="check-row">
+          <label><input type="checkbox" id="fb-include-diag" checked> Include anonymous diagnostics (<span class="count-mono" id="fb-diag-summary">OS, machine arch, Python, app version, CLI names</span>)</label>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn sm" id="btn-fb-preview">Preview scrubbed payload</button>
+          <button type="button" class="btn accent" id="btn-fb-github"><svg class="ico"><use href="#i-external"/></svg><span>Open on GitHub</span></button>
+          <button type="button" class="btn primary" id="btn-fb-gh" style="display:none;">Submit directly via gh CLI</button>
+          <button type="button" class="btn sm" id="btn-fb-copy">Copy scrubbed Markdown</button>
+        </div>
+
+        <div id="fb-preview-wrap" style="display:none;margin-top:14px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <strong class="count-mono" style="font-size:12px;">Exact payload preview (verified free of local paths, emails &amp; tokens)</strong>
+            <span class="pill ok" id="fb-preview-badge">Scrubbed</span>
+          </div>
+          <pre class="log-view" id="fb-preview-body"></pre>
+        </div>
+
+        <div class="crash-vault-wrap" style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div>
+              <h3>Local sanitized crash log</h3>
+              <p class="card-desc" style="margin-bottom:0;">Captured errors live here locally so you can audit or delete them anytime</p>
+            </div>
+            <button type="button" class="btn sm danger" id="btn-crash-clear">Clear all logs</button>
+          </div>
+          <div id="crash-list"></div>
         </div>
       </div>
     </section>
@@ -988,12 +1169,12 @@
 
 <div class="modal-backdrop" id="cwd-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="cwd-modal-title">
   <div class="modal-card">
-    <div class="card-head" style="margin-bottom:10px;">
-      <div>
+    <div class="card-head" style="margin-bottom:10px;align-items:flex-start;flex-wrap:nowrap;">
+      <div style="flex:1;min-width:0;">
         <h2 id="cwd-modal-title">Choose launch directory</h2>
         <p class="card-desc" style="margin-bottom:0;">Select the working folder where AGY or other agent CLIs should open</p>
       </div>
-      <button type="button" class="btn sm" id="btn-cwd-close">Close</button>
+      <button type="button" class="btn sm" id="btn-cwd-close" style="flex-shrink:0;">Close</button>
     </div>
     <div class="cwd-nav-row">
       <button type="button" class="btn sm" id="btn-cwd-up">Up (..)</button>
@@ -1006,6 +1187,62 @@
     <div class="modal-foot">
       <span class="count-mono" id="cwd-modal-selected" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">~</span>
       <button type="button" class="btn primary sm" id="btn-cwd-confirm">Use this folder</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="acct-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="acct-modal-title">
+  <div class="modal-card acct-modal-card">
+    <div class="card-head" style="margin-bottom:10px;align-items:flex-start;flex-wrap:nowrap;">
+      <div style="flex:1;min-width:0;">
+        <h2 id="acct-modal-title">Add &amp; sign in account</h2>
+        <p class="card-desc" id="acct-modal-sub" style="margin-bottom:0;">Create an isolated profile synced with shared skills and authenticate cleanly</p>
+      </div>
+      <button type="button" class="btn sm" id="btn-acct-close" style="flex-shrink:0;">Close</button>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="acct-modal-name">Account identifier</label>
+        <input type="text" id="acct-modal-name" placeholder="work, study2, ManPatel">
+      </div>
+      <div class="field">
+        <label for="acct-modal-email">Label / email note (optional)</label>
+        <input type="text" id="acct-modal-email" placeholder="Detected automatically on sign-in">
+      </div>
+    </div>
+
+    <div class="acct-method-group" role="radiogroup" aria-label="Account connection method">
+      <label class="acct-method-opt">
+        <input type="radio" name="acct-mode" value="auth" checked>
+        <div>
+          <strong>Interactive browser / CLI sign-in (Recommended)</strong>
+          <div class="card-meta">Opens a dedicated isolated terminal to complete OAuth login and syncs automatically with agy-cli-manager quotas</div>
+        </div>
+      </label>
+      <label class="acct-method-opt">
+        <input type="radio" name="acct-mode" value="import">
+        <div>
+          <strong>Import current active login</strong>
+          <div class="card-meta">Captures the currently active CLI login session on this PC into this named isolated profile immediately</div>
+        </div>
+      </label>
+      <label class="acct-method-opt">
+        <input type="radio" name="acct-mode" value="create">
+        <div>
+          <strong>Create profile only (sign in later)</strong>
+          <div class="card-meta">Creates the isolated workspace &amp; skills links right away; shows a Sign in button on the row</div>
+        </div>
+      </label>
+    </div>
+
+    <div class="check-row" id="acct-nobrowser-row" style="margin-top:10px;">
+      <label><input type="checkbox" id="acct-modal-nobrowser"> Paste code / no-browser OAuth mode (<span class="count-mono">--no-browser</span> / device auth)</label>
+    </div>
+
+    <div class="modal-foot">
+      <span class="count-mono" id="acct-modal-status" style="flex:1;min-width:0;">Skills &amp; MCP tools stay shared</span>
+      <button type="button" class="btn sm" id="btn-acct-refresh" style="display:none;">Refresh accounts</button>
+      <button type="button" class="btn accent" id="btn-acct-submit">Add &amp; launch sign-in</button>
     </div>
   </div>
 </div>

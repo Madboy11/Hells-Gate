@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .commands import CommandDictionaryManager
 from .config import (
     AppPaths,
     discover_suggested_cwds,
@@ -35,10 +36,12 @@ from .keys import PROVIDERS, ExternalKeyManager
 from .linux_ryoku import FocusTracker
 from .media import MediaExtractor
 from .platforms import PlatformManager
+from .plugins import PluginManager, scaffold_plugin, validate_plugin_dir
 from .router import TaskRouter
 from .schedule import ScheduleStore
 from .secrets import SecretStore
 from .study import StudyManager
+from .telemetry import CrashReporter, build_anonymous_diagnostics
 from .terminal import build_gui_env, spawn_terminal
 from .vaults import WorkspaceManager
 
@@ -47,6 +50,9 @@ CONTENT_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".json": "application/json; charset=utf-8",
 }
 
@@ -155,6 +161,9 @@ class HellGateApp:
         self.workspaces = WorkspaceManager(self.db)
         self.media = MediaExtractor()
         self.focus = FocusTracker(self.paths, self.schedule)
+        self.commands = CommandDictionaryManager(self.db)
+        self.plugins = PluginManager(self.paths, self.db)
+        self.crashes = CrashReporter(self.paths, self.db)
         self.jobs = JobRunner()
 
     def _gemini_fallback_key(self) -> str:
@@ -194,6 +203,15 @@ class HellGateApp:
         focus = self.focus.read_live()
         sched = self.schedule.get_compact_summary()
         gate_p = next((p for p in pathways if p["id"] == "gate-cs-2027"), pathways[0] if pathways else None)
+        installed_clis = [p["id"] for p in platforms if p.get("installed")]
+        plugin_cmds = self.plugins.collect_contributed_commands()
+        plugin_widgets = self.plugins.collect_widgets(
+            {
+                "pathwayCount": len(pathways),
+                "connectedPlatforms": len([p for p in platforms if p.get("connected")]),
+                "keyCount": len(keys),
+            }
+        )
         return {
             "appName": "Hell'sGate",
             "version": __version__,
@@ -223,6 +241,12 @@ class HellGateApp:
             "canvasFiles": catalog["canvasFiles"],
             "recentNotes": catalog["recentNotes"],
             "vaultCatalog": catalog["vaultCatalog"],
+            "commands": self.commands.list_commands(plugin_commands=plugin_cmds),
+            "plugins": self.plugins.list_plugins(),
+            "pluginsDir": str(self.paths.plugins_dir),
+            "pluginWidgets": plugin_widgets,
+            "crashes": self.crashes.list_crashes(limit=20),
+            "diagnostics": build_anonymous_diagnostics(installed_clis),
             "jobs": self.jobs.list_jobs(),
         }
 
@@ -283,30 +307,50 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
+    def _send_security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+            "frame-ancestors 'none'; base-uri 'self'",
+        )
+
     def _send_json(self, code: int, payload: Any, *, path: str = "") -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self._send_security_headers()
         self._send_cors(path or urllib.parse.urlparse(self.path).path)
         self.end_headers()
         self.wfile.write(body)
 
     def _send_static(self, rel_name: str) -> None:
         clean = rel_name.lstrip("/") or "index.html"
-        if clean in (".", "..") or ".." in clean or "/" in clean or "\\" in clean:
+        parts = [p for p in clean.split("/") if p]
+        if (
+            not parts
+            or "\\" in clean
+            or any(seg in (".", "..") or seg.startswith(".") for seg in parts)
+            or len(parts) > 2
+            or (len(parts) == 2 and parts[0] != "brand")
+        ):
             self._send_json(404, {"error": "Not found"})
             return
         try:
-            res = importlib.resources.files("hellgate").joinpath("static", clean)
+            res = importlib.resources.files("hellgate").joinpath("static", *parts)
             data = res.read_bytes()
         except (FileNotFoundError, IsADirectoryError, ModuleNotFoundError, OSError):
             self._send_json(404, {"error": "Static asset not found"})
             return
-        ext = Path(clean).suffix.lower()
+        ext = Path(parts[-1]).suffix.lower()
         self.send_response(200)
         self.send_header("Content-Type", CONTENT_TYPES.get(ext, "application/octet-stream"))
         self.send_header("Content-Length", str(len(data)))
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(data)
 
@@ -338,6 +382,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         try:
             self._dispatch_get(path, qs)
         except Exception as exc:
+            self.app.crashes.record_exception("http-get", exc)
             self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
 
     def _dispatch_get(self, path: str, qs: dict[str, list[str]]) -> None:
@@ -349,7 +394,10 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_static(path[len("/static/") :])
             return
         if path == "/favicon.ico":
-            self._send_static("favicon.svg")
+            self._send_static("brand/favicon.ico")
+            return
+        if path == "/site.webmanifest":
+            self._send_static("brand/site.webmanifest")
             return
 
         if path == "/api/health":
@@ -408,6 +456,48 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(200, note)
             return
+        if path == "/api/commands":
+            q = (qs.get("q") or [""])[0]
+            cat = (qs.get("cat") or [""])[0]
+            osf = (qs.get("os") or ["all"])[0]
+            fav = (qs.get("fav") or ["0"])[0] == "1"
+            res = self.app.commands.list_commands(
+                query=q,
+                category=cat,
+                os_filter=osf,
+                favorites_only=fav,
+                plugin_commands=self.app.plugins.collect_contributed_commands(),
+            )
+            self._send_json(200, res)
+            return
+        if path == "/api/plugins":
+            plats = self.app.platforms.list_platforms()
+            pws = self.app.study.list_pathways()
+            self._send_json(
+                200,
+                {
+                    "plugins": self.app.plugins.list_plugins(),
+                    "pluginsDir": str(self.app.paths.plugins_dir),
+                    "widgets": self.app.plugins.collect_widgets(
+                        {
+                            "pathwayCount": len(pws),
+                            "connectedPlatforms": len([p for p in plats if p.get("connected")]),
+                        }
+                    ),
+                },
+            )
+            return
+        if path == "/api/support/crashes":
+            installed_clis = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
+            self._send_json(
+                200,
+                {
+                    "crashes": self.app.crashes.list_crashes(limit=25),
+                    "enabled": self.app.crashes.is_enabled(),
+                    "diagnostics": build_anonymous_diagnostics(installed_clis),
+                },
+            )
+            return
 
         self._send_json(404, {"error": "Not found"})
 
@@ -438,6 +528,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             self._send_json(409, {"ok": False, "error": str(exc)}, path=path)
         except Exception as exc:
+            self.app.crashes.record_exception("http-post", exc)
             self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
 
     def _dispatch_post(self, path: str, body: dict[str, Any]) -> None:
@@ -642,18 +733,73 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/platforms/profile":
-            prof = self.app.platforms.create_profile(
-                platform_id=str(body.get("platformId") or ""),
-                name=str(body.get("name") or ""),
+            pid = str(body.get("platformId") or "")
+            name = str(body.get("name") or "")
+            label = str(body.get("label") or "")
+            email = str(body.get("accountEmail") or "")
+            is_def = bool(body.get("isDefault", False))
+            mode = str(body.get("mode") or "create").strip().lower()
+            if mode == "auth":
+                cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
+                res = self.app.platforms.launch_account_auth(
+                    pid,
+                    name,
+                    label=label,
+                    account_email=email,
+                    no_browser=bool(body.get("noBrowser", False)),
+                    is_default=is_def,
+                    cwd=cwd,
+                )
+                self._send_json(200, res)
+            elif mode == "import":
+                prof = self.app.platforms.import_current_account(
+                    pid,
+                    name,
+                    label=label,
+                    account_email=email,
+                    is_default=is_def,
+                )
+                self._send_json(200, {"ok": True, "profile": prof, "imported": True})
+            else:
+                prof = self.app.platforms.create_profile(
+                    platform_id=pid,
+                    name=name,
+                    label=label,
+                    account_email=email,
+                    is_default=is_def,
+                )
+                self._send_json(200, {"ok": True, "profile": prof})
+            return
+
+        if path == "/api/platforms/profile/auth":
+            cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
+            res = self.app.platforms.launch_account_auth(
+                str(body.get("platformId") or ""),
+                str(body.get("name") or ""),
                 label=str(body.get("label") or ""),
                 account_email=str(body.get("accountEmail") or ""),
-                is_default=bool(body.get("isDefault", False)),
+                no_browser=bool(body.get("noBrowser", False)),
+                cwd=cwd,
             )
-            self._send_json(200, {"ok": True, "profile": prof})
+            self._send_json(200, res)
+            return
+
+        if path == "/api/platforms/profile/import":
+            prof = self.app.platforms.import_current_account(
+                str(body.get("platformId") or ""),
+                str(body.get("name") or ""),
+                label=str(body.get("label") or ""),
+                account_email=str(body.get("accountEmail") or ""),
+            )
+            self._send_json(200, {"ok": True, "profile": prof, "imported": True})
             return
 
         if path == "/api/platforms/profile/delete":
-            self.app.platforms.delete_profile(str(body.get("platformId") or ""), str(body.get("name") or ""))
+            self.app.platforms.delete_profile(
+                str(body.get("platformId") or ""),
+                str(body.get("name") or ""),
+                source=str(body.get("source") or ""),
+            )
             self._send_json(200, {"ok": True})
             return
 
@@ -781,6 +927,114 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/settings":
             updated = save_settings(self.app.paths, body)
             self._send_json(200, {"ok": True, "settings": updated})
+            return
+
+        # ── Cross-OS Command Dictionary ────────────────────────────────────
+        if path == "/api/commands":
+            created = self.app.commands.add_custom_command(
+                title=str(body.get("title") or ""),
+                category=str(body.get("category") or "Custom"),
+                summary=str(body.get("summary") or ""),
+                linux=str(body.get("linux") or ""),
+                macos=str(body.get("macos") or ""),
+                windows_ps=str(body.get("windowsPs") or ""),
+                windows_cmd=str(body.get("windowsCmd") or ""),
+                risk=str(body.get("risk") or "safe"),
+                tags=body.get("tags"),
+                notes=str(body.get("notes") or ""),
+            )
+            self._send_json(200, {"ok": True, "command": created})
+            return
+
+        if path == "/api/commands/delete":
+            self.app.commands.delete_custom_command(str(body.get("id") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/commands/favorite":
+            fav_val = body.get("favorite")
+            state = self.app.commands.toggle_favorite(
+                str(body.get("id") or ""),
+                None if fav_val is None else bool(fav_val),
+            )
+            self._send_json(200, {"ok": True, "favorite": state})
+            return
+
+        # ── Community Plugin SDK & Security Controls ───────────────────────
+        if path == "/api/plugins/toggle":
+            updated = self.app.plugins.set_plugin_enabled(
+                str(body.get("pluginId") or ""),
+                bool(body.get("enabled", True)),
+            )
+            self._send_json(200, {"ok": True, "plugin": updated})
+            return
+
+        if path == "/api/plugins/validate":
+            raw_p = str(body.get("path") or "").strip()
+            pid = str(body.get("pluginId") or "").strip()
+            target = Path(raw_p).expanduser() if raw_p else (self.app.paths.plugins_dir / pid)
+            report = validate_plugin_dir(target, run_probe=True)
+            self._send_json(200, {"ok": report["ok"], "report": report})
+            return
+
+        if path == "/api/plugins/init":
+            pid = str(body.get("pluginId") or "").strip()
+            created = scaffold_plugin(
+                self.app.paths.plugins_dir,
+                pid,
+                name=str(body.get("name") or ""),
+                author=str(body.get("author") or "Community Developer"),
+            )
+            self._send_json(200, {"ok": True, "path": str(created), "plugins": self.app.plugins.list_plugins()})
+            return
+
+        # ── Privacy-Safe Crash Reports & GitHub Feedback ───────────────────
+        if path == "/api/support/crashes":
+            rec = self.app.crashes.record_crash(
+                source=str(body.get("source") or "frontend"),
+                error_type=str(body.get("errorType") or "ClientError"),
+                message=str(body.get("message") or ""),
+                stack=str(body.get("stack") or ""),
+                app_tab=str(body.get("tab") or ""),
+                force=bool(body.get("force", False)),
+            )
+            self._send_json(200, {"ok": True, "crash": rec, "crashes": self.app.crashes.list_crashes(limit=20)})
+            return
+
+        if path == "/api/support/crashes/delete":
+            self.app.crashes.delete_crash(str(body.get("id") or ""))
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/support/crashes/clear":
+            removed = self.app.crashes.clear_crashes()
+            self._send_json(200, {"ok": True, "cleared": removed})
+            return
+
+        if path == "/api/support/feedback/preview":
+            installed = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
+            bundle = self.app.crashes.build_feedback_bundle(
+                kind=str(body.get("kind") or "bug"),
+                title=str(body.get("title") or ""),
+                description=str(body.get("description") or ""),
+                crash_id=str(body.get("crashId") or ""),
+                include_diagnostics=bool(body.get("includeDiagnostics", True)),
+                installed_cli_ids=installed,
+            )
+            self._send_json(200, {"ok": True, "bundle": bundle})
+            return
+
+        if path == "/api/support/feedback/submit":
+            installed = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
+            res = self.app.crashes.submit_via_gh_cli(
+                kind=str(body.get("kind") or "bug"),
+                title=str(body.get("title") or ""),
+                description=str(body.get("description") or ""),
+                crash_id=str(body.get("crashId") or ""),
+                include_diagnostics=bool(body.get("includeDiagnostics", True)),
+                installed_cli_ids=installed,
+            )
+            self._send_json(200, res)
             return
 
         self._send_json(404, {"ok": False, "error": "Not found"})

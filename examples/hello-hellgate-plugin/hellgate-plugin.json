@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "hello-hellgate-plugin",
+  "name": "Hello Hell'sGate",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "MadBoy11",
+  "license": "MIT",
+  "description": "Community Hell'sGate extension: Hello Hell'sGate.",
+  "permissions": [
+    "commands:contribute",
+    "ui:widget"
+  ],
+  "entrypoints": {
+    "python": "plugin.py",
+    "commands": "commands.json"
+  }
+}

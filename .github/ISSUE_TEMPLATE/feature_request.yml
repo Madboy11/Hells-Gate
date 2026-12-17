@@ -1,0 +1,17 @@
+name: Feature Request or Feedback
+description: Suggest a new OS command, plugin hook, UI improvement, or workflow integration.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Hell'sGate to do?
+      description: Explain the workflow, target OS, or plugin capability.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Optional screenshots (with no secrets) or CLI output.

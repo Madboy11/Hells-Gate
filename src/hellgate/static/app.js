@@ -16,6 +16,10 @@ let VAULT_CAT = "all";
 let VAULT_VIEW = "reader";
 let LAUNCH_CWD = "";
 let CWD_MODAL_DIR = "~";
+let CMD_OS = "all";
+let CMD_CAT = "all";
+let CMD_FAVS = false;
+let ACCT_MODAL_PLAT = "agy";
 let GRAPH_DATA = null;
 let GRAPH_POS = new Map();
 let GRAPH_SELECTED = null;
@@ -54,6 +58,11 @@ const TAB_HEADERS = {
     eyebrow: "Knowledge workspaces",
     title: "Notes & inbox",
     sub: "Browse Markdown vaults, Canvas diagrams, and queued web clippings",
+  },
+  commands: {
+    eyebrow: "Linux · macOS · Windows",
+    title: "Command dictionary",
+    sub: "Cross-OS command reference, custom snippets, safety flags, and plugin command packs",
   },
   agents: {
     eyebrow: "Multi-account foundry",
@@ -434,8 +443,8 @@ function getGuideSpec(tabId) {
         },
         {
           num: "02",
-          title: "Connect installed CLIs & add parallel accounts",
-          desc: "Only CLIs found on this PC can be connected. Create multiple accounts per CLI to run side-by-side terminals while sharing your skills and MCP tools.",
+          title: "Connect CLIs & sign in parallel accounts",
+          desc: "Use Add & sign in to launch isolated OAuth/CLI sign-in (with file keyring isolation), import your active login cleanly, and sync quotas automatically.",
           done: connectedCount > 0,
           btnLabel: "Refresh AGY quotas",
           onClick: () => safeAction(() => loadAgy(true)),
@@ -453,8 +462,39 @@ function getGuideSpec(tabId) {
         },
       ],
     },
+    commands: {
+      title: "Find any Linux, macOS, or Windows command in seconds",
+      steps: [
+        {
+          num: "01",
+          title: "Filter by your target OS shell",
+          desc: "Switch between All OS, Linux, macOS, PowerShell, and Win CMD to compare exact side-by-side syntax and flag differences.",
+          done: CMD_OS !== "all",
+        },
+        {
+          num: "02",
+          title: "Press '/' for instant fuzzy search",
+          desc: "Search tasks, tools, flags, or error workflows across categories, check Elevated/Destructive warnings before copying, and star favorites.",
+          done: CMD_FAVS,
+          btnLabel: "Focus search",
+          onClick: () => document.getElementById("cmd-search")?.focus(),
+        },
+        {
+          num: "03",
+          title: "Save personal snippets or community packs",
+          desc: "Click Add command for personal commands, or install verified community command packs inside Settings -> Community Plugins SDK.",
+          done: Boolean(STATE && STATE.commands && STATE.commands.commands && STATE.commands.commands.some(c => c.source === "custom")),
+          btnLabel: "Add custom command",
+          onClick: () => {
+            const card = document.getElementById("cmd-add-card");
+            if (card) card.style.display = "block";
+            document.getElementById("cmd-add-title")?.focus();
+          },
+        },
+      ],
+    },
     settings: {
-      title: "Configure port, webapp browser profile & terminal launcher",
+      title: "Configure launcher, community plugin security & GitHub support",
       steps: [
         {
           num: "01",
@@ -464,17 +504,17 @@ function getGuideSpec(tabId) {
         },
         {
           num: "02",
-          title: "Match browser profile & terminal emulator",
-          desc: "Set your Brave/Chrome profile directory (e.g. Profile 1) for `hellgate toggle` windows and override terminal (`auto`, `kitty`, `wt.exe`) if desired.",
-          done: Boolean(STATE && STATE.settings && STATE.settings.preferredTerminal),
+          title: "Review plugins before trusting SHA-256 hashes",
+          desc: "Community plugins stay disabled until validated and pinned. Tampered files are blocked cleanly with zero access to your secret vault.",
+          done: Boolean(STATE && (STATE.plugins || []).some(p => p.enabled)),
         },
         {
           num: "03",
-          title: "Sync pathways to Markdown automatically",
-          desc: "Keep auto-export enabled to mirror custom study roadmaps as clean Markdown checklists inside your default workspace.",
-          done: Boolean(STATE && STATE.settings && STATE.settings.syncPathwaysToMarkdown),
-          btnLabel: "Save settings",
-          onClick: () => document.getElementById("btn-save-settings")?.click(),
+          title: "Preview sanitized crash logs & send feedback",
+          desc: "All local crash reports strip usernames, home directories, emails, and keys before you ever preview or open an issue on GitHub.",
+          done: Boolean(STATE && STATE.settings && STATE.settings.crashCollectionEnabled !== false),
+          btnLabel: "Open Feedback",
+          onClick: () => document.getElementById("fb-title")?.focus(),
         },
       ],
     },
@@ -612,6 +652,8 @@ function renderAll() {
   document.getElementById("nav-ov").textContent = `${pathways.length}p`;
   document.getElementById("nav-study").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
   document.getElementById("nav-raw").textContent = String(STATE.totalRaw || 0);
+  const navCmds = document.getElementById("nav-cmds");
+  if (navCmds) navCmds.textContent = String((STATE.commands && STATE.commands.total) || 0);
   document.getElementById("nav-agents").textContent = `${connPlats.length}/${installedPlats.length}`;
   document.getElementById("nav-port").textContent = String(STATE.system.port);
 
@@ -634,10 +676,14 @@ function renderAll() {
   renderHorizonChart(activePw);
   populateLaunchCwdSelects();
   renderOverview();
+  renderPluginWidgets();
   renderStudyTab();
   renderWorkspacesTab();
+  renderCommandsTab();
   renderAgentsAndKeys();
   renderSettingsTab();
+  renderPluginsSection();
+  renderSupportSection();
   renderPageGuide();
 }
 
@@ -2759,6 +2805,8 @@ function renderAgentsAndKeys() {
             const gem = (a.usage_families && a.usage_families.gemini) || {};
             const ident = a.identity || {};
             const isAct = a.name === agy.active;
+            const stText = String(a.status || "standby");
+            const stNeedsLogin = stText === "auth_missing" || stText === "auth_expired";
             tbody.appendChild(
               el("tr", null, [
                 el("td", null, [
@@ -2771,12 +2819,27 @@ function renderAgentsAndKeys() {
                 ]),
                 el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
                 el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
-                el("td", null, [el("span", { className: "pill", textContent: a.status || "standby" })]),
+                el("td", null, [el("span", { className: `pill ${stNeedsLogin ? "warn" : (stText === "active" || stText === "healthy" ? "ok" : "")}`, textContent: stText })]),
                 el("td", { className: "col-right" }, [
                   el("div", { className: "row-actions" }, [
-                    el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, a.name)) }),
+                    stNeedsLogin
+                      ? el("button", { type: "button", className: "btn sm accent", textContent: "Sign in", onClick: () => safeAction(() => launchAccountAuth(p.id, item.name)) })
+                      : el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, a.name)) }),
                     !isAct
                       ? el("button", { type: "button", className: "btn sm", textContent: "Set default", onClick: () => safeAction(() => agyAction("switch", a.name)) })
+                      : null,
+                    !isAct
+                      ? el("button", {
+                          type: "button",
+                          className: "btn sm danger",
+                          textContent: "Delete",
+                          onClick: () => safeAction(async () => {
+                            if (!confirm(`Remove account '${a.name}' from AGY manager?`)) return;
+                            await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: a.name, source: "agy-cli-manager" });
+                            showToast(`Removed '${a.name}'`);
+                            await refreshState();
+                          }),
+                        })
                       : null,
                   ]),
                 ]),
@@ -2784,6 +2847,7 @@ function renderAgentsAndKeys() {
             );
           } else {
             const pr = item.profile;
+            const isAuthed = Boolean(pr.authenticated);
             tbody.appendChild(
               el("tr", null, [
                 el("td", null, [
@@ -2792,13 +2856,16 @@ function renderAgentsAndKeys() {
                 ]),
                 el("td", null, [
                   el("div", { textContent: pr.accountEmail || "-" }),
-                  el("div", { className: "count-mono", textContent: "isolated profile" }),
+                  el("div", { className: "count-mono", textContent: pr.authDetail || "isolated profile" }),
                 ]),
                 el("td", null, [el("span", { className: "count-mono", textContent: "-" })]),
                 el("td", null, [el("span", { className: "count-mono", textContent: "-" })]),
-                el("td", null, [el("span", { className: "pill", textContent: "ready" })]),
+                el("td", null, [el("span", { className: `pill ${isAuthed ? "ok" : "warn"}`, textContent: isAuthed ? "ready" : "needs sign-in" })]),
                 el("td", { className: "col-right" }, [
                   el("div", { className: "row-actions" }, [
+                    !isAuthed
+                      ? el("button", { type: "button", className: "btn sm accent", textContent: "Sign in", onClick: () => safeAction(() => launchAccountAuth(p.id, pr.name)) })
+                      : null,
                     el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
                     !pr.isDefault
                       ? el("button", {
@@ -2816,7 +2883,7 @@ function renderAgentsAndKeys() {
                       className: "btn sm danger",
                       textContent: "Delete",
                       onClick: () => safeAction(async () => {
-                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
+                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name, source: "hellgate" });
                         await refreshState();
                       }),
                     }),
@@ -2848,15 +2915,21 @@ function renderAgentsAndKeys() {
         profContainer.appendChild(el("span", { className: "count-mono", textContent: "No isolated profiles configured yet" }));
       } else {
         (p.profiles || []).forEach(pr => {
+          const isAuthed = Boolean(pr.authenticated);
           profContainer.appendChild(
             el("div", { className: "profile-row" }, [
               el("div", { style: "min-width:0;" }, [
                 el("strong", { textContent: pr.label || pr.name }),
                 pr.accountEmail ? el("span", { className: "count-mono", textContent: ` · ${pr.accountEmail}` }) : null,
                 " ",
+                el("span", { className: `pill ${isAuthed ? "ok" : "warn"}`, textContent: isAuthed ? "Ready" : "Needs sign-in" }),
+                " ",
                 pr.isDefault ? el("span", { className: "pill ok", textContent: "Default" }) : null,
               ]),
               el("div", { className: "row-actions" }, [
+                !isAuthed
+                  ? el("button", { type: "button", className: "btn sm accent", textContent: "Sign in", onClick: () => safeAction(() => launchAccountAuth(p.id, pr.name)) })
+                  : null,
                 el("button", { type: "button", className: "btn sm primary", textContent: "Run parallel", onClick: () => safeAction(() => launchPlatformSession(p.id, pr.name)) }),
                 pr.source === "hellgate" && !pr.isDefault
                   ? el("button", {
@@ -2875,7 +2948,7 @@ function renderAgentsAndKeys() {
                       className: "btn sm danger",
                       textContent: "Delete",
                       onClick: () => safeAction(async () => {
-                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name });
+                        await apiPost("/api/platforms/profile/delete", { platformId: p.id, name: pr.name, source: "hellgate" });
                         await refreshState();
                       }),
                     })
@@ -2893,16 +2966,6 @@ function renderAgentsAndKeys() {
       value: p.binaryPath || "",
       placeholder: `Custom binary path (default: ${p.binaryName})`,
       "aria-label": `Binary path for ${p.label}`,
-    });
-    const nameInp = el("input", {
-      type: "text",
-      placeholder: "Account name",
-      "aria-label": `Account name for ${p.label}`,
-    });
-    const emailInp = el("input", {
-      type: "text",
-      placeholder: "Email (optional)",
-      "aria-label": `Email for ${p.label}`,
     });
 
     const descText = ((p.config && p.config.description) || "").replace(/\.$/, "");
@@ -2952,19 +3015,22 @@ function renderAgentsAndKeys() {
         ]),
         el("div", { className: "sub", style: "margin-top:0;", textContent: descText }),
         bodyContent,
-        el("div", { className: "plat-add-grid" }, [
-          nameInp,
-          emailInp,
-          el("button", {
-            type: "button",
-            className: "btn sm",
-            textContent: "Add account",
-            onClick: () => safeAction(async () => {
-              await apiPost("/api/platforms/profile", { platformId: p.id, name: nameInp.value.trim(), accountEmail: emailInp.value.trim() });
-              showToast(`Added isolated profile '${nameInp.value.trim()}' for ${p.id}`);
-              await refreshState();
+        el("div", { className: "plat-add-bar" }, [
+          el("span", { className: "count-mono", textContent: "Shared skills & MCP configs stay synced across accounts" }),
+          el("div", { className: "row-actions" }, [
+            el("button", {
+              type: "button",
+              className: "btn sm accent",
+              textContent: "+ Add & sign in account",
+              onClick: () => openAddAccountModal(p, "auth"),
             }),
-          }),
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Import active login",
+              onClick: () => openAddAccountModal(p, "import"),
+            }),
+          ]),
         ]),
         el("details", { className: "plat-bin-details" }, [
           el("summary", { textContent: "Binary path & override" }),
@@ -3434,7 +3500,236 @@ function renderSchedule() {
   }
 }
 
-// ── SETTINGS ───────────────────────────────────────────────────────────────
+// ── ACCOUNT ADD & AUTH MODAL ───────────────────────────────────────────────
+
+function openAddAccountModal(plat, defaultMode = "auth") {
+  ACCT_MODAL_PLAT = (plat && plat.id) || "agy";
+  const mod = document.getElementById("acct-modal");
+  if (!mod) return;
+  document.getElementById("acct-modal-title").textContent = `Add account · ${(plat && plat.label) || ACCT_MODAL_PLAT}`;
+  document.getElementById("acct-modal-sub").textContent =
+    ACCT_MODAL_PLAT === "agy"
+      ? "Sign in with a separate Google account in isolated storage and sync quotas with agy-cli-manager"
+      : `Create an isolated profile directory on ${ACCT_MODAL_PLAT} with shared host skills & MCP tools`;
+  document.getElementById("acct-modal-name").value = "";
+  document.getElementById("acct-modal-email").value = "";
+  document.getElementById("acct-modal-nobrowser").checked = false;
+  document.getElementById("acct-modal-status").textContent = "Skills & MCP tools stay shared";
+  document.getElementById("btn-acct-refresh").style.display = "none";
+  const radio = mod.querySelector(`input[name="acct-mode"][value="${defaultMode}"]`) || mod.querySelector('input[name="acct-mode"][value="auth"]');
+  if (radio) radio.checked = true;
+  syncAccountModalModeUI();
+  mod.style.display = "flex";
+  setTimeout(() => document.getElementById("acct-modal-name")?.focus(), 40);
+}
+
+function closeAddAccountModal() {
+  const mod = document.getElementById("acct-modal");
+  if (mod) mod.style.display = "none";
+}
+
+function syncAccountModalModeUI() {
+  const mod = document.getElementById("acct-modal");
+  if (!mod) return;
+  const sel = mod.querySelector('input[name="acct-mode"]:checked');
+  const mode = (sel && sel.value) || "auth";
+  const nbRow = document.getElementById("acct-nobrowser-row");
+  if (nbRow) nbRow.style.display = mode === "auth" ? "flex" : "none";
+  const subBtn = document.getElementById("btn-acct-submit");
+  if (subBtn) {
+    subBtn.textContent = mode === "auth" ? "Add & launch sign-in" : (mode === "import" ? "Import active login" : "Create profile");
+  }
+}
+
+async function launchAccountAuth(platformId, name) {
+  const cwd = getActiveLaunchCwd();
+  const res = await apiPost("/api/platforms/profile/auth", { platformId, name, cwd });
+  showToast(`Opened sign-in terminal for '${name}' via ${res.terminal}. Complete login there, then click Refresh.`);
+}
+
+// ── TRUSTED PLUGIN WIDGETS ─────────────────────────────────────────────────
+
+function renderPluginWidgets() {
+  const wrap = document.getElementById("ov-plugin-widgets-wrap");
+  const grid = document.getElementById("ov-plugin-widgets");
+  if (!wrap || !grid) return;
+  clearNode(grid);
+  const widgets = (STATE && STATE.pluginWidgets) || [];
+  wrap.style.display = widgets.length > 0 ? "block" : "none";
+  widgets.forEach(w => {
+    const statRow = (w.stats && w.stats.length > 0)
+      ? el("div", { className: "chips" }, w.stats.map(st => el("span", { className: "pill", textContent: `${st.label}: ${st.value}` })))
+      : null;
+    const itemList = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
+    (w.items || []).forEach(it => {
+      itemList.appendChild(
+        el("div", { className: "profile-row", style: "flex-direction:column;align-items:stretch;gap:6px;" }, [
+          el("strong", { textContent: it.title }),
+          it.detail ? el("div", { className: "sub", textContent: it.detail }) : null,
+          it.command ? el("div", { className: "row-actions", style: "justify-content:space-between;" }, [
+            el("code", { className: "count-mono", textContent: it.command }),
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Copy",
+              onClick: () => safeAction(() => copyCmdText(it.command, "plugin command")),
+            }),
+          ]) : null,
+        ])
+      );
+    });
+    grid.appendChild(
+      el("div", { className: "plugin-widget-card" }, [
+        el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+          el("div", null, [
+            el("h3", { textContent: w.title }),
+            w.subtitle ? el("div", { className: "card-desc", style: "margin-bottom:0;", textContent: w.subtitle }) : null,
+          ]),
+          el("span", { className: "pill ok", textContent: w.badge || w.pluginName }),
+        ]),
+        statRow,
+        itemList,
+      ])
+    );
+  });
+}
+
+// ── CROSS-PLATFORM COMMAND DICTIONARY ──────────────────────────────────────
+
+async function copyCmdText(text, label = "command") {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+  } else {
+    const ta = el("textarea", { value: text, style: "position:fixed;opacity:0;" });
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+  showToast(`Copied ${label}`);
+}
+
+function renderCommandsTab() {
+  const host = document.getElementById("cmd-cards-grid");
+  const catBox = document.getElementById("cmd-cat-pills");
+  const totalLbl = document.getElementById("cmd-total-count");
+  if (!host || !catBox) return;
+
+  const pack = (STATE && STATE.commands) || { hostOs: "linux", categories: [], total: 0, commands: [] };
+  const allCmds = pack.commands || [];
+  const cats = ["all", ...(pack.categories || [])];
+  if (CMD_CAT !== "all" && !cats.includes(CMD_CAT)) CMD_CAT = "all";
+
+  if (totalLbl) totalLbl.textContent = `${allCmds.length} commands`;
+
+  clearNode(catBox);
+  cats.forEach(c => {
+    catBox.appendChild(
+      el("button", {
+        type: "button",
+        className: `chip ${CMD_CAT === c ? "active" : ""}`,
+        textContent: c === "all" ? "All categories" : c,
+        onClick: () => {
+          CMD_CAT = c;
+          renderCommandsTab();
+        },
+      })
+    );
+  });
+
+  const q = ((document.getElementById("cmd-search") && document.getElementById("cmd-search").value) || "").trim().toLowerCase();
+  const riskF = (document.getElementById("cmd-risk-filter") && document.getElementById("cmd-risk-filter").value) || "all";
+
+  const filtered = allCmds.filter(it => {
+    if (CMD_CAT !== "all" && it.category !== CMD_CAT) return false;
+    if (CMD_FAVS && !it.favorite) return false;
+    if (riskF !== "all" && it.risk !== riskF) return false;
+    if (CMD_OS !== "all" && !it[CMD_OS]) return false;
+    if (q) {
+      const hay = [it.id, it.category, it.title, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd, ...(it.tags || []), ...(it.flags || [])].join(" ").toLowerCase();
+      if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
+    }
+    return true;
+  });
+
+  clearNode(host);
+  if (filtered.length === 0) {
+    host.appendChild(el("div", { className: "card", style: "grid-column:1 / -1;" }, [
+      el("div", { className: "sub", textContent: "No commands match the current search and OS filters" }),
+    ]));
+    return;
+  }
+
+  const osRowsMeta = [
+    { key: "linux", label: "Linux" },
+    { key: "macos", label: "macOS" },
+    { key: "windowsPs", label: "Win PowerShell" },
+    { key: "windowsCmd", label: "Win CMD" },
+  ];
+
+  filtered.forEach(it => {
+    const visibleOs = CMD_OS === "all" ? osRowsMeta.filter(o => Boolean(it[o.key])) : osRowsMeta.filter(o => o.key === CMD_OS && Boolean(it[o.key]));
+    const riskCls = it.risk === "destructive" ? "warn" : (it.risk === "elevated" ? "" : "ok");
+
+    host.appendChild(
+      el("article", { className: "cmd-card" }, [
+        el("div", { className: "cmd-card-head" }, [
+          el("div", { style: "min-width:0;" }, [
+            el("div", { className: "chips", style: "margin-bottom:6px;" }, [
+              el("span", { className: "pill", textContent: it.category }),
+              el("span", { className: `pill ${riskCls}`, textContent: it.risk }),
+              it.source !== "builtin" ? el("span", { className: "pill", textContent: it.sourceLabel || it.source }) : null,
+            ]),
+            el("h3", { textContent: it.title }),
+          ]),
+          el("div", { className: "row-actions", style: "flex-shrink:0;" }, [
+            el("button", {
+              type: "button",
+              className: `btn sm ${it.favorite ? "accent" : ""}`,
+              textContent: it.favorite ? "Starred" : "Star",
+              onClick: () => safeAction(async () => {
+                await apiPost("/api/commands/favorite", { id: it.id });
+                await refreshState();
+              }),
+            }),
+            it.source === "custom"
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm danger",
+                  textContent: "Delete",
+                  onClick: () => safeAction(async () => {
+                    await apiPost("/api/commands/delete", { id: it.id });
+                    showToast("Custom command removed");
+                    await refreshState();
+                  }),
+                })
+              : null,
+          ]),
+        ]),
+        it.summary ? el("p", { className: "card-desc", style: "margin-bottom:0;", textContent: it.summary }) : null,
+        it.warning ? el("div", { className: "cmd-warn-note", textContent: `Caution: ${it.warning}` }) : null,
+        el("div", { className: "cmd-os-stack" }, visibleOs.map(o =>
+          el("div", { className: `cmd-os-row ${pack.hostOs === o.key ? "is-host" : ""}` }, [
+            el("span", { className: "cmd-os-tag", textContent: pack.hostOs === o.key ? `${o.label} *` : o.label }),
+            el("pre", { className: "cmd-code", textContent: it[o.key] }),
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Copy",
+              onClick: () => safeAction(() => copyCmdText(it[o.key], o.label)),
+            }),
+          ])
+        )),
+        (it.flags && it.flags.length > 0)
+          ? el("div", { className: "cmd-flags" }, it.flags.map(fl => el("span", { className: "cmd-flag-chip", textContent: fl })))
+          : null,
+      ])
+    );
+  });
+}
+
+// ── SETTINGS, PLUGINS SDK & PRIVACY-SAFE SUPPORT ───────────────────────────
 
 function renderSettingsTab() {
   const s = (STATE && STATE.settings) || {};
@@ -3443,17 +3738,184 @@ function renderSettingsTab() {
   document.getElementById("set-browser").value = s.browserProfile || "";
   document.getElementById("set-term").value = s.preferredTerminal || "auto";
   document.getElementById("set-sync-md").checked = s.syncPathwaysToMarkdown !== false;
+  const crashChk = document.getElementById("set-crash-collect");
+  if (crashChk) crashChk.checked = s.crashCollectionEnabled !== false;
+}
+
+function renderPluginsSection() {
+  const list = document.getElementById("plugins-list");
+  const dirLbl = document.getElementById("plugins-dir-label");
+  if (!list || !STATE) return;
+  if (dirLbl) dirLbl.textContent = `Plugins folder: ${STATE.pluginsDir || ""}`;
+  clearNode(list);
+  const plugins = STATE.plugins || [];
+  if (plugins.length === 0) {
+    list.appendChild(el("div", { className: "sub", textContent: "No community plugins installed yet — copy verified plugins into the folder above or scaffold one below" }));
+    return;
+  }
+  plugins.forEach(pl => {
+    const trustCls = pl.trustStatus === "trusted" ? "ok" : (pl.trustStatus === "tampered" || pl.trustStatus === "invalid" ? "warn" : "");
+    list.appendChild(
+      el("div", { className: `plugin-row ${pl.trustStatus === "tampered" ? "is-tampered" : ""}` }, [
+        el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+          el("div", null, [
+            el("strong", { textContent: `${pl.name} (${pl.id})` }),
+            el("span", { className: "count-mono", style: "margin-left:8px;", textContent: `v${pl.version} · ${pl.author}` }),
+            pl.description ? el("div", { className: "sub", style: "margin-top:4px;", textContent: pl.description }) : null,
+          ]),
+          el("div", { className: "row-actions" }, [
+            el("span", { className: `pill ${trustCls}`, textContent: pl.trustStatus }),
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Validate",
+              onClick: () => safeAction(async () => {
+                const res = await apiPost("/api/plugins/validate", { pluginId: pl.id });
+                if (res.ok) showToast(`Plugin '${pl.id}' passed schema, AST & sandbox checks`);
+                else showToast(`Validation failed: ${(res.report && res.report.errors || []).join("; ")}`);
+                await refreshState();
+              }),
+            }),
+            el("button", {
+              type: "button",
+              className: `btn sm ${pl.enabled ? "danger" : "accent"}`,
+              textContent: pl.enabled ? "Disable" : "Trust & enable",
+              onClick: () => safeAction(async () => {
+                if (!pl.enabled) {
+                  const ok = confirm(`Enable '${pl.name}' (${pl.id})?\nPermissions: ${(pl.permissions || []).join(", ") || "none"}\nSHA-256: ${(pl.currentHash || "").slice(0, 16)}`);
+                  if (!ok) return;
+                }
+                await apiPost("/api/plugins/toggle", { pluginId: pl.id, enabled: !pl.enabled });
+                showToast(`${pl.id} ${!pl.enabled ? "trusted & enabled" : "disabled"}`);
+                await refreshState();
+              }),
+            }),
+          ]),
+        ]),
+        el("div", { className: "chips" }, [
+          el("span", { className: "count-mono", textContent: `sha256:${(pl.currentHash || "").slice(0, 14)}` }),
+          ...(pl.permissions || []).map(prm => el("span", { className: "pill", textContent: prm })),
+        ]),
+        (pl.errors && pl.errors.length > 0)
+          ? el("div", { className: "cmd-warn-note", textContent: pl.errors.join(" | ") })
+          : null,
+      ])
+    );
+  });
+}
+
+function renderSupportSection() {
+  const crashList = document.getElementById("crash-list");
+  const crashSel = document.getElementById("fb-crash-select");
+  const diagLbl = document.getElementById("fb-diag-summary");
+  const ghBtn = document.getElementById("btn-fb-gh");
+  if (!crashList || !STATE) return;
+
+  const diag = STATE.diagnostics || {};
+  if (diagLbl) {
+    diagLbl.textContent = `${diag.os || ""} (${diag.machine || ""}) · Py ${diag.python || ""} · CLIs: ${(diag.installedClis || []).join(", ") || "none"}`;
+  }
+
+  const crashes = STATE.crashes || [];
+  if (crashSel) {
+    const prev = crashSel.value;
+    clearNode(crashSel);
+    crashSel.appendChild(el("option", { value: "", textContent: "None attached" }));
+    crashes.forEach(c => {
+      crashSel.appendChild(el("option", { value: c.id, textContent: `${c.errorType} · ${c.message.slice(0, 48)} (${c.id})` }));
+    });
+    if ([...crashSel.options].some(o => o.value === prev)) crashSel.value = prev;
+  }
+
+  clearNode(crashList);
+  if (crashes.length === 0) {
+    crashList.appendChild(el("div", { className: "sub", textContent: "No sanitized local crashes recorded" }));
+  } else {
+    crashes.forEach(c => {
+      const pre = el("pre", { className: "log-view", style: "display:none;margin-top:6px;", textContent: c.sanitizedJson });
+      crashList.appendChild(
+        el("div", { className: "crash-row" }, [
+          el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+            el("div", null, [
+              el("strong", { textContent: `${c.errorType}: ${c.message}` }),
+              el("div", { className: "count-mono", textContent: `${c.source}${c.tab ? " · #" + c.tab : ""} · ${c.createdAt}` }),
+            ]),
+            el("div", { className: "row-actions" }, [
+              el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: "Inspect",
+                onClick: () => { pre.style.display = pre.style.display === "none" ? "block" : "none"; },
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm accent",
+                textContent: "Attach",
+                onClick: () => {
+                  if (crashSel) crashSel.value = c.id;
+                  const ti = document.getElementById("fb-title");
+                  if (ti && !ti.value.trim()) ti.value = `[Bug] ${c.errorType}: ${c.message.slice(0, 64)}`;
+                  safeAction(previewFeedbackPayload);
+                },
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm danger",
+                textContent: "Delete",
+                onClick: () => safeAction(async () => {
+                  await apiPost("/api/support/crashes/delete", { id: c.id });
+                  await refreshState();
+                }),
+              }),
+            ]),
+          ]),
+          pre,
+        ])
+      );
+    });
+  }
+
+  // Probe gh availability lightly via preview helper once
+  if (ghBtn && !ghBtn.dataset.checked) {
+    ghBtn.dataset.checked = "1";
+    apiPost("/api/support/feedback/preview", { kind: "bug", title: "probe", description: "", includeDiagnostics: false })
+      .then(res => {
+        if (res && res.bundle && res.bundle.ghAvailable) ghBtn.style.display = "inline-flex";
+      })
+      .catch(() => {});
+  }
+}
+
+async function previewFeedbackPayload() {
+  const res = await apiPost("/api/support/feedback/preview", {
+    kind: document.getElementById("fb-kind").value,
+    title: document.getElementById("fb-title").value.trim(),
+    description: document.getElementById("fb-desc").value.trim(),
+    crashId: document.getElementById("fb-crash-select").value,
+    includeDiagnostics: document.getElementById("fb-include-diag").checked,
+  });
+  const b = res.bundle;
+  document.getElementById("fb-preview-wrap").style.display = "block";
+  document.getElementById("fb-preview-body").textContent = `Title: ${b.title}\nLabels: ${b.label}\nRepo: ${b.repo}\n\n${b.body}`;
+  return b;
 }
 
 // ── STATIC EVENT WIRING ────────────────────────────────────────────────────
 
 function wireStaticListeners() {
   document.querySelectorAll("#nav button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-  document.querySelectorAll(".subtab").forEach(btn => btn.addEventListener("click", () => selectStudySubtab(btn.dataset.studytab)));
+  document.querySelectorAll("[data-studytab]").forEach(btn => btn.addEventListener("click", () => selectStudySubtab(btn.dataset.studytab)));
   document.querySelectorAll("[data-focus]").forEach(btn => btn.addEventListener("click", () => safeAction(() => focusAct(btn.dataset.focus))));
 
   document.getElementById("aside-focus-btn").addEventListener("click", () => safeAction(() => focusAct("toggle")));
   document.getElementById("aside-notes-btn").addEventListener("click", () => safeAction(() => apiPost("/api/open-obsidian", { path: "" })));
+  document.getElementById("aside-feedback-btn")?.addEventListener("click", () => {
+    switchTab("settings");
+    setTimeout(() => {
+      document.getElementById("support-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("fb-title")?.focus();
+    }, 80);
+  });
   document.getElementById("btn-refresh-all").addEventListener("click", () => safeAction(refreshState));
   document.getElementById("btn-new-pathway-top").addEventListener("click", () => { switchTab("study"); showPathwayBuilder(true); });
   document.getElementById("btn-ov-open-study").addEventListener("click", () => switchTab("study"));
@@ -3527,15 +3989,19 @@ function wireStaticListeners() {
   }));
   document.getElementById("syl-search").addEventListener("input", renderActivePathway);
 
-  // `/` keyboard shortcut focuses Study filter
+  // `/` keyboard shortcut focuses Study filter OR Command search
   window.addEventListener("keydown", ev => {
     if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     const studyTab = document.getElementById("tab-study");
+    const cmdTab = document.getElementById("tab-commands");
     if (studyTab && studyTab.classList.contains("active")) {
       ev.preventDefault();
       document.getElementById("syl-search").focus();
+    } else if (cmdTab && cmdTab.classList.contains("active")) {
+      ev.preventDefault();
+      document.getElementById("cmd-search").focus();
     }
   });
 
@@ -3915,10 +4381,166 @@ function wireStaticListeners() {
       browserProfile: document.getElementById("set-browser").value.trim(),
       preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
       syncPathwaysToMarkdown: document.getElementById("set-sync-md").checked,
+      crashCollectionEnabled: document.getElementById("set-crash-collect").checked,
     });
     showToast("Settings saved");
     await refreshState();
   }));
+
+  // Add Account Modal listeners
+  document.getElementById("btn-acct-close")?.addEventListener("click", closeAddAccountModal);
+  document.getElementById("acct-modal")?.addEventListener("click", ev => {
+    if (ev.target && ev.target.id === "acct-modal") closeAddAccountModal();
+  });
+  document.querySelectorAll('#acct-modal input[name="acct-mode"]').forEach(r => r.addEventListener("change", syncAccountModalModeUI));
+  document.getElementById("btn-acct-refresh")?.addEventListener("click", () => safeAction(async () => {
+    await loadAgy(true);
+    await refreshState();
+    showToast("Accounts refreshed");
+  }));
+  document.getElementById("btn-acct-submit")?.addEventListener("click", () => safeAction(async () => {
+    const mod = document.getElementById("acct-modal");
+    const mode = (mod.querySelector('input[name="acct-mode"]:checked') || {}).value || "auth";
+    const name = document.getElementById("acct-modal-name").value.trim();
+    const accountEmail = document.getElementById("acct-modal-email").value.trim();
+    const noBrowser = document.getElementById("acct-modal-nobrowser").checked;
+    const cwd = getActiveLaunchCwd();
+    const res = await apiPost("/api/platforms/profile", {
+      platformId: ACCT_MODAL_PLAT,
+      name,
+      accountEmail,
+      mode,
+      noBrowser,
+      cwd,
+    });
+    if (mode === "auth") {
+      document.getElementById("acct-modal-status").textContent =
+        `Terminal opened (${res.terminal}). Finish Google/CLI login there, then click Refresh accounts.`;
+      document.getElementById("btn-acct-refresh").style.display = "inline-flex";
+      showToast(`Sign-in launched for '${name}' via ${res.terminal}`);
+      await refreshState();
+    } else {
+      closeAddAccountModal();
+      showToast(mode === "import" ? `Imported active login into '${name}'` : `Created profile '${name}'`);
+      await refreshState();
+    }
+  }));
+
+  // Command Dictionary listeners
+  document.querySelectorAll("#cmd-os-seg [data-cmdos]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      CMD_OS = btn.dataset.cmdos || "all";
+      document.querySelectorAll("#cmd-os-seg [data-cmdos]").forEach(b => b.classList.toggle("active", b === btn));
+      renderCommandsTab();
+    });
+  });
+  document.getElementById("cmd-search")?.addEventListener("input", renderCommandsTab);
+  document.getElementById("cmd-risk-filter")?.addEventListener("change", renderCommandsTab);
+  document.getElementById("btn-cmd-favs")?.addEventListener("click", ev => {
+    CMD_FAVS = !CMD_FAVS;
+    ev.currentTarget.classList.toggle("accent", CMD_FAVS);
+    ev.currentTarget.setAttribute("aria-pressed", String(CMD_FAVS));
+    renderCommandsTab();
+  });
+  document.getElementById("btn-cmd-toggle-add")?.addEventListener("click", () => {
+    const c = document.getElementById("cmd-add-card");
+    if (c) c.style.display = c.style.display === "none" ? "block" : "none";
+  });
+  document.getElementById("btn-cmd-close-add")?.addEventListener("click", () => {
+    const c = document.getElementById("cmd-add-card");
+    if (c) c.style.display = "none";
+  });
+  document.getElementById("btn-cmd-save")?.addEventListener("click", () => safeAction(async () => {
+    await apiPost("/api/commands", {
+      title: document.getElementById("cmd-add-title").value.trim(),
+      category: document.getElementById("cmd-add-cat").value.trim(),
+      risk: document.getElementById("cmd-add-risk").value,
+      summary: document.getElementById("cmd-add-summary").value.trim(),
+      linux: document.getElementById("cmd-add-linux").value.trim(),
+      macos: document.getElementById("cmd-add-macos").value.trim(),
+      windowsPs: document.getElementById("cmd-add-winps").value.trim(),
+      windowsCmd: document.getElementById("cmd-add-wincmd").value.trim(),
+      tags: document.getElementById("cmd-add-tags").value.trim(),
+      notes: document.getElementById("cmd-add-notes").value.trim(),
+    });
+    ["cmd-add-title", "cmd-add-summary", "cmd-add-linux", "cmd-add-macos", "cmd-add-winps", "cmd-add-wincmd", "cmd-add-tags", "cmd-add-notes"].forEach(id => {
+      const f = document.getElementById(id);
+      if (f) f.value = "";
+    });
+    document.getElementById("cmd-add-card").style.display = "none";
+    showToast("Saved custom command");
+    await refreshState();
+  }));
+
+  // Plugin SDK listeners
+  document.getElementById("btn-plg-init")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/plugins/init", {
+      pluginId: document.getElementById("plg-init-id").value.trim(),
+      name: document.getElementById("plg-init-name").value.trim(),
+      author: document.getElementById("plg-init-author").value.trim(),
+    });
+    document.getElementById("plg-init-id").value = "";
+    document.getElementById("plg-init-name").value = "";
+    showToast(`Scaffolded starter plugin at ${res.path}`);
+    await refreshState();
+  }));
+
+  // Support & GitHub Feedback listeners
+  document.getElementById("btn-fb-preview")?.addEventListener("click", () => safeAction(previewFeedbackPayload));
+  document.getElementById("btn-fb-github")?.addEventListener("click", () => safeAction(async () => {
+    const b = await previewFeedbackPayload();
+    if (b && b.githubUrl && b.githubUrl.startsWith("https://github.com/")) {
+      window.open(b.githubUrl, "_blank", "noopener,noreferrer");
+    }
+  }));
+  document.getElementById("btn-fb-gh")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/support/feedback/submit", {
+      kind: document.getElementById("fb-kind").value,
+      title: document.getElementById("fb-title").value.trim(),
+      description: document.getElementById("fb-desc").value.trim(),
+      crashId: document.getElementById("fb-crash-select").value,
+      includeDiagnostics: document.getElementById("fb-include-diag").checked,
+    });
+    showToast(`Created GitHub issue: ${res.issueUrl}`);
+  }));
+  document.getElementById("btn-fb-copy")?.addEventListener("click", () => safeAction(async () => {
+    const b = await previewFeedbackPayload();
+    await copyCmdText(`# ${b.title}\n\n${b.body}`, "sanitized report");
+  }));
+  document.getElementById("btn-crash-clear")?.addEventListener("click", () => safeAction(async () => {
+    if (!confirm("Delete all locally stored sanitized crash traces?")) return;
+    await apiPost("/api/support/crashes/clear", {});
+    showToast("Cleared crash log");
+    await refreshState();
+  }));
+
+  // Global client-side scrubbed error capture (fails silently if crashCollectionEnabled=false)
+  let _reportingClientErr = false;
+  window.addEventListener("error", ev => {
+    if (_reportingClientErr || !STATE || !STATE.settings || STATE.settings.crashCollectionEnabled === false) return;
+    _reportingClientErr = true;
+    apiPost("/api/support/crashes", {
+      source: "frontend",
+      errorType: (ev.error && ev.error.name) || "WindowError",
+      message: ev.message || "Unhandled script error",
+      stack: (ev.error && ev.error.stack) || `${ev.filename || ""}:${ev.lineno || 0}`,
+      tab: CURRENT_TAB,
+    }).catch(() => {}).finally(() => { _reportingClientErr = false; });
+  });
+  window.addEventListener("unhandledrejection", ev => {
+    if (_reportingClientErr || !STATE || !STATE.settings || STATE.settings.crashCollectionEnabled === false) return;
+    const r = ev.reason;
+    const msg = (r && r.message) ? r.message : String(r || "Unhandled rejection");
+    if (/Failed to fetch|NetworkError/i.test(msg)) return;
+    _reportingClientErr = true;
+    apiPost("/api/support/crashes", {
+      source: "frontend",
+      errorType: (r && r.name) || "UnhandledRejection",
+      message: msg,
+      stack: (r && r.stack) || "",
+      tab: CURRENT_TAB,
+    }).catch(() => {}).finally(() => { _reportingClientErr = false; });
+  });
 
   const veil = document.getElementById("gate-veil");
   if (veil) veil.addEventListener("click", skipGateIntro);
@@ -3928,7 +4550,11 @@ function wireStaticListeners() {
       skipGateIntro();
     } else if (ev.key === "Escape") {
       const cwdMod = document.getElementById("cwd-modal");
-      if (cwdMod && cwdMod.style.display !== "none") {
+      const acctMod = document.getElementById("acct-modal");
+      if (acctMod && acctMod.style.display !== "none") {
+        ev.preventDefault();
+        closeAddAccountModal();
+      } else if (cwdMod && cwdMod.style.display !== "none") {
         ev.preventDefault();
         closeCwdModal();
       } else if (PREVIEW_FS) {

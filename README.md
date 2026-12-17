@@ -1,8 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/hellgate/static/brand/hellsgate-lockup-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="src/hellgate/static/brand/hellsgate-lockup-light.svg">
+    <img alt="Hell'sGate" src="src/hellgate/static/brand/hellsgate-lockup-light.svg" width="520">
+  </picture>
+</p>
+
 # Hell'sGate
 
 **Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
 
-Hell'sGate (`hellgate` / `hellsgate`) is a cross-platform (**Windows, macOS, and Linux**) personal command center, **Study Hub & AI Syllabus Pathway Builder**, **multi-platform isolated agent orchestrator**, **External API Key vault**, **Focus & Routine tracker**, and **Knowledge Studio Markdown/Canvas reader** — packaged as a **zero-runtime-dependency Python 3.11+** package backed by SQLite and OS keychains.
+Hell'sGate (`hellgate` / `hellsgate`) is a cross-platform (**Windows, macOS, and Linux**) personal command center, **Linux/macOS/Windows Command Dictionary**, **Study Hub & AI Syllabus Pathway Builder**, **multi-platform isolated agent orchestrator**, **External API Key vault**, **Focus & Routine tracker**, **Knowledge Studio Markdown/Canvas & Live Agent Graph reader**, and **sandboxed Community Plugin SDK** — packaged as a **zero-runtime-dependency Python 3.11+** app backed by SQLite and OS keychains.
 
 ---
 
@@ -162,12 +170,17 @@ HellGate/
 │   ├── linux_ryoku.py             # Pomodoro focus tracker & optional Linux Ryoku bar integration
 │   ├── vaults.py                  # Workspace registry, nested vaultCatalog indexer & safe note reader
 │   ├── graph.py                   # Knowledge graph builder & live/recent agent-to-file telemetry
+│   ├── commands.py                # Cross-OS command dictionary, custom snippets & favorites
+│   ├── plugins.py                 # Community Plugin SDK, SHA-256 trust pinning & python -I sandbox
+│   ├── telemetry.py               # PII-scrubbed local crash log & GitHub issue/feedback bundler
 │   ├── media.py                   # YouTube transcript extractor (yt-dlp / Whisper / opt-in Gemini)
 │   ├── migrate.py                 # Migrates prior gate-studio progress, schedules, vaults & legacy keys
-│   ├── data/                      # Built-in seed syllabus (GATE CS 2027)
-│   └── static/                    # Bundled Basalt & Ember UI (index.html, styles.css, app.js, gate-boot.js, favicon.svg)
+│   ├── data/                      # Built-in seed syllabus (GATE CS 2027) & OS command dictionary
+│   └── static/                    # Bundled Basalt & Split Ember UI + /static/brand/ vector/icon kit
+├── docs/                          # BRANDING.md, PLUGIN_SDK.md, and SECURITY.md guides
+├── examples/                      # Reference community plugin (hello-hellgate-plugin)
 └── tests/
-    └── test_hellgate.py           # Cross-platform unit & live HTTP security/routing/vault integration tests
+    └── test_hellgate.py           # Cross-platform unit, HTTP security, plugin & telemetry integration tests
 ```
 
 ### Cross-Platform Storage Locations
@@ -199,6 +212,20 @@ hellgate [--root <dir>] <command>
   agent connect <platform_id>                      Connect an installed platform CLI
   agent disconnect <platform_id>                   Disconnect a platform CLI
   agent run <platform_id> [account]                Spawn isolated parallel terminal session
+  agent auth <platform_id> <account> [--no-browser]  Run isolated interactive OAuth/CLI sign-in
+  agent import <platform_id> <account>             Import active host login into isolated profile
+  agent remove <platform_id> <account>             Remove profile safely (without touching shared skills)
+
+  cmd [query] [--os linux|macos|windowsPs|windowsCmd] [--cat C] [--json]
+                                                   Search Linux / macOS / Windows Command Dictionary
+
+  plugin list                                      List discovered plugins, SHA-256 hashes & trust state
+  plugin init <plugin_id> [--dir D] [--name N]     Scaffold a starter community plugin
+  plugin validate <path> [--no-probe] [--json]     Audit manifest, AST safety & isolated subprocess probe
+  plugin enable <plugin_id> | disable <plugin_id>  Trust-pin SHA-256 hash & enable, or disable a plugin
+
+  report list | clear                              Inspect or clear locally stored scrubbed crash logs
+  report preview [--kind bug|feature|feedback]     Build sanitized zero-PII GitHub issue URL & Markdown
 
   key list                                         List stored API keys (masked previews only)
   key add --label L --provider P [--model M] [--base-url U]
@@ -209,12 +236,21 @@ hellgate [--root <dir>] <command>
 
 ---
 
-## Security Guarantees
+## Documentation Guides
 
-- **Strict Loopback Origin Isolation:** HTTP server binds `127.0.0.1` by default; all state-changing `POST` requests validate `Host`, `Origin`/`Referer` (`127.0.0.1`, `localhost`, browser extensions), and `Sec-Fetch-Site` (`same-origin`, `none`, `same-site`) to prevent cross-site request forgery from external web pages.
+- **Plugin Developer Kit (SDK):** [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/)
+- **System Security Architecture:** [`docs/SECURITY.md`](docs/SECURITY.md)
+- **Core Brand Identity & Split-Portal Logo Kit:** [`docs/BRANDING.md`](docs/BRANDING.md)
+
+---
+
+## Security & Privacy Guarantees
+
+- **Strict Loopback Origin Isolation & Security Headers:** HTTP server binds `127.0.0.1` by default, rejects cross-site `Origin` / `Sec-Fetch-Site: cross-site` mutations (`403`), and sends `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
 - **Zero Secret Leakage:** Raw API keys never leave OS keyring / `0600` private storage and are never returned by `/api/state`, `/api/keys`, or `hellgate key list`.
-- **Safe Local File Access:** `/api/note` and OS file open endpoints canonicalize paths and constrain reads strictly within registered workspace roots (`WorkspaceManager`).
-- **XSS-Safe UI:** The dashboard and Markdown/Canvas reader construct DOM nodes exclusively via programmatic `document.createElement` and `textContent` (`zero innerHTML` on user/note data).
+- **Zero-Trust Community Plugin Sandbox:** Discovered plugins are disabled by default until explicitly enabled; enabling pins the SHA-256 folder digest and blocks tampered plugins on disk. Python plugins run under `python -I` (`PYTHONNOUSERSITE=1`) with stripped environment variables and no access to host secrets.
+- **Privacy-Safe Crash Collection & GitHub Feedback:** Sanitized crash traces never leave your machine automatically. Before opening or submitting to GitHub (`Madboy11/HellGate`), Hell'sGate strips usernames, home paths, hostnames, emails, API keys, and vault contents and shows the exact payload preview.
+- **Safe Local File Access & XSS-Safe UI:** `/api/note` constrains reads cleanly within registered workspace roots, and Markdown/Canvas/Graph/Plugin widgets render exclusively via DOM APIs (`zero innerHTML` on user/plugin data).
 
 ---
 

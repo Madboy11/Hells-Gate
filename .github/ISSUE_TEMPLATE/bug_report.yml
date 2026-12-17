@@ -1,0 +1,28 @@
+name: Bug or Crash Report
+description: Report a bug or paste a sanitized crash trace from Hell'sGate (do NOT include personal paths, tokens, or private notes).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Hell'sGate** (`Madboy11/HellGate`).
+        You can generate a **100% anonymized report** inside **Hell'sGate -> Settings -> Support & Crash Reports**.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear steps to reproduce and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: Sanitized crash trace (optional)
+      description: Paste only scrubbed traces. Double-check zero API keys, usernames, or private paths appear.
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python & Hell'sGate Version
+      placeholder: "e.g. Linux / macOS / Windows 11, Python 3.12, Hell'sGate 0.1.0"
