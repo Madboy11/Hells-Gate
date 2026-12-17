@@ -20,6 +20,7 @@
   --warn: #df6159;
   --warn-text: #f2948e;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cinematic: cubic-bezier(0.16, 1, 0.3, 1);
   --display: "Fraunces", "Inter Display", "Inter", system-ui, -apple-system, sans-serif;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", "FiraCode Nerd Font Mono", "FiraCode Nerd Font", "Adwaita Mono", ui-monospace, monospace;
@@ -2945,23 +2946,23 @@ html.hg-gate-part .gate-veil {
 }
 
 html.hg-gate-boot .shell {
-  opacity: 0.28;
-  transform: scale(0.986);
+  opacity: 0.14;
+  transform: scale(0.976);
   transform-origin: center center;
 }
 
 html.hg-gate-part .shell {
   opacity: 1;
   transform: scale(1);
-  transition: opacity 640ms var(--ease) 80ms, transform 640ms var(--ease) 80ms;
+  transition: opacity 1250ms var(--cinematic) 160ms, transform 1250ms var(--cinematic) 160ms;
 }
 
 html.hg-gate-part .gate-stage .card {
-  animation: gateStageRise 560ms var(--ease) 140ms both;
+  animation: gateStageRise 920ms var(--cinematic) 240ms both;
 }
 
 @keyframes gateStageRise {
-  from { opacity: 0.65; transform: translateY(10px); }
+  from { opacity: 0.45; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -2976,9 +2977,10 @@ html.hg-gate-part .gate-stage .card {
     linear-gradient(to bottom, transparent 18%, rgba(239, 234, 228, 0.04) 18%, rgba(239, 234, 228, 0.04) calc(18% + 1px), transparent calc(18% + 1px)),
     linear-gradient(to bottom, transparent 82%, rgba(239, 234, 228, 0.04) 82%, rgba(239, 234, 228, 0.04) calc(82% + 1px), transparent calc(82% + 1px)),
     repeating-linear-gradient(90deg, rgba(239, 234, 228, 0.025) 0 1px, transparent 1px 48px);
-  will-change: transform;
+  will-change: transform, opacity;
   transform: translate3d(0, 0, 0);
-  transition: transform 700ms var(--ease);
+  opacity: 1;
+  transition: transform 1360ms var(--cinematic), opacity 920ms var(--cinematic) 380ms;
 }
 
 .gate-leaf-left {
@@ -2991,10 +2993,12 @@ html.hg-gate-part .gate-stage .card {
 
 html.hg-gate-part .gate-leaf-left {
   transform: translate3d(-103%, 0, 0);
+  opacity: 0.92;
 }
 
 html.hg-gate-part .gate-leaf-right {
   transform: translate3d(103%, 0, 0);
+  opacity: 0.92;
 }
 
 .gate-leaf-inner {
@@ -3009,15 +3013,15 @@ html.hg-gate-part .gate-leaf-right {
   bottom: 0;
   width: 2px;
   background: var(--accent);
-  opacity: 0.28;
-  transition: opacity 240ms var(--ease);
+  opacity: 0.24;
+  transition: opacity 520ms var(--cinematic);
 }
 
 .gate-leaf-left .gate-seam-edge { right: 0; }
 .gate-leaf-right .gate-seam-edge { left: 0; }
 
 html.hg-gate-unlock .gate-seam-edge {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .gate-pylon {
@@ -3027,8 +3031,8 @@ html.hg-gate-unlock .gate-seam-edge {
   height: 128px;
   display: block;
   opacity: 0;
-  transform: translateY(8px);
-  animation: gateSigilIn 280ms var(--ease) 40ms forwards;
+  transform: translateY(12px);
+  animation: gateSigilIn 640ms var(--cinematic) 120ms forwards;
 }
 
 .gate-pylon-left { right: 0; }
@@ -3045,8 +3049,8 @@ html.hg-gate-unlock .gate-seam-edge {
   white-space: nowrap;
   color: var(--text);
   opacity: 0;
-  transform: translateY(8px);
-  animation: gateSigilIn 280ms var(--ease) 70ms forwards;
+  transform: translateY(10px);
+  animation: gateSigilIn 680ms var(--cinematic) 220ms forwards;
 }
 
 .gate-word-left { right: 5px; }
@@ -3064,7 +3068,7 @@ html.hg-gate-unlock .gate-seam-edge {
   color: var(--muted);
   white-space: nowrap;
   opacity: 0;
-  animation: gateSigilIn 260ms var(--ease) 100ms forwards;
+  animation: gateSigilIn 600ms var(--cinematic) 300ms forwards;
 }
 
 .gate-stamp-left { right: 20px; }
@@ -3079,7 +3083,7 @@ html.hg-gate-unlock .gate-seam-edge {
   background: var(--accent);
   transform: scaleY(0);
   opacity: 0.92;
-  animation: gateSeamShoot 260ms var(--ease) 20ms forwards;
+  animation: gateSeamShoot 560ms var(--cinematic) 60ms forwards;
 }
 
 .gate-seam-top {
@@ -3095,17 +3099,17 @@ html.hg-gate-unlock .gate-seam-edge {
 }
 
 @keyframes gateSeamShoot {
-  from { transform: scaleY(0); opacity: 0.35; }
+  from { transform: scaleY(0); opacity: 0.25; }
   to { transform: scaleY(1); opacity: 0.92; }
 }
 
 @keyframes gateSeamOut {
   from { transform: scaleY(1); opacity: 0.92; }
-  to { transform: scaleY(0.2); opacity: 0; }
+  to { transform: scaleY(0.15); opacity: 0; }
 }
 
 html.hg-gate-part .gate-seam {
-  animation: gateSeamOut 180ms var(--ease) forwards;
+  animation: gateSeamOut 380ms var(--cinematic) forwards;
 }
 
 .gate-keystone-wrap {
@@ -3127,43 +3131,43 @@ html.hg-gate-part .gate-seam {
 
 .gate-keystone-ring {
   opacity: 0;
-  transform: scale(0.68);
-  animation: gateRingStrike 440ms var(--ease) 120ms forwards;
+  transform: scale(0.62);
+  animation: gateRingStrike 920ms var(--cinematic) 280ms forwards;
 }
 
 @keyframes gateRingStrike {
-  0% { opacity: 0; transform: scale(0.68); }
-  45% { opacity: 0.85; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.24); }
+  0% { opacity: 0; transform: scale(0.62); }
+  45% { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.28); }
 }
 
 .gate-keystone-core {
   opacity: 0;
-  transform: scale(0.75);
-  animation: gateCoreAppear 240ms var(--ease) 40ms forwards;
+  transform: scale(0.72);
+  animation: gateCoreAppear 560ms var(--cinematic) 140ms forwards;
 }
 
 @keyframes gateCoreAppear {
-  from { opacity: 0; transform: scale(0.75); }
+  from { opacity: 0; transform: scale(0.72); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes gateCoreUnlock {
   from { opacity: 1; transform: scale(1) rotate(0deg); }
-  to { opacity: 1; transform: scale(1.06) rotate(45deg); }
+  to { opacity: 1; transform: scale(1.08) rotate(45deg); }
 }
 
 @keyframes gateCoreOut {
   from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.65); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.62); }
 }
 
 html.hg-gate-unlock .gate-keystone-core {
-  animation: gateCoreUnlock 220ms var(--ease) forwards;
+  animation: gateCoreUnlock 500ms var(--cinematic) forwards;
 }
 
 html.hg-gate-part .gate-keystone-wrap {
-  animation: gateCoreOut 160ms var(--ease) forwards;
+  animation: gateCoreOut 340ms var(--cinematic) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

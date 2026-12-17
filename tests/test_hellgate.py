@@ -749,6 +749,28 @@ class HellGateTests(unittest.TestCase):
         self.assertTrue(info["authenticated"])
         self.assertEqual(info["detectedEmail"], "coder@example.com")
 
+    def test_shared_conversation_history_merge_and_detach(self) -> None:
+        from hellgate.platforms import _symlink_dir_merge, _unlink_history_symlinks
+
+        main_conv = self.root / "main-home" / ".gemini" / "antigravity-cli" / "conversations"
+        main_conv.mkdir(parents=True, exist_ok=True)
+        (main_conv / "main-chat.db").write_text("main-data", encoding="utf-8")
+
+        prof_dir = self.root / "prof-alt"
+        alt_conv = prof_dir / ".gemini" / "antigravity-cli" / "conversations"
+        alt_conv.mkdir(parents=True, exist_ok=True)
+        (alt_conv / "alt-only.db").write_text("alt-data", encoding="utf-8")
+
+        _symlink_dir_merge(main_conv, alt_conv)
+        if os.name != "nt" or alt_conv.is_symlink():
+            self.assertTrue(alt_conv.is_symlink())
+            self.assertTrue((main_conv / "alt-only.db").is_file())
+            self.assertTrue((alt_conv / "main-chat.db").is_file())
+
+        _unlink_history_symlinks(prof_dir, (Path(".gemini/antigravity-cli/conversations"),))
+        self.assertFalse(alt_conv.is_symlink())
+        self.assertTrue((main_conv / "main-chat.db").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

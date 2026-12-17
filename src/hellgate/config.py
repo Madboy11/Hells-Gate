@@ -137,6 +137,7 @@ def default_settings() -> dict[str, Any]:
         "preferredTerminal": "auto",
         "obsidianMode": False,
         "syncPathwaysToMarkdown": True,
+        "shareAgentHistory": False,
         "crashCollectionEnabled": True,
         "launchCwd": "",
         "recentLaunchCwds": [],
@@ -204,7 +205,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
         elif k == "dismissedGuides" and isinstance(v, list):
             valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "settings"}
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
-        elif k == "crashCollectionEnabled":
+        elif k in ("crashCollectionEnabled", "shareAgentHistory"):
             cur[k] = bool(v)
         else:
             cur[k] = v

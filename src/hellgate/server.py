@@ -808,6 +808,11 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "profile": prof})
             return
 
+        if path == "/api/platforms/share-history":
+            res = self.app.platforms.toggle_shared_history(bool(body.get("enabled", True)))
+            self._send_json(200, res)
+            return
+
         if path == "/api/platforms/launch":
             cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
             res = self.app.platforms.launch_terminal_session(
@@ -1345,6 +1350,10 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
 
         if act == "refresh":
             self._send_json(200, {"ok": True, "agy": self.app.platforms.agy_manager_status(refresh=True, include_doctor=True)})
+            return
+        if act in ("share-history", "detach-history"):
+            res = self.app.platforms.toggle_shared_history(act == "share-history")
+            self._send_json(200, res)
             return
         cwd = self._resolve_launch_cwd(str(body.get("cwd") or ""))
         if act == "run":

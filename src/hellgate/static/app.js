@@ -186,12 +186,12 @@ function runGateIntro(force = false) {
     root.classList.add("hg-gate-boot");
   }
 
-  _GATE_TIMERS.push(setTimeout(() => root.classList.add("hg-gate-unlock"), 300));
+  _GATE_TIMERS.push(setTimeout(() => root.classList.add("hg-gate-unlock"), 820));
   _GATE_TIMERS.push(setTimeout(() => {
     root.classList.add("hg-gate-part");
     try { sessionStorage.setItem("hg_threshold_opened", "1"); } catch (e) {}
-  }, 540));
-  _GATE_TIMERS.push(setTimeout(finishGateIntro, 1300));
+  }, 1360));
+  _GATE_TIMERS.push(setTimeout(finishGateIntro, 2860));
 }
 
 function skipGateIntro() {
@@ -200,7 +200,7 @@ function skipGateIntro() {
   clearGateTimers();
   root.classList.add("hg-gate-unlock", "hg-gate-part");
   try { sessionStorage.setItem("hg_threshold_opened", "1"); } catch (e) {}
-  _GATE_TIMERS.push(setTimeout(finishGateIntro, 720));
+  _GATE_TIMERS.push(setTimeout(finishGateIntro, 1050));
 }
 
 function initChronoTicks() {
@@ -2969,6 +2969,10 @@ function renderAgentsAndKeys() {
     });
 
     const descText = ((p.config && p.config.description) || "").replace(/\.$/, "");
+    const sharedHistObj = (agy && agy.sharedHistory) || {};
+    const isHistShared = p.id === "agy" && showUnifiedAgy
+      ? Boolean(sharedHistObj.enabled)
+      : Boolean(STATE && STATE.settings && STATE.settings.shareAgentHistory);
     const headerActions = [
       el("button", {
         type: "button",
@@ -2984,6 +2988,17 @@ function renderAgentsAndKeys() {
       ]),
       p.connected
         ? el("button", { type: "button", className: "btn sm", textContent: "Launch", onClick: () => safeAction(() => launchPlatformSession(p.id, "")) })
+        : null,
+      showUnifiedAgy
+        ? el("button", {
+            type: "button",
+            className: `btn sm ${isHistShared ? "ok" : ""}`,
+            title: isHistShared
+              ? "Conversations are linked cleanly to your main CLI history — click to detach back to separate profiles"
+              : "Link your main CLI conversation history across all accounts (skills are already shared)",
+            textContent: isHistShared ? "History: Shared" : "Share main history",
+            onClick: () => safeAction(() => toggleSharedHistory(!isHistShared)),
+          })
         : null,
       showUnifiedAgy
         ? el("button", { type: "button", className: "btn sm accent", textContent: "Relay chat", onClick: () => safeAction(() => agyAction("relay")) })
@@ -3016,7 +3031,12 @@ function renderAgentsAndKeys() {
         el("div", { className: "sub", style: "margin-top:0;", textContent: descText }),
         bodyContent,
         el("div", { className: "plat-add-bar" }, [
-          el("span", { className: "count-mono", textContent: "Shared skills & MCP configs stay synced across accounts" }),
+          el("span", {
+            className: "count-mono",
+            textContent: isHistShared
+              ? "Shared skills, MCP & main conversation history synced"
+              : "Shared skills & MCP synced (click Share main history above to link main chats)",
+          }),
           el("div", { className: "row-actions" }, [
             el("button", {
               type: "button",
@@ -3240,6 +3260,13 @@ async function agyAction(action, account = "") {
   }
   showToast(`AGY ${action} executed${res.cwd ? " in " + res.cwd : ""}`);
   setTimeout(() => safeAction(refreshState), 900);
+}
+
+async function toggleSharedHistory(enable) {
+  const res = await apiPost("/api/platforms/share-history", { enabled: Boolean(enable) });
+  if (res.agy) AGY_DATA = res.agy;
+  showToast(res.enabled ? "Main conversation history is now shared across accounts" : "Account conversation histories detached safely");
+  await refreshState();
 }
 
 // ── FOCUS TIMER & ROUTINE ──────────────────────────────────────────────────

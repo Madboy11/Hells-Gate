@@ -98,6 +98,10 @@ def build_parser() -> argparse.ArgumentParser:
     ag_rm = ag_sub.add_parser("remove", help="Remove an isolated account profile")
     ag_rm.add_argument("platform_id")
     ag_rm.add_argument("account")
+    ag_sh = ag_sub.add_parser("share-history", help="Link or detach main conversation history across isolated parallel accounts")
+    ag_sh.add_argument("--enable", action="store_true", help="Share main chat history across accounts")
+    ag_sh.add_argument("--disable", action="store_true", help="Keep account chat histories isolated")
+    ag_sh.add_argument("--json", action="store_true")
 
     s_cmd = sub.add_parser("cmd", help="Search the cross-platform Linux / macOS / Windows Command Dictionary")
     s_cmd.add_argument("query", nargs="?", default="", help="Search terms or command name")
@@ -280,6 +284,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.agent_cmd == "remove":
             app.platforms.delete_profile(args.platform_id, args.account)
             print(f"Removed {args.account} from {args.platform_id}")
+            return 0
+        if args.agent_cmd == "share-history":
+            if args.enable or args.disable:
+                res = app.platforms.toggle_shared_history(bool(args.enable and not args.disable))
+                print(json.dumps(res, indent=2) if args.json else f"Shared conversation history: {res['enabled']}")
+                return 0
+            st = app.platforms.agy_manager_status(include_doctor=False)
+            payload = {"setting": load_settings(app.paths).get("shareAgentHistory", False), "agy": st.get("sharedHistory", {})}
+            print(json.dumps(payload, indent=2))
             return 0
 
     if cmd == "cmd":

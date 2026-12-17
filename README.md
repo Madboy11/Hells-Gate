@@ -215,6 +215,7 @@ hellgate [--root <dir>] <command>
   agent auth <platform_id> <account> [--no-browser]  Run isolated interactive OAuth/CLI sign-in
   agent import <platform_id> <account>             Import active host login into isolated profile
   agent remove <platform_id> <account>             Remove profile safely (without touching shared skills)
+  agent share-history [--enable | --disable]       Share main chat history across parallel accounts
 
   cmd [query] [--os linux|macos|windowsPs|windowsCmd] [--cat C] [--json]
                                                    Search Linux / macOS / Windows Command Dictionary

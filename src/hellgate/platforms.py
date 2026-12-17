@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .config import AppPaths, load_settings
+from .config import AppPaths, load_settings, save_settings
 from .db import Database, utc_iso
 from .terminal import spawn_terminal
 
@@ -80,8 +80,39 @@ def _merge_json_keys(src: Path, dst: Path) -> None:
         dst.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
 
 
-def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
-    """Link/merge shared host skills and MCP definitions cleanly into an isolated profile directory."""
+def _symlink_dir_merge(src: Path, dst: Path) -> None:
+    """Link a shared directory cleanly, preserving any local files first via backup/copy before linking."""
+    if not src.is_dir():
+        return
+    if dst.is_symlink():
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_dir():
+        # Copy unique files not yet present in main dir before linking so no chat DB is ever lost.
+        for item in dst.iterdir():
+            target_item = src / item.name
+            if not target_item.exists():
+                with contextlib.suppress(OSError):
+                    if item.is_dir():
+                        shutil.copytree(item, target_item, dirs_exist_ok=True)
+                    elif item.is_file():
+                        shutil.copy2(item, target_item)
+        shutil.rmtree(dst, ignore_errors=True)
+    if not dst.exists():
+        _link_or_copy(src, dst)
+
+
+def _unlink_history_symlinks(profile_dir: Path, rel_paths: tuple[Path, ...]) -> None:
+    """Detach history symlinks safely leaving shared main data untouched."""
+    for rel in rel_paths:
+        p = profile_dir / rel
+        if p.is_symlink():
+            p.unlink(missing_ok=True)
+            p.mkdir(parents=True, exist_ok=True)
+
+
+def sync_platform_profile_assets(platform_id: str, profile_dir: Path, *, share_history: bool = False) -> None:
+    """Link/merge shared host skills, MCP definitions, and optionally main conversation history into an isolated profile."""
     home = Path.home()
     profile_dir.mkdir(parents=True, exist_ok=True)
     if (profile_dir.resolve() == home.resolve()):
@@ -105,6 +136,9 @@ def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
                 gem_src / "antigravity-cli" / "mcp_oauth_tokens.json",
                 gem_dst / "antigravity-cli" / "mcp_oauth_tokens.json",
             )
+            if share_history:
+                for sub in ("conversations", "brain", "annotations"):
+                    _symlink_dir_merge(gem_src / "antigravity-cli" / sub, gem_dst / "antigravity-cli" / sub)
     elif platform_id == "opencode":
         oc_src = home / ".config" / "opencode"
         oc_dst = profile_dir / ".config" / "opencode"
@@ -113,6 +147,8 @@ def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
             for name in ("AGENTS.md", "skills", "plugins"):
                 _link_or_copy(oc_src / name, oc_dst / name)
             _merge_json_keys(oc_src / "opencode.json", oc_dst / "opencode.json")
+        if share_history:
+            _symlink_dir_merge(home / ".local" / "share" / "opencode" / "storage", profile_dir / ".local" / "share" / "opencode" / "storage")
     elif platform_id == "claude":
         cl_src = home / ".claude"
         cl_dst = profile_dir / ".claude"
@@ -120,6 +156,8 @@ def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
             cl_dst.mkdir(parents=True, exist_ok=True)
             for name in ("skills", "commands", "agents", "CLAUDE.md", "settings.json"):
                 _link_or_copy(cl_src / name, cl_dst / name)
+            if share_history:
+                _symlink_dir_merge(cl_src / "projects", cl_dst / "projects")
     elif platform_id == "codex":
         cx_src = home / ".codex"
         cx_dst = profile_dir / ".codex"
@@ -127,6 +165,8 @@ def sync_platform_profile_assets(platform_id: str, profile_dir: Path) -> None:
             cx_dst.mkdir(parents=True, exist_ok=True)
             for name in ("skills", "AGENTS.md", "config.toml"):
                 _link_or_copy(cx_src / name, cx_dst / name)
+            if share_history:
+                _symlink_dir_merge(cx_src / "sessions", cx_dst / "sessions")
 
 
 def _safe_remove_profile_dir(profile_dir: Path) -> None:
@@ -357,13 +397,84 @@ class PlatformManager:
                     doctor = json.loads(dproc.stdout)
             except Exception:
                 pass
+        shared_history: dict[str, Any] = {"enabled": False, "directory": "", "linksNeeded": 0, "chatsToCopy": 0}
+        try:
+            st_file = Path.home() / ".agy-cli-manager" / "state.json"
+            if st_file.is_file():
+                st_data = json.loads(st_file.read_text(encoding="utf-8"))
+                shared_history["enabled"] = bool(st_data.get("shared_conversations"))
+                shared_history["directory"] = str(st_data.get("shared_conversations") or "")
+            sh_proc = subprocess.run([mgr, "share-history", "--json"], capture_output=True, text=True, timeout=8, check=False)
+            if sh_proc.returncode == 0 and sh_proc.stdout.strip():
+                sh_info = json.loads(sh_proc.stdout)
+                shared_history["linksNeeded"] = int(sh_info.get("links_needed") or 0)
+                shared_history["chatsToCopy"] = int(sh_info.get("chats_to_copy") or 0)
+                shared_history["directory"] = str(sh_info.get("directory") or shared_history["directory"])
+                if not shared_history["enabled"] and shared_history["linksNeeded"] == 0 and listing.get("accounts"):
+                    shared_history["enabled"] = True
+        except Exception:
+            pass
+
         return {
             "available": True,
             "active": listing.get("active"),
             "accounts": listing.get("accounts") or [],
             "instances": listing.get("running_instances") or [],
             "doctor": doctor,
+            "sharedHistory": shared_history,
         }
+
+    def toggle_shared_history(self, enable: bool) -> dict[str, Any]:
+        """Link or detach main conversation history across isolated parallel agent profiles safely."""
+        want = bool(enable)
+        save_settings(self.paths, {"shareAgentHistory": want})
+
+        # Propagate across Hell'sGate managed isolated profiles
+        with self.db.connect() as conn:
+            prof_rows = conn.execute("SELECT platform_id, profile_dir FROM agent_profiles").fetchall()
+        for pr in prof_rows:
+            pid = pr["platform_id"]
+            pdir = Path(pr["profile_dir"])
+            if want:
+                sync_platform_profile_assets(pid, pdir, share_history=True)
+            else:
+                rel_map = {
+                    "agy": (Path(".gemini/antigravity-cli/conversations"), Path(".gemini/antigravity-cli/brain"), Path(".gemini/antigravity-cli/annotations")),
+                    "opencode": (Path(".local/share/opencode/storage"),),
+                    "claude": (Path(".claude/projects"),),
+                    "codex": (Path(".codex/sessions"),),
+                }
+                _unlink_history_symlinks(pdir, rel_map.get(pid, ()))
+
+        mgr = self.agy_manager_bin()
+        mgr_result: dict[str, Any] = {}
+        if mgr:
+            flag = "--apply" if want else "--detach"
+            proc = subprocess.run([mgr, "share-history", flag, "--json"], capture_output=True, text=True, timeout=60, check=False)
+            if proc.returncode != 0:
+                err_txt = (proc.stderr or proc.stdout or f"share-history {flag} failed").strip()
+                if "Close AGY" in err_txt or "idle" in err_txt.lower():
+                    st = self.agy_manager_status(include_doctor=False)
+                    running = ", ".join(f"{i.get('account')} (pid {i.get('pid')})" for i in (st.get("instances") or []))
+                    raise RuntimeError(
+                        f"Close active parallel AGY sessions first ({running or 'running instance'}), then retry — "
+                        "agy-cli-manager locks history symlinks while an account home is open."
+                    )
+                raise RuntimeError(err_txt)
+            with contextlib.suppress(ValueError):
+                mgr_result = json.loads(proc.stdout or "{}")
+
+            # When sharing is enabled via agy-cli-manager, also link brain/annotations where absent so /resume artifacts appear.
+            if want:
+                live_cli = Path.home() / ".gemini" / "antigravity-cli"
+                accts_dir = Path.home() / ".agy-cli-manager" / "accounts"
+                if accts_dir.is_dir():
+                    for acc in accts_dir.iterdir():
+                        if acc.is_dir():
+                            for sub in ("brain", "annotations"):
+                                _symlink_dir_merge(live_cli / sub, acc / ".gemini" / "antigravity-cli" / sub)
+
+        return {"ok": True, "enabled": want, "manager": mgr_result, "agy": self.agy_manager_status(include_doctor=False)}
 
     def list_platforms(self, *, include_agy_live: bool = False) -> list[dict[str, Any]]:
         with self.db.connect() as conn:
@@ -575,7 +686,8 @@ class PlatformManager:
         pname = _validate_id(name, "Account name")
         self.get_platform(pid)
         profile_dir = self.paths.profiles_dir / pid / pname
-        sync_platform_profile_assets(pid, profile_dir)
+        share_hist = bool(load_settings(self.paths).get("shareAgentHistory", False))
+        sync_platform_profile_assets(pid, profile_dir, share_history=share_hist)
         prof_id = f"{pid}::{pname}"
         now = utc_iso()
         with self.db.connect() as conn:
@@ -647,7 +759,8 @@ class PlatformManager:
             return next(p for p in self.get_platform(pid)["profiles"] if p["name"] == pname)
 
         profile_dir = self.paths.profiles_dir / pid / pname
-        sync_platform_profile_assets(pid, profile_dir)
+        share_hist = bool(load_settings(self.paths).get("shareAgentHistory", False))
+        sync_platform_profile_assets(pid, profile_dir, share_history=share_hist)
         copied = _clone_host_auth_artifacts(pid, profile_dir)
         if not copied and not _inspect_profile_auth(pid, profile_dir)["authenticated"]:
             raise RuntimeError(
@@ -679,7 +792,8 @@ class PlatformManager:
         if not binary:
             raise RuntimeError(f"CLI binary '{plat['binaryName']}' not found.")
         profile_dir = self.paths.profiles_dir / pid / pname
-        sync_platform_profile_assets(pid, profile_dir)
+        share_hist = bool(load_settings(self.paths).get("shareAgentHistory", False))
+        sync_platform_profile_assets(pid, profile_dir, share_history=share_hist)
         env = dict(os.environ)
         self._apply_profile_env(pid, profile_dir, env)
         if pid == "agy":
@@ -863,7 +977,8 @@ class PlatformManager:
         if account_name:
             clean_acct = _validate_id(account_name, "Account name")
             profile_dir = self.paths.profiles_dir / platform_id / clean_acct
-            sync_platform_profile_assets(platform_id, profile_dir)
+            share_hist = bool(load_settings(self.paths).get("shareAgentHistory", False))
+            sync_platform_profile_assets(platform_id, profile_dir, share_history=share_hist)
             self._apply_profile_env(platform_id, profile_dir, env)
 
         template = (
