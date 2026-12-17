@@ -206,14 +206,17 @@ class HellGateApp:
         sched = self.schedule.get_compact_summary()
         gate_p = next((p for p in pathways if p["id"] == "gate-cs-2027"), pathways[0] if pathways else None)
         installed_clis = [p["id"] for p in platforms if p.get("installed")]
+        theme_mode = self.plugins.get_theme_mode()
         plugin_cmds = self.plugins.collect_contributed_commands()
         plugin_widgets = self.plugins.collect_widgets(
             {
                 "pathwayCount": len(pathways),
                 "connectedPlatforms": len([p for p in platforms if p.get("connected")]),
                 "keyCount": len(keys),
+                "themeMode": theme_mode,
             }
         )
+        active_theme = self.plugins.collect_active_theme(mode=theme_mode)
         return {
             "appName": "Hell'sGate",
             "version": __version__,
@@ -248,6 +251,8 @@ class HellGateApp:
             "pluginStore": self.plugins.list_store_catalog(refresh=False, registry_url=str(settings.get("pluginRegistryUrl") or "")),
             "pluginsDir": str(self.paths.plugins_dir),
             "pluginWidgets": plugin_widgets,
+            "pluginThemeMode": theme_mode,
+            "activeTheme": active_theme,
             "skills": list_bundled_skills(),
             "crashes": self.crashes.list_crashes(limit=20),
             "diagnostics": build_anonymous_diagnostics(installed_clis),
@@ -479,16 +484,20 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             pws = self.app.study.list_pathways()
             settings = load_settings(self.app.paths)
             reg_u = str(settings.get("pluginRegistryUrl") or "")
+            theme_mode = self.app.plugins.get_theme_mode()
             self._send_json(
                 200,
                 {
                     "plugins": self.app.plugins.list_plugins(),
                     "pluginStore": self.app.plugins.list_store_catalog(refresh=False, registry_url=reg_u),
                     "pluginsDir": str(self.app.paths.plugins_dir),
+                    "pluginThemeMode": theme_mode,
+                    "activeTheme": self.app.plugins.collect_active_theme(mode=theme_mode),
                     "widgets": self.app.plugins.collect_widgets(
                         {
                             "pathwayCount": len(pws),
                             "connectedPlatforms": len([p for p in plats if p.get("connected")]),
+                            "themeMode": theme_mode,
                         }
                     ),
                 },
@@ -986,7 +995,27 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                 str(body.get("pluginId") or ""),
                 bool(body.get("enabled", True)),
             )
-            self._send_json(200, {"ok": True, "plugin": updated})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "plugin": updated,
+                    "activeTheme": self.app.plugins.collect_active_theme(),
+                },
+            )
+            return
+
+        if path == "/api/plugins/theme-mode":
+            mode = self.app.plugins.set_theme_mode(str(body.get("mode") or ""))
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "mode": mode,
+                    "pluginThemeMode": mode,
+                    "activeTheme": self.app.plugins.collect_active_theme(mode=mode),
+                },
+            )
             return
 
         if path == "/api/plugins/validate":
@@ -1037,6 +1066,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "plugins": self.app.plugins.list_plugins(),
                     "pluginStore": self.app.plugins.list_store_catalog(refresh=False, registry_url=reg_u),
+                    "activeTheme": self.app.plugins.collect_active_theme(),
                 },
             )
             return

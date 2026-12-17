@@ -32,8 +32,33 @@ PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 VALID_PERMISSIONS = (
     "commands:contribute",
     "ui:widget",
+    "ui:theme",
     "hooks:readonly",
     "agent:adapter",
+)
+
+ALLOWED_THEME_ACCENT_TOKENS = (
+    "--accent",
+    "--accent-ink",
+    "--accent-text",
+    "--accent-soft",
+    "--border-accent",
+)
+ALLOWED_THEME_SURFACE_TOKENS = (
+    "--bg-deep",
+    "--bg",
+    "--surface",
+    "--surface-2",
+    "--surface-3",
+    "--text",
+    "--text-2",
+    "--muted",
+)
+ALLOWED_THEME_TOKENS = ALLOWED_THEME_ACCENT_TOKENS + ALLOWED_THEME_SURFACE_TOKENS
+_HEX_COLOR_RE = re.compile(r"\A#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\Z")
+_RGBA_COLOR_RE = re.compile(
+    r"\Argba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*((?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+))\s*\)\Z",
+    re.IGNORECASE,
 )
 
 _SENSITIVE_AST_STRINGS = (
@@ -134,6 +159,71 @@ def _sanitize_widget_spec(raw: Any, *, plugin_id: str, plugin_name: str) -> dict
     }
 
 
+def _sanitize_css_color(value: Any) -> str | None:
+    """Strictly validate hex (#RGB/#RRGGBB/#RRGGBBAA) or rgba(r, g, b, a) color tokens."""
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s or len(s) > 48 or any(ch in s for ch in ("\n", "\r", ";", "{", "}", "/*")):
+        return None
+    if _HEX_COLOR_RE.fullmatch(s):
+        return s.lower()
+    m = _RGBA_COLOR_RE.fullmatch(s)
+    if m:
+        r, g, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        alpha = float(m.group(4))
+        if 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255 and 0.0 <= alpha <= 1.0:
+            alpha_str = f"{alpha:.3f}".rstrip("0").rstrip(".") or "0"
+            return f"rgba({r}, {g}, {b}, {alpha_str})"
+    return None
+
+
+def _sanitize_theme_token_map(raw_map: Any, *, allowlist: tuple[str, ...]) -> dict[str, str]:
+    if not isinstance(raw_map, dict):
+        return {}
+    allowed = set(allowlist)
+    clean: dict[str, str] = {}
+    for k, v in raw_map.items():
+        if not isinstance(k, str):
+            continue
+        key = k.strip()
+        if key not in allowed:
+            continue
+        color = _sanitize_css_color(v)
+        if color is not None:
+            clean[key] = color
+    return clean
+
+
+def _sanitize_theme_spec(raw: Any, *, plugin_id: str, plugin_name: str) -> dict[str, Any] | None:
+    """Validate and sanitize plugin theme tokens against the strict CSS custom-property allowlist."""
+    if not isinstance(raw, dict):
+        return None
+    tokens_full = _sanitize_theme_token_map(raw.get("tokensFull"), allowlist=ALLOWED_THEME_TOKENS)
+    if not tokens_full and isinstance(raw.get("tokens"), dict):
+        tokens_full = _sanitize_theme_token_map(raw.get("tokens"), allowlist=ALLOWED_THEME_TOKENS)
+
+    tokens_accent = _sanitize_theme_token_map(raw.get("tokensAccent"), allowlist=ALLOWED_THEME_ACCENT_TOKENS)
+    if not tokens_accent and tokens_full:
+        tokens_accent = {k: v for k, v in tokens_full.items() if k in ALLOWED_THEME_ACCENT_TOKENS}
+    if not tokens_full and tokens_accent:
+        tokens_full = dict(tokens_accent)
+
+    if not tokens_full and not tokens_accent:
+        return None
+
+    return {
+        "pluginId": plugin_id,
+        "pluginName": plugin_name,
+        "name": str(raw.get("name") or raw.get("title") or plugin_name).strip()[:80],
+        "source": str(raw.get("source") or "").strip()[:140],
+        "scheme": "dark",
+        "accent": tokens_accent.get("--accent") or tokens_full.get("--accent") or "",
+        "tokensFull": tokens_full,
+        "tokensAccent": tokens_accent,
+    }
+
+
 def _audit_python_ast(py_file: Path) -> list[str]:
     warnings: list[str] = []
     try:
@@ -217,7 +307,7 @@ def validate_plugin_dir(plugin_dir: Path, *, run_probe: bool = False) -> dict[st
         errors.append("entrypoints must be an object")
         entrypoints = {}
 
-    for key in ("python", "commands", "panel"):
+    for key in ("python", "commands", "panel", "theme"):
         rel = entrypoints.get(key)
         if rel:
             try:
@@ -239,6 +329,15 @@ def validate_plugin_dir(plugin_dir: Path, *, run_probe: bool = False) -> dict[st
                         pnl_data = json.loads(target.read_text(encoding="utf-8"))
                         if not isinstance(pnl_data, dict):
                             errors.append(f"{rel} must contain a JSON object")
+                    except (OSError, ValueError) as exc:
+                        errors.append(f"Invalid JSON in {rel}: {exc}")
+                elif key == "theme":
+                    try:
+                        thm_data = json.loads(target.read_text(encoding="utf-8"))
+                        if not isinstance(thm_data, dict):
+                            errors.append(f"{rel} must contain a JSON object")
+                        elif _sanitize_theme_spec(thm_data, plugin_id=pid or base.name, plugin_name=name or base.name) is None:
+                            errors.append(f"{rel} must declare valid allowlisted theme color tokens")
                     except (OSError, ValueError) as exc:
                         errors.append(f"Invalid JSON in {rel}: {exc}")
             except ValueError as exc:
@@ -290,6 +389,9 @@ def _exec_isolated_plugin_python(
         "PYTHONDONTWRITEBYTECODE": "1",
         "HELLGATE_PLUGIN_ID": plugin_id,
     }
+    for env_k in ("HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "DBUS_SESSION_BUS_ADDRESS", "USERPROFILE"):
+        if env_k in os.environ:
+            clean_env[env_k] = os.environ[env_k]
     if plugin_data_dir is not None:
         plugin_data_dir.mkdir(parents=True, exist_ok=True)
         clean_env["HELLGATE_PLUGIN_DATA"] = str(plugin_data_dir)
@@ -985,3 +1087,68 @@ class PluginManager:
                 except Exception:
                     pass
         return widgets
+
+    def get_theme_mode(self) -> str:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT value FROM meta WHERE key = ?", ("plugin_theme_mode",)).fetchone()
+        val = str(row["value"]).strip().lower() if row and row["value"] else "full"
+        return val if val in ("full", "accent") else "full"
+
+    def set_theme_mode(self, mode: str) -> str:
+        clean = (mode or "").strip().lower()
+        if clean not in ("full", "accent"):
+            raise ValueError("Theme mode must be 'full' or 'accent'.")
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                ("plugin_theme_mode", clean),
+            )
+        return clean
+
+    def collect_active_theme(self, mode: str | None = None) -> dict[str, Any] | None:
+        if mode is None:
+            active_mode = self.get_theme_mode()
+        else:
+            active_mode = (mode or "").strip().lower()
+            if active_mode not in ("full", "accent"):
+                raise ValueError("Theme mode must be 'full' or 'accent'.")
+
+        for p in self.list_plugins():
+            if not p["enabled"] or "ui:theme" not in p["permissions"]:
+                continue
+            eps = p["entrypoints"]
+            base = Path(p["path"])
+            cleaned: dict[str, Any] | None = None
+
+            if eps.get("python"):
+                try:
+                    sp = _resolve_inside(base, str(eps["python"]))
+                    res = _exec_isolated_plugin_python(
+                        sp,
+                        plugin_id=p["id"],
+                        action="theme",
+                        context={"mode": active_mode},
+                        plugin_data_dir=self.paths.data_dir / "plugin_data" / p["id"],
+                    )
+                    if res.get("ok"):
+                        raw_thm = res.get("theme") if isinstance(res.get("theme"), dict) else res
+                        cleaned = _sanitize_theme_spec(raw_thm, plugin_id=p["id"], plugin_name=p["name"])
+                except Exception:
+                    cleaned = None
+
+            if cleaned is None and eps.get("theme"):
+                try:
+                    fp = _resolve_inside(base, str(eps["theme"]))
+                    raw_thm = json.loads(fp.read_text(encoding="utf-8"))
+                    cleaned = _sanitize_theme_spec(raw_thm, plugin_id=p["id"], plugin_name=p["name"])
+                except Exception:
+                    cleaned = None
+
+            if cleaned is not None:
+                tokens = dict(cleaned["tokensAccent"] if active_mode == "accent" else cleaned["tokensFull"])
+                return {
+                    **cleaned,
+                    "mode": active_mode,
+                    "tokens": tokens,
+                }
+        return None

@@ -1,0 +1,562 @@
+"""Desktop Accent Theme plugin for Hell'sGate (isolated python -I, stdlib-only)."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+RGB = tuple[int, int, int]
+
+_DEFAULT_ACCENT: RGB = (234, 98, 44)
+_DARK_INK: RGB = (18, 12, 10)
+_LIGHT_INK: RGB = (250, 247, 244)
+_CHALK_TEXT: RGB = (239, 234, 228)
+
+_GNOME_ACCENTS: dict[str, RGB] = {
+    "blue": (53, 132, 228),
+    "teal": (33, 144, 164),
+    "green": (58, 148, 74),
+    "yellow": (200, 136, 0),
+    "orange": (237, 91, 0),
+    "red": (230, 45, 66),
+    "pink": (213, 97, 153),
+    "purple": (145, 65, 172),
+    "slate": (111, 131, 150),
+}
+
+_MACOS_ACCENTS: dict[str, tuple[RGB, str]] = {
+    "-1": ((142, 142, 147), "Graphite"),
+    "0": ((255, 69, 58), "Red"),
+    "1": ((255, 159, 10), "Orange"),
+    "2": ((255, 214, 10), "Yellow"),
+    "3": ((48, 209, 88), "Green"),
+    "4": ((10, 132, 255), "Blue"),
+    "5": ((191, 90, 242), "Purple"),
+    "6": ((255, 55, 95), "Pink"),
+}
+
+
+def _rgb_to_hex(rgb: RGB) -> str:
+    r, g, b = (max(0, min(255, int(c))) for c in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _mix_rgb(a: RGB, b: RGB, weight_b: float) -> RGB:
+    w = max(0.0, min(1.0, weight_b))
+    return (
+        round(a[0] * (1.0 - w) + b[0] * w),
+        round(a[1] * (1.0 - w) + b[1] * w),
+        round(a[2] * (1.0 - w) + b[2] * w),
+    )
+
+
+def _rel_luminance(rgb: RGB) -> float:
+    def _lin(ch: int) -> float:
+        c = max(0, min(255, ch)) / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = rgb
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def _contrast_ratio(a: RGB, b: RGB) -> float:
+    la = _rel_luminance(a)
+    lb = _rel_luminance(b)
+    hi, lo = (la, lb) if la >= lb else (lb, la)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _composite_over(fg: RGB, bg: RGB, alpha: float) -> RGB:
+    return _mix_rgb(bg, fg, alpha)
+
+
+def _clamp_max_lum(rgb: RGB, max_y: float) -> RGB:
+    cur = rgb
+    for _ in range(32):
+        if _rel_luminance(cur) <= max_y:
+            return cur
+        cur = _mix_rgb(cur, (0, 0, 0), 0.12)
+    return cur
+
+
+def _lift_min_lum(rgb: RGB, min_y: float) -> RGB:
+    cur = rgb
+    for _ in range(32):
+        if _rel_luminance(cur) >= min_y:
+            return cur
+        cur = _mix_rgb(cur, (255, 255, 255), 0.10)
+    return cur
+
+
+def _ensure_fg_contrast(fg: RGB, bgs: list[RGB], min_cr: float, toward: RGB = _LIGHT_INK) -> RGB:
+    cur = fg
+    for _ in range(36):
+        if min(_contrast_ratio(cur, bg) for bg in bgs) >= min_cr:
+            return cur
+        cur = _mix_rgb(cur, toward, 0.10)
+    return cur
+
+
+def _parse_color_rgb(raw: str) -> RGB | None:
+    s = (raw or "").strip().strip("'\";,").strip()
+    if not s:
+        return None
+    m_hex = re.fullmatch(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", s)
+    if m_hex:
+        h = m_hex.group(1)
+        if len(h) == 3:
+            return (int(h[0] * 2, 16), int(h[1] * 2, 16), int(h[2] * 2, 16))
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+    m_0x = re.fullmatch(r"0x([0-9a-fA-F]{6}|[0-9a-fA-F]{8})", s, re.IGNORECASE)
+    if m_0x:
+        h = m_0x.group(1)
+        if len(h) == 8:
+            return (int(h[2:4], 16), int(h[4:6], 16), int(h[6:8], 16))
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+    m_hypr = re.fullmatch(r"rgba?\(\s*([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?\s*\)", s, re.IGNORECASE)
+    if m_hypr:
+        h = m_hypr.group(1)
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+    m_fn = re.fullmatch(
+        r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[0-9.]+)?\s*\)",
+        s,
+        re.IGNORECASE,
+    )
+    if m_fn:
+        r, g, b = int(m_fn.group(1)), int(m_fn.group(2)), int(m_fn.group(3))
+        if 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255:
+            return (r, g, b)
+
+    m_triple = re.fullmatch(r"(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})", s)
+    if m_triple:
+        r, g, b = int(m_triple.group(1)), int(m_triple.group(2)), int(m_triple.group(3))
+        if 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255:
+            return (r, g, b)
+    return None
+
+
+def _parse_css_tokens(text: str) -> dict[str, RGB]:
+    clean = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    raw_vars: dict[str, str] = {}
+    for name, val in re.findall(r"@define-color\s+([A-Za-z0-9_-]+)\s+([^;]+);", clean):
+        raw_vars[name.lower()] = val.strip()
+    for name, val in re.findall(r"(--[A-Za-z0-9_-]+)\s*:\s*([^;}\n]+)", clean):
+        raw_vars[name.lower()] = val.strip()
+
+    resolved: dict[str, RGB] = {}
+    for key, val in raw_vars.items():
+        cur = val
+        for _ in range(4):
+            if cur.startswith("@"):
+                cur = raw_vars.get(cur[1:].strip().lower(), "")
+            elif cur.lower().startswith("var(") and cur.endswith(")"):
+                inner = cur[4:-1].split(",", 1)[0].strip().lower()
+                cur = raw_vars.get(inner, "")
+            else:
+                break
+        rgb = _parse_color_rgb(cur)
+        if rgb is not None:
+            resolved[key] = rgb
+    return resolved
+
+
+def _first_token(tokens: dict[str, RGB], keys: tuple[str, ...]) -> RGB | None:
+    for k in keys:
+        val = tokens.get(k.lower())
+        if val is not None:
+            return val
+    return None
+
+
+def _extract_from_gtk_css(path: Path, label: str) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        tokens = _parse_css_tokens(path.read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return None
+    accent = _first_token(
+        tokens,
+        ("--accent-bg-color", "--accent-color", "accent_bg_color", "accent_color", "theme_selected_bg_color"),
+    )
+    if accent is None:
+        return None
+    return {
+        "source": label,
+        "accent": accent,
+        "bgDeep": _first_token(tokens, ("--secondary-sidebar-bg-color", "secondary_sidebar_bg_color")),
+        "bg": _first_token(
+            tokens,
+            ("--window-bg-color", "--view-bg-color", "window_bg_color", "view_bg_color", "theme_bg_color", "theme_base_color"),
+        ),
+        "surface": _first_token(tokens, ("--card-bg-color", "--sidebar-bg-color", "card_bg_color", "sidebar_bg_color")),
+        "surface2": _first_token(tokens, ("--headerbar-bg-color", "--popover-bg-color", "headerbar_bg_color", "popover_bg_color")),
+        "surface3": _first_token(tokens, ("--dialog-bg-color", "--thumbnail-bg-color", "dialog_bg_color", "thumbnail_bg_color")),
+        "text": _first_token(
+            tokens,
+            ("--window-fg-color", "--view-fg-color", "--card-fg-color", "window_fg_color", "view_fg_color", "theme_fg_color", "theme_text_color"),
+        ),
+        "muted": _first_token(tokens, ("insensitive_fg_color",)),
+    }
+
+
+def _extract_from_matugen_obsidian(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        tokens = _parse_css_tokens(path.read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return None
+    accent = _first_token(
+        tokens,
+        ("--interactive-accent", "--text-accent", "--mat-primary-rgb", "--interactive-accent-rgb"),
+    )
+    if accent is None:
+        return None
+    return {
+        "source": "Matugen Obsidian CSS (~/.config/matugen/generated/obsidian.css)",
+        "accent": accent,
+        "bgDeep": _first_token(tokens, ("--color-base-10",)),
+        "bg": _first_token(tokens, ("--background-primary", "--background-primary-alt", "--color-base-00", "--mat-bg-rgb")),
+        "surface": _first_token(tokens, ("--background-secondary", "--color-base-20")),
+        "surface2": _first_token(tokens, ("--background-secondary-alt", "--color-base-25")),
+        "surface3": _first_token(tokens, ("--color-base-30", "--color-base-35")),
+        "text": _first_token(tokens, ("--text-normal", "--color-base-100", "--mat-on-surface-rgb")),
+        "text2": _first_token(tokens, ("--text-muted", "--color-base-60")),
+        "muted": _first_token(tokens, ("--text-faint", "--color-base-50")),
+    }
+
+
+def _extract_from_waybar_css(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        tokens = _parse_css_tokens(path.read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return None
+    accent = _first_token(
+        tokens,
+        ("--accent", "--accent-color", "--primary", "accent", "accent_color", "accent_bg_color", "primary", "theme_selected_bg_color", "color4", "color1"),
+    )
+    if accent is None:
+        return None
+    return {
+        "source": "Waybar CSS (~/.config/waybar/colors.css)",
+        "accent": accent,
+        "bg": _first_token(tokens, ("--bg", "--background", "background", "background_darker", "bg", "window_bg_color", "theme_bg_color", "color0")),
+        "surface": _first_token(tokens, ("--surface", "surface", "surface0", "card_bg_color", "color8")),
+        "text": _first_token(tokens, ("--text", "--foreground", "foreground", "fg", "text", "theme_fg_color", "color7", "color15")),
+    }
+
+
+def _extract_from_hypr_conf(cfg_dir: Path) -> dict[str, Any] | None:
+    for fn in ("colors.conf", "palette.conf", "theme.conf"):
+        fp = cfg_dir / "hypr" / fn
+        if not fp.is_file():
+            continue
+        try:
+            text = fp.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        vars_map: dict[str, RGB] = {}
+        for line in text.splitlines():
+            stripped = re.sub(r"(?:^|\s)#(?![0-9a-fA-F]{3,8}\b).*$", "", line).strip()
+            if "=" not in stripped:
+                continue
+            k, v = (part.strip() for part in stripped.split("=", 1))
+            first_part = v.split()[0] if v.split() else ""
+            rgb = _parse_color_rgb(first_part) or _parse_color_rgb(v)
+            if rgb is not None:
+                vars_map[k.lstrip("$").lower()] = rgb
+        accent = _first_token(vars_map, ("accent", "primary", "accent_color", "col.active_border", "color4", "color1"))
+        if accent is not None:
+            return {
+                "source": f"Hyprland config (~/.config/hypr/{fn})",
+                "accent": accent,
+                "bg": _first_token(vars_map, ("background", "bg", "surface_dim", "color0")),
+                "surface": _first_token(vars_map, ("surface", "surface_container", "color8")),
+                "text": _first_token(vars_map, ("foreground", "on_surface", "text", "color7")),
+            }
+    return None
+
+
+def _extract_from_pywal(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    colors = data.get("colors") if isinstance(data.get("colors"), dict) else {}
+    special = data.get("special") if isinstance(data.get("special"), dict) else {}
+
+    accent: RGB | None = None
+    fallback_acc: RGB | None = None
+    for key in ("color4", "color1", "color6", "color2", "color5", "color3", "color12", "color9"):
+        rgb = _parse_color_rgb(str(colors.get(key) or ""))
+        if rgb is None:
+            continue
+        if fallback_acc is None:
+            fallback_acc = rgb
+        if max(rgb) - min(rgb) >= 28:
+            accent = rgb
+            break
+    accent = accent or fallback_acc
+    if accent is None:
+        return None
+    return {
+        "source": "Pywal palette (~/.cache/wal/colors.json)",
+        "accent": accent,
+        "bg": _parse_color_rgb(str(special.get("background") or "")),
+        "text": _parse_color_rgb(str(special.get("foreground") or "")),
+    }
+
+
+def _extract_from_gsettings() -> dict[str, Any] | None:
+    gs = shutil.which("gsettings")
+    if not gs:
+        return None
+    try:
+        proc = subprocess.run(
+            [gs, "get", "org.gnome.desktop.interface", "accent-color"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return None
+        key = proc.stdout.strip().strip("'\"").lower()
+        rgb = _GNOME_ACCENTS.get(key)
+        if rgb is None:
+            return None
+        return {"source": f"GNOME gsettings ({key})", "accent": rgb}
+    except Exception:
+        return None
+
+
+def _extract_from_macos() -> dict[str, Any] | None:
+    defaults_bin = shutil.which("defaults")
+    if not defaults_bin:
+        return None
+    try:
+        proc = subprocess.run(
+            [defaults_bin, "read", "-g", "AppleAccentColor"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return None
+        key = proc.stdout.strip()
+        hit = _MACOS_ACCENTS.get(key)
+        if not hit:
+            return None
+        rgb, label = hit
+        return {"source": f"macOS AppleAccentColor ({label})", "accent": rgb}
+    except Exception:
+        return None
+
+
+def _extract_from_windows() -> dict[str, Any] | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\DWM") as key:
+            for val_name, is_abgr in (("AccentColor", True), ("ColorizationColor", False)):
+                try:
+                    raw, _ = winreg.QueryValueEx(key, val_name)
+                    if isinstance(raw, int):
+                        if is_abgr:
+                            rgb = (raw & 0xFF, (raw >> 8) & 0xFF, (raw >> 16) & 0xFF)
+                        else:
+                            rgb = ((raw >> 16) & 0xFF, (raw >> 8) & 0xFF, raw & 0xFF)
+                        return {"source": f"Windows DWM ({val_name})", "accent": rgb}
+                except OSError:
+                    continue
+    except Exception:
+        return None
+    return None
+
+
+def detect_desktop_raw() -> dict[str, Any]:
+    if sys.platform == "darwin":
+        hit = _extract_from_macos()
+        if hit:
+            return {**hit, "detected": True}
+    elif sys.platform == "win32":
+        hit = _extract_from_windows()
+        if hit:
+            return {**hit, "detected": True}
+    else:
+        home = Path.home()
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME") or (home / ".config"))
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or (home / ".cache"))
+        extractors = (
+            lambda: _extract_from_gtk_css(cfg / "gtk-4.0" / "gtk.css", "GTK 4 CSS (~/.config/gtk-4.0/gtk.css)"),
+            lambda: _extract_from_matugen_obsidian(cfg / "matugen" / "generated" / "obsidian.css"),
+            lambda: _extract_from_gtk_css(cfg / "gtk-3.0" / "gtk.css", "GTK 3 CSS (~/.config/gtk-3.0/gtk.css)"),
+            lambda: _extract_from_waybar_css(cfg / "waybar" / "colors.css"),
+            lambda: _extract_from_hypr_conf(cfg),
+            lambda: _extract_from_pywal(cache / "wal" / "colors.json"),
+            _extract_from_gsettings,
+        )
+        for fn in extractors:
+            hit = fn()
+            if hit:
+                return {**hit, "detected": True}
+
+    return {
+        "source": "Default Basalt & Ember (no desktop theme file detected)",
+        "accent": _DEFAULT_ACCENT,
+        "detected": False,
+    }
+
+
+def build_accessible_theme() -> dict[str, Any]:
+    raw = detect_desktop_raw()
+    accent: RGB = _lift_min_lum(raw["accent"], 0.11)
+
+    cr_dark = _contrast_ratio(accent, _DARK_INK)
+    cr_light = _contrast_ratio(_LIGHT_INK, accent)
+    if cr_dark >= 4.5 and cr_dark >= cr_light:
+        accent_ink = _DARK_INK
+    elif cr_light >= 4.5:
+        accent_ink = _LIGHT_INK
+    elif cr_dark >= cr_light:
+        accent = _lift_min_lum(accent, 0.21)
+        accent_ink = _DARK_INK
+    else:
+        accent = _clamp_max_lum(accent, 0.17)
+        accent_ink = _LIGHT_INK
+
+    raw_bg: RGB | None = raw.get("bg")
+    if raw_bg is not None and _rel_luminance(raw_bg) <= 0.08:
+        bg = _clamp_max_lum(raw_bg, 0.04)
+        bg_deep = _clamp_max_lum(raw.get("bgDeep") or _mix_rgb(bg, (0, 0, 0), 0.35), min(0.025, max(0.004, _rel_luminance(bg) * 0.72)))
+        surface = _clamp_max_lum(raw.get("surface") or _mix_rgb(bg, (255, 255, 255), 0.045), 0.055)
+        surface_2 = _clamp_max_lum(raw.get("surface2") or _mix_rgb(surface, (255, 255, 255), 0.045), 0.07)
+        surface_3 = _clamp_max_lum(raw.get("surface3") or _mix_rgb(surface_2, (255, 255, 255), 0.045), 0.08)
+    else:
+        bg_deep = _mix_rgb((12, 11, 11), accent, 0.03)
+        bg = _mix_rgb((18, 16, 16), accent, 0.045)
+        surface = _mix_rgb((25, 23, 22), accent, 0.055)
+        surface_2 = _mix_rgb((35, 32, 30), accent, 0.065)
+        surface_3 = _mix_rgb((42, 38, 35), accent, 0.075)
+
+    raw_text: RGB | None = raw.get("text")
+    base_text = raw_text if (raw_text is not None and _rel_luminance(raw_text) >= 0.45) else _CHALK_TEXT
+    text = _ensure_fg_contrast(base_text, [bg, surface, surface_3], 7.0)
+    base_text2 = raw.get("text2") or _mix_rgb(text, surface_2, 0.25)
+    text_2 = _ensure_fg_contrast(base_text2, [surface_3, (42, 38, 35)], 5.2, toward=text)
+    base_muted = raw.get("muted") or _mix_rgb(text, surface_2, 0.42)
+    muted = _ensure_fg_contrast(base_muted, [surface_3, (42, 38, 35)], 4.6, toward=text)
+
+    accent_soft_full = _composite_over(accent, surface_2, 0.14)
+    accent_soft_base = _composite_over(accent, (35, 32, 30), 0.14)
+    accent_text = _ensure_fg_contrast(
+        accent,
+        [surface_3, (42, 38, 35), accent_soft_full, accent_soft_base],
+        4.9,
+        toward=_LIGHT_INK,
+    )
+
+    tokens_accent = {
+        "--accent": _rgb_to_hex(accent),
+        "--accent-ink": _rgb_to_hex(accent_ink),
+        "--accent-text": _rgb_to_hex(accent_text),
+        "--accent-soft": f"rgba({accent[0]}, {accent[1]}, {accent[2]}, 0.14)",
+        "--border-accent": f"rgba({accent[0]}, {accent[1]}, {accent[2]}, 0.36)",
+    }
+    tokens_full = {
+        **tokens_accent,
+        "--bg-deep": _rgb_to_hex(bg_deep),
+        "--bg": _rgb_to_hex(bg),
+        "--surface": _rgb_to_hex(surface),
+        "--surface-2": _rgb_to_hex(surface_2),
+        "--surface-3": _rgb_to_hex(surface_3),
+        "--text": _rgb_to_hex(text),
+        "--text-2": _rgb_to_hex(text_2),
+        "--muted": _rgb_to_hex(muted),
+    }
+
+    contrast_ratio = round(_contrast_ratio(text, surface), 1)
+    return {
+        "name": "Desktop Accent Theme",
+        "source": raw["source"],
+        "detected": bool(raw.get("detected")),
+        "scheme": "dark",
+        "contrastRatio": contrast_ratio,
+        "tokensFull": tokens_full,
+        "tokensAccent": tokens_accent,
+    }
+
+
+def handle(request: dict[str, Any]) -> dict[str, Any]:
+    action = request.get("action") or "health"
+    if action == "health":
+        return {
+            "ok": True,
+            "pluginId": os.environ.get("HELLGATE_PLUGIN_ID", "desktop-accent-theme"),
+            "version": "0.1.0",
+        }
+
+    if action == "theme":
+        thm = build_accessible_theme()
+        return {"ok": True, "theme": thm}
+
+    if action == "widget":
+        ctx = request.get("context") or {}
+        thm = build_accessible_theme()
+        tf = thm["tokensFull"]
+        mode = str(ctx.get("themeMode") or "full")
+        src = thm["source"]
+        return {
+            "ok": True,
+            "widget": {
+                "title": "Desktop Accent Theme",
+                "subtitle": f"Source: {src}"[:180],
+                "badge": tf["--accent"],
+                "stats": [
+                    {"label": "Accent", "value": tf["--accent"]},
+                    {"label": "Surface", "value": tf["--surface"]},
+                    {"label": "Contrast", "value": f"{thm['contrastRatio']}:1"},
+                    {"label": "Mode", "value": mode},
+                ],
+                "items": [
+                    {
+                        "title": "Active palette tokens (WCAG clamped)",
+                        "detail": f"Accent {tf['--accent']} · Text {tf['--accent-text']} · Background {tf['--bg']} · Foreground {tf['--text']}",
+                        "command": f"accent={tf['--accent']} bg={tf['--bg']} surface={tf['--surface']} text={tf['--text']}",
+                    },
+                    {
+                        "title": "Switch full surfaces vs accent-only mode",
+                        "detail": "Toggle via Plugins & Store or POST /api/plugins/theme-mode.",
+                        "command": "curl -s -X POST http://127.0.0.1:8765/api/plugins/theme-mode -H 'Content-Type: application/json' -d '{\"mode\":\"accent\"}'",
+                    },
+                ],
+            },
+        }
+
+    if action == "commands":
+        return {"ok": True, "commands": []}
+
+    return {"ok": False, "error": f"Unknown action: {action}"}
+
+
+if __name__ == "__main__":
+    payload = json.loads(sys.stdin.read() or "{}")
+    print(json.dumps(handle(payload)))

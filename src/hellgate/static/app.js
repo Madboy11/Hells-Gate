@@ -900,8 +900,46 @@ async function refreshState() {
   renderAll();
 }
 
+const ALLOWED_PLUGIN_THEME_TOKENS = [
+  "--accent",
+  "--accent-ink",
+  "--accent-text",
+  "--accent-soft",
+  "--border-accent",
+  "--bg-deep",
+  "--bg",
+  "--surface",
+  "--surface-2",
+  "--surface-3",
+  "--text",
+  "--text-2",
+  "--muted",
+];
+
+const SAFE_THEME_COLOR_RE = /^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+)\s*\))$/;
+
+function applyActivePluginTheme(activeTheme) {
+  const rootStyle = document.documentElement && document.documentElement.style;
+  if (!rootStyle) return;
+  const tokens = (activeTheme && activeTheme.tokens && typeof activeTheme.tokens === "object") ? activeTheme.tokens : {};
+  ALLOWED_PLUGIN_THEME_TOKENS.forEach(prop => {
+    const val = typeof tokens[prop] === "string" ? tokens[prop].trim() : "";
+    if (val && SAFE_THEME_COLOR_RE.test(val)) {
+      rootStyle.setProperty(prop, val);
+    } else {
+      rootStyle.removeProperty(prop);
+    }
+  });
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    const bgVal = (tokens["--bg-deep"] && SAFE_THEME_COLOR_RE.test(tokens["--bg-deep"])) ? tokens["--bg-deep"] : "#0c0b0b";
+    themeMeta.setAttribute("content", bgVal);
+  }
+}
+
 function renderAll() {
   if (!STATE) return;
+  applyActivePluginTheme(STATE.activeTheme);
   const pathways = STATE.pathways || [];
   const activePw = activePathway();
   if (activePw) ACTIVE_PATHWAY_ID = activePw.id;
@@ -4982,7 +5020,8 @@ function renderPluginsSection() {
                 textContent: "Remove",
                 onClick: () => safeAction(async () => {
                   if (!confirm(`Uninstall plugin '${pl.name}' (${pl.id})?`)) return;
-                  await apiPost("/api/plugins/remove", { pluginId: pl.id });
+                  const res = await apiPost("/api/plugins/remove", { pluginId: pl.id });
+                  if (res && res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
                   showToast(`Removed '${pl.id}'`);
                   await refreshState();
                 }),

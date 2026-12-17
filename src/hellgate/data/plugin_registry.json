@@ -55,6 +55,19 @@
       "tags": ["hyprland", "wayland", "linux", "rice"],
       "bundledPack": "hyprland-wayland-pack",
       "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
+    },
+    {
+      "id": "desktop-accent-theme",
+      "name": "Desktop Accent Theme",
+      "version": "0.1.0",
+      "author": "Hell'sGate Community",
+      "license": "MIT",
+      "category": "Appearance & Themes",
+      "description": "Mirrors your Linux (GTK4/Matugen/GTK3/Waybar/Hypr/Wal/GNOME), macOS, or Windows desktop accent and dark surface palette with WCAG contrast clamping.",
+      "permissions": ["ui:theme", "ui:widget"],
+      "tags": ["theme", "accent", "matugen", "gtk4", "appearance"],
+      "bundledPack": "desktop-accent-theme",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
     }
   ]
 }

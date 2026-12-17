@@ -1095,7 +1095,7 @@ class HellGateTests(unittest.TestCase):
 
         cat = self.app.plugins.list_store_catalog(refresh=False)
         ids = {it["id"] for it in cat["items"]}
-        for expected in ("hello-hellgate-plugin", "docker-ops-pack", "git-worktree-flow", "hyprland-wayland-pack"):
+        for expected in ("hello-hellgate-plugin", "docker-ops-pack", "git-worktree-flow", "hyprland-wayland-pack", "desktop-accent-theme"):
             self.assertIn(expected, ids)
 
         # Install from bundled Store pack cleanly (always starts disabled)
@@ -1165,6 +1165,264 @@ class HellGateTests(unittest.TestCase):
         self.assertIn("https://buymeacoffee.com/Madboy11", (root / "README.md").read_text(encoding="utf-8"))
         self.assertIn("https://buymeacoffee.com/Madboy11", (root / "docs" / "wiki" / "Home.md").read_text(encoding="utf-8"))
         self.assertIn("https://buymeacoffee.com/Madboy11", (root / "docs" / "wiki" / "_Sidebar.md").read_text(encoding="utf-8"))
+
+    def test_ui_theme_sanitizer_desktop_accent_and_http_mode_switch(self) -> None:
+        from hellgate.plugins import (
+            ALLOWED_THEME_ACCENT_TOKENS,
+            VALID_PERMISSIONS,
+            _sanitize_theme_spec,
+            validate_plugin_dir,
+        )
+
+        self.assertIn("ui:theme", VALID_PERMISSIONS)
+
+        # 1. Strict _sanitize_theme_spec XSS / injection / unknown property rejection
+        self.assertIsNone(
+            _sanitize_theme_spec(
+                {
+                    "tokensFull": {
+                        "--accent": "url(https://evil.example/a.png)",
+                        "--bg": "#121212; background: red",
+                        "--surface": "#121212\nbody{display:none}",
+                        "--text": "expression(alert(1))",
+                        "--text-2": "javascript:alert(1)",
+                        "--muted": "rgba(999, 0, 0, 1)",
+                        "--surface-2": "rgba(10, 10, 10, 2.5)",
+                        "--surface-3": "var(--bg)",
+                        "--evil-prop": "#ffffff",
+                        "background-image": "url(x)",
+                    }
+                },
+                plugin_id="evil-theme",
+                plugin_name="Evil Theme",
+            )
+        )
+
+        # Accepts valid #RGB, #RRGGBB, #RRGGBBAA, rgba(r,g,b,a); strips surface keys from tokensAccent
+        sanitized = _sanitize_theme_spec(
+            {
+                "name": "Clean Custom",
+                "tokensFull": {
+                    "--accent": "#ABC",
+                    "--accent-soft": "rgba(170, 187, 204, 0.14)",
+                    "--bg": "#101214FF",
+                    "--evil-key": "#ffffff",
+                },
+                "tokensAccent": {
+                    "--accent": "#ABC",
+                    "--bg": "#ffffff",
+                },
+            },
+            plugin_id="clean-theme",
+            plugin_name="Clean Theme",
+        )
+        assert sanitized is not None
+        self.assertEqual(sanitized["tokensFull"]["--accent"], "#abc")
+        self.assertEqual(sanitized["tokensFull"]["--accent-soft"], "rgba(170, 187, 204, 0.14)")
+        self.assertEqual(sanitized["tokensFull"]["--bg"], "#101214ff")
+        self.assertNotIn("--evil-key", sanitized["tokensFull"])
+        self.assertEqual(list(sanitized["tokensAccent"].keys()), ["--accent"])
+
+        # 2. Static theme.json entrypoint validation & permission enforcement
+        static_dir = self.app.paths.plugins_dir / "static-theme-pack"
+        static_dir.mkdir(parents=True, exist_ok=True)
+        (static_dir / "hellgate-plugin.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "id": "static-theme-pack",
+                    "name": "Static Theme Pack",
+                    "version": "0.1.0",
+                    "permissions": ["ui:theme"],
+                    "entrypoints": {"theme": "theme.json"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (static_dir / "theme.json").write_text(
+            json.dumps({"name": "Static Ember", "tokensFull": {"--accent": "#22d3ee", "--bg": "#0f1419"}}),
+            encoding="utf-8",
+        )
+        self.assertTrue(validate_plugin_dir(static_dir, run_probe=True)["ok"])
+        self.app.plugins.set_plugin_enabled("static-theme-pack", True)
+        st_theme = self.app.plugins.collect_active_theme("full")
+        assert st_theme is not None
+        self.assertEqual(st_theme["pluginId"], "static-theme-pack")
+        self.assertEqual(st_theme["tokens"]["--accent"], "#22d3ee")
+
+        # Missing ui:theme permission blocks theme collection even with theme.json
+        (static_dir / "hellgate-plugin.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "id": "static-theme-pack",
+                    "name": "Static Theme Pack",
+                    "version": "0.1.0",
+                    "permissions": ["ui:widget"],
+                    "entrypoints": {"theme": "theme.json"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.app.plugins.set_plugin_enabled("static-theme-pack", True)
+        self.assertIsNone(self.app.plugins.collect_active_theme("full"))
+        self.app.plugins.remove_plugin("static-theme-pack")
+
+        # 3. Registry parity + bundled desktop-accent-theme validation & Store install
+        root = Path(__file__).resolve().parents[1]
+        reg_src = json.loads((root / "src" / "hellgate" / "data" / "plugin_registry.json").read_text(encoding="utf-8"))
+        reg_pub = json.loads((root / "registry" / "community-plugins.json").read_text(encoding="utf-8"))
+        self.assertTrue(any(p["id"] == "desktop-accent-theme" for p in reg_src["plugins"]))
+        self.assertTrue(any(p["id"] == "desktop-accent-theme" for p in reg_pub["plugins"]))
+
+        pack_dir = root / "src" / "hellgate" / "data" / "plugin_packs" / "desktop-accent-theme"
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "validate", str(pack_dir)]), 0)
+
+        inst = self.app.plugins.install_plugin_from_source("desktop-accent-theme")
+        self.assertEqual(inst["id"], "desktop-accent-theme")
+        self.assertEqual(inst["permissions"], ["ui:theme", "ui:widget"])
+        self.assertFalse(inst["enabled"])
+        self.assertIsNone(self.app.plugins.collect_active_theme())
+
+        trusted = self.app.plugins.set_plugin_enabled("desktop-accent-theme", True)
+        self.assertEqual(trusted["trustStatus"], "trusted")
+
+        # 4. Mocked Linux GTK4, Matugen Obsidian, Light-mode contrast guard, and fallback
+        fake_home = self.root / "fake-home"
+        cfg_dir = fake_home / ".config"
+        cache_dir = fake_home / ".cache"
+        (cfg_dir / "gtk-4.0").mkdir(parents=True, exist_ok=True)
+        (cfg_dir / "matugen" / "generated").mkdir(parents=True, exist_ok=True)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+
+        env_patch = {
+            "HOME": str(fake_home),
+            "XDG_CONFIG_HOME": str(cfg_dir),
+            "XDG_CACHE_HOME": str(cache_dir),
+        }
+
+        def hex_lum(h: str) -> float:
+            r, g, b = int(h[1:3], 16) / 255.0, int(h[3:5], 16) / 255.0, int(h[5:7], 16) / 255.0
+            lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4  # noqa: E731
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+        with mock.patch("sys.platform", "linux"), mock.patch.dict(os.environ, env_patch, clear=False):
+            # Case A: GTK4 CSS dark palette
+            (cfg_dir / "gtk-4.0" / "gtk.css").write_text(
+                ":root {\n  --accent-bg-color: #38bdf8;\n  --window-bg-color: #0e141b;\n"
+                "  --card-bg-color: #161f29;\n  --window-fg-color: #e6edf3;\n}\n",
+                encoding="utf-8",
+            )
+            gtk_theme = self.app.plugins.collect_active_theme("full")
+            assert gtk_theme is not None
+            self.assertIn("GTK 4 CSS", gtk_theme["source"])
+            self.assertEqual(gtk_theme["tokens"]["--accent"], "#38bdf8")
+            self.assertLessEqual(hex_lum(gtk_theme["tokens"]["--bg"]), 0.08)
+            self.assertLessEqual(hex_lum(gtk_theme["tokens"]["--surface-3"]), 0.08)
+            widgets = self.app.plugins.collect_widgets({"themeMode": "full"})
+            self.assertTrue(any(w["pluginId"] == "desktop-accent-theme" and w["badge"] == "#38bdf8" for w in widgets))
+
+            # Case B: Matugen Obsidian CSS when GTK4 CSS absent
+            (cfg_dir / "gtk-4.0" / "gtk.css").unlink()
+            (cfg_dir / "matugen" / "generated" / "obsidian.css").write_text(
+                "body.theme-dark {\n  --interactive-accent: #f5bc6f;\n  --background-primary: #18120b;\n"
+                "  --background-secondary: #211b13;\n  --text-normal: #ede0d4;\n}\n",
+                encoding="utf-8",
+            )
+            mat_theme = self.app.plugins.collect_active_theme("full")
+            assert mat_theme is not None
+            self.assertIn("Matugen Obsidian CSS", mat_theme["source"])
+            self.assertEqual(mat_theme["tokens"]["--accent"], "#f5bc6f")
+            self.assertEqual(mat_theme["tokens"]["--bg"], "#18120b")
+            self.assertEqual(mat_theme["tokens"]["--surface"], "#211b13")
+            self.assertEqual(mat_theme["tokens"]["--text"], "#ede0d4")
+
+            # Case C: Light desktop theme must stay dark-safe (Y <= 0.08)
+            (cfg_dir / "gtk-4.0" / "gtk.css").write_text(
+                ":root { --accent-color: #2563eb; --window-bg-color: #ffffff; --window-fg-color: #111111; }\n",
+                encoding="utf-8",
+            )
+            light_guard = self.app.plugins.collect_active_theme("full")
+            assert light_guard is not None
+            self.assertLessEqual(hex_lum(light_guard["tokens"]["--bg"]), 0.08)
+            self.assertGreaterEqual(hex_lum(light_guard["tokens"]["--text"]), 0.45)
+
+            # 5. HTTP /api/state, /api/plugins/theme-mode, disable & remove clean revert
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+
+                def post_json(ep: str, payload: dict):
+                    req = urllib.request.Request(
+                        base + ep,
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as r:
+                        return r.status, json.loads(r.read().decode("utf-8"))
+
+                with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
+                    st_full = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(st_full["pluginThemeMode"], "full")
+                self.assertIsNotNone(st_full["activeTheme"])
+                self.assertEqual(st_full["activeTheme"]["mode"], "full")
+                self.assertIn("--bg", st_full["activeTheme"]["tokens"])
+                self.assertIn("--accent", st_full["activeTheme"]["tokens"])
+
+                code, acc_res = post_json("/api/plugins/theme-mode", {"mode": "accent"})
+                self.assertEqual(code, 200)
+                self.assertEqual(acc_res["mode"], "accent")
+                self.assertEqual(set(acc_res["activeTheme"]["tokens"].keys()), set(ALLOWED_THEME_ACCENT_TOKENS))
+
+                with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
+                    st_acc = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(st_acc["pluginThemeMode"], "accent")
+                self.assertNotIn("--bg", st_acc["activeTheme"]["tokens"])
+
+                # Invalid mode rejected cleanly with HTTP 400
+                bad_req = urllib.request.Request(
+                    base + "/api/plugins/theme-mode",
+                    data=json.dumps({"mode": "light-invalid"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(bad_req, timeout=5)
+                self.assertEqual(ctx.exception.code, 400)
+                ctx.exception.close()
+
+                # Switch back to full
+                post_json("/api/plugins/theme-mode", {"mode": "full"})
+
+                # Disabling reverts activeTheme to None
+                _, dis_res = post_json("/api/plugins/toggle", {"pluginId": "desktop-accent-theme", "enabled": False})
+                self.assertIsNone(dis_res["activeTheme"])
+                with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
+                    st_dis = json.loads(r.read().decode("utf-8"))
+                self.assertIsNone(st_dis["activeTheme"])
+
+                # Re-enable then remove also reverts activeTheme to None
+                _, en_res = post_json("/api/plugins/toggle", {"pluginId": "desktop-accent-theme", "enabled": True})
+                self.assertIsNotNone(en_res["activeTheme"])
+                _, rm_res = post_json("/api/plugins/remove", {"pluginId": "desktop-accent-theme"})
+                self.assertIsNone(rm_res["activeTheme"])
+                with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
+                    st_rm = json.loads(r.read().decode("utf-8"))
+                self.assertIsNone(st_rm["activeTheme"])
+
+                with urllib.request.urlopen(base + "/static/app.js", timeout=5) as r:
+                    js = r.read().decode("utf-8")
+                self.assertIn("applyActivePluginTheme", js)
+                self.assertIn("ALLOWED_PLUGIN_THEME_TOKENS", js)
+                self.assertNotIn(".innerHTML", js)
+            finally:
+                srv.shutdown()
+                srv.server_close()
 
 
 if __name__ == "__main__":
