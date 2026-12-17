@@ -242,6 +242,7 @@ hellgate [--root <dir>] <command>
 - **Plugin Developer Kit (SDK):** [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/)
 - **System Security Architecture:** [`docs/SECURITY.md`](docs/SECURITY.md)
 - **Core Brand Identity & Split-Portal Logo Kit:** [`docs/BRANDING.md`](docs/BRANDING.md)
+- **GitHub Setup, Releases & Maintainer Checklist:** [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md)
 
 ---
 

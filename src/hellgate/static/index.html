@@ -1070,13 +1070,73 @@
           <div class="field"><label for="set-browser">Chromium profile directory (optional)</label><input type="text" id="set-browser" placeholder="Profile 1"></div>
           <div class="field"><label for="set-term">Preferred terminal (auto, kitty, wt.exe)</label><input type="text" id="set-term" value="auto"></div>
         </div>
-        <div class="check-row">
-          <label><input type="checkbox" id="set-sync-md" checked> Export generated pathways as Markdown checklists into default workspace</label>
-          <label><input type="checkbox" id="set-crash-collect" checked> Capture anonymized local crash traces (never auto-sent; zero paths, emails, or tokens)</label>
+        <div class="check-row" style="margin-top:6px;">
+          <div class="settings-toggle-grid">
+            <label class="toggle-row">
+              <input type="checkbox" id="set-ask-launch-dir" checked>
+              <div>
+                <strong>Prompt for destination folder on every Launch</strong>
+                <div class="card-meta">Opens the folder picker each time you click Launch, Run parallel, Relay chat, or TUI dashboard</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-share-history">
+              <div>
+                <strong>Share main conversation history across parallel accounts</strong>
+                <div class="card-meta">Links main CLI conversations across isolated accounts while keeping credentials separate</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-gate-intro" checked>
+              <div>
+                <strong>Play Hell'sGate door opening animation on cold launch</strong>
+                <div class="card-meta">Smooth cinematic split-portal reveal when opening a fresh dashboard window</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-sync-md" checked>
+              <div>
+                <strong>Auto-export study pathways to Markdown checklists</strong>
+                <div class="card-meta">Keeps generated roadmaps synced inside your default Obsidian/Markdown workspace</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-obsidian-mode">
+              <div>
+                <strong>Prefer obsidian:// deep links when opening notes</strong>
+                <div class="card-meta">Routes Open file directly to Obsidian desktop app before system editor fallback</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-remember-tab" checked>
+              <div>
+                <strong>Remember active section tab across reloads</strong>
+                <div class="card-meta">Restores your last opened tab cleanly on revisit</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-crash-collect" checked>
+              <div>
+                <strong>Capture anonymized local crash traces</strong>
+                <div class="card-meta">Stays strictly on this machine until you review and click Open on GitHub (zero PII/tokens)</div>
+              </div>
+            </label>
+          </div>
         </div>
-        <div class="row-actions">
+
+        <details class="plat-bin-details" style="margin-top:12px;">
+          <summary>Advanced companion tool binary paths (optional)</summary>
+          <div class="form-grid-3" style="margin-top:10px;">
+            <div class="field"><label for="set-transcribe-bin">local-transcribe path</label><input type="text" id="set-transcribe-bin" placeholder="~/.local/bin/local-transcribe"></div>
+            <div class="field"><label for="set-ingest-bin">obsidian-ingest path</label><input type="text" id="set-ingest-bin" placeholder="~/.local/bin/obsidian-ingest"></div>
+            <div class="field"><label for="set-ingest-env">Legacy ingest env file</label><input type="text" id="set-ingest-env" placeholder="~/.config/obsidian-ingest/env"></div>
+          </div>
+        </details>
+
+        <div class="row-actions" style="margin-top:14px;">
           <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
           <button type="button" class="btn" id="btn-reset-guides">Show all page guides</button>
+          <button type="button" class="btn" id="btn-hide-guides">Hide all page guides</button>
           <button type="button" class="btn" id="btn-replay-threshold">Replay gate opening</button>
         </div>
       </div>
@@ -1172,7 +1232,7 @@
     <div class="card-head" style="margin-bottom:10px;align-items:flex-start;flex-wrap:nowrap;">
       <div style="flex:1;min-width:0;">
         <h2 id="cwd-modal-title">Choose launch directory</h2>
-        <p class="card-desc" style="margin-bottom:0;">Select the working folder where AGY or other agent CLIs should open</p>
+        <p class="card-desc" id="cwd-modal-sub" style="margin-bottom:0;">Select the working folder where AGY or other agent CLIs should open</p>
       </div>
       <button type="button" class="btn sm" id="btn-cwd-close" style="flex-shrink:0;">Close</button>
     </div>
@@ -1186,6 +1246,7 @@
     <div class="cwd-dir-list" id="cwd-modal-list"></div>
     <div class="modal-foot">
       <span class="count-mono" id="cwd-modal-selected" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">~</span>
+      <label class="graph-chk" title="Toggle in Settings anytime"><input type="checkbox" id="cwd-ask-every-time" checked> Ask every time</label>
       <button type="button" class="btn primary sm" id="btn-cwd-confirm">Use this folder</button>
     </div>
   </div>

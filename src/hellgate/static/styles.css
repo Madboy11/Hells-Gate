@@ -3396,6 +3396,46 @@ html.hg-gate-part .gate-keystone-wrap {
   border-color: rgba(223, 97, 89, 0.45);
 }
 
+.settings-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.toggle-row:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.toggle-row input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.toggle-row strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
 .table-wrap {
   width: 100%;
   max-width: 100%;

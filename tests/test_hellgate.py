@@ -557,7 +557,15 @@ class HellGateTests(unittest.TestCase):
 
             req = urllib.request.Request(
                 base + "/api/settings",
-                data=json.dumps({"launchCwd": str(proj_dir), "dismissedGuides": ["overview", "invalid-tab"]}).encode("utf-8"),
+                data=json.dumps({
+                    "launchCwd": str(proj_dir),
+                    "dismissedGuides": ["overview", "invalid-tab"],
+                    "askLaunchDirOnEveryLaunch": False,
+                    "gateIntroEnabled": False,
+                    "obsidianMode": True,
+                    "rememberLastTab": False,
+                    "shareAgentHistory": True,
+                }).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
@@ -565,6 +573,11 @@ class HellGateTests(unittest.TestCase):
                 set_res = json.loads(r.read().decode("utf-8"))
             self.assertEqual(set_res["settings"]["launchCwd"], str(proj_dir.resolve()))
             self.assertEqual(set_res["settings"]["dismissedGuides"], ["overview"])
+            self.assertFalse(set_res["settings"]["askLaunchDirOnEveryLaunch"])
+            self.assertFalse(set_res["settings"]["gateIntroEnabled"])
+            self.assertTrue(set_res["settings"]["obsidianMode"])
+            self.assertFalse(set_res["settings"]["rememberLastTab"])
+            self.assertTrue(set_res["settings"]["shareAgentHistory"])
 
             with urllib.request.urlopen(base + "/api/graph?hours=24", timeout=5) as r:
                 g = json.loads(r.read().decode("utf-8"))

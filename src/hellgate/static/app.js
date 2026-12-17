@@ -16,6 +16,7 @@ let VAULT_CAT = "all";
 let VAULT_VIEW = "reader";
 let LAUNCH_CWD = "";
 let CWD_MODAL_DIR = "~";
+let PENDING_LAUNCH = null;
 let CMD_OS = "all";
 let CMD_CAT = "all";
 let CMD_FAVS = false;
@@ -268,6 +269,11 @@ function switchTab(name, syncHash = true) {
   if (syncHash && location.hash !== "#" + valid) {
     history.replaceState(null, "", "#" + valid);
   }
+  try {
+    if (!STATE || !STATE.settings || STATE.settings.rememberLastTab !== false) {
+      localStorage.setItem("hg_last_tab", valid);
+    }
+  } catch (e) {}
 }
 
 function getDismissedGuides() {
@@ -685,6 +691,14 @@ function renderAll() {
   renderPluginsSection();
   renderSupportSection();
   renderPageGuide();
+  if (!location.hash && STATE.settings && STATE.settings.rememberLastTab !== false) {
+    try {
+      const savedTab = localStorage.getItem("hg_last_tab");
+      if (savedTab && savedTab !== CURRENT_TAB && document.getElementById("tab-" + savedTab)) {
+        switchTab(savedTab, false);
+      }
+    } catch (e) {}
+  }
 }
 
 function getActiveLaunchCwd() {
@@ -807,9 +821,31 @@ async function selectLaunchCwd(dirPath, persist = true) {
   }
 }
 
-async function openCwdModal(startPath = "") {
+async function openCwdModal(startOrPending = "") {
   const modal = document.getElementById("cwd-modal");
   if (!modal) return;
+  let startPath = "";
+  if (startOrPending && typeof startOrPending === "object") {
+    PENDING_LAUNCH = startOrPending;
+  } else {
+    PENDING_LAUNCH = null;
+    startPath = String(startOrPending || "");
+  }
+  const tEl = document.getElementById("cwd-modal-title");
+  const sEl = document.getElementById("cwd-modal-sub");
+  const cBtn = document.getElementById("btn-cwd-confirm");
+  const askChk = document.getElementById("cwd-ask-every-time");
+  const askOn = !STATE || !STATE.settings || STATE.settings.askLaunchDirOnEveryLaunch !== false;
+  if (askChk) askChk.checked = askOn;
+  if (PENDING_LAUNCH) {
+    if (tEl) tEl.textContent = `Launch destination · ${PENDING_LAUNCH.label}`;
+    if (sEl) sEl.textContent = "Pick the target folder where this terminal should start (toggle this prompt in Settings anytime)";
+    if (cBtn) cBtn.textContent = "Launch terminal here";
+  } else {
+    if (tEl) tEl.textContent = "Choose launch directory";
+    if (sEl) sEl.textContent = "Select the working folder where AGY or other agent CLIs should open";
+    if (cBtn) cBtn.textContent = "Use this folder";
+  }
   modal.style.display = "flex";
   await browseCwdPath(startPath || getActiveLaunchCwd());
   const inp = document.getElementById("cwd-modal-input");
@@ -817,6 +853,7 @@ async function openCwdModal(startPath = "") {
 }
 
 function closeCwdModal() {
+  PENDING_LAUNCH = null;
   const modal = document.getElementById("cwd-modal");
   if (modal) modal.style.display = "none";
 }
@@ -847,7 +884,8 @@ async function browseCwdPath(dirPath) {
   const listEl = document.getElementById("cwd-modal-list");
   clearNode(listEl);
   if (!(data.dirs || []).length) {
-    listEl.appendChild(el("div", { className: "sub", style: "padding:10px;", textContent: "No subfolders inside this directory — click 'Use this folder' to launch here" }));
+    const btnLabel = PENDING_LAUNCH ? "Launch terminal here" : "Use this folder";
+    listEl.appendChild(el("div", { className: "sub", style: "padding:10px;", textContent: `No subfolders inside this directory — click '${btnLabel}' to proceed here` }));
     return;
   }
   (data.dirs || []).forEach(d => {
@@ -3229,7 +3267,16 @@ function renderAgentsAndKeys() {
   });
 }
 
-async function launchPlatformSession(platformId, accountName) {
+function shouldAskLaunchDir() {
+  return !STATE || !STATE.settings || STATE.settings.askLaunchDirOnEveryLaunch !== false;
+}
+
+async function launchPlatformSession(platformId, accountName, bypassPrompt = false) {
+  if (!bypassPrompt && shouldAskLaunchDir()) {
+    const lbl = `${platformId}${accountName ? " (" + accountName + ")" : ""}`;
+    await openCwdModal({ kind: "platform", platformId, accountName: accountName || "", label: lbl });
+    return;
+  }
   const cwd = getActiveLaunchCwd();
   const res = await apiPost("/api/platforms/launch", { platformId, accountName, cwd });
   if (res.settings && STATE) {
@@ -3247,7 +3294,13 @@ async function loadAgy(refresh = false) {
   if (refresh) showToast("AGY quotas updated");
 }
 
-async function agyAction(action, account = "") {
+async function agyAction(action, account = "", bypassPrompt = false) {
+  const termActions = new Set(["run", "relay", "dashboard"]);
+  if (!bypassPrompt && termActions.has(action) && shouldAskLaunchDir()) {
+    const lbl = `agy ${action}${account ? " (" + account + ")" : ""}`;
+    await openCwdModal({ kind: "agy", agyAction: action, accountName: account || "", label: lbl });
+    return;
+  }
   const cwd = getActiveLaunchCwd();
   const res = await apiPost("/api/agy", { action, account, cwd });
   if (res.settings && STATE) {
@@ -3764,9 +3817,24 @@ function renderSettingsTab() {
   document.getElementById("set-port").value = String(s.port || 8765);
   document.getElementById("set-browser").value = s.browserProfile || "";
   document.getElementById("set-term").value = s.preferredTerminal || "auto";
-  document.getElementById("set-sync-md").checked = s.syncPathwaysToMarkdown !== false;
-  const crashChk = document.getElementById("set-crash-collect");
-  if (crashChk) crashChk.checked = s.crashCollectionEnabled !== false;
+
+  const setChk = (id, val) => { const c = document.getElementById(id); if (c) c.checked = Boolean(val); };
+  setChk("set-ask-launch-dir", s.askLaunchDirOnEveryLaunch !== false);
+  setChk("set-share-history", Boolean(s.shareAgentHistory));
+  setChk("set-gate-intro", s.gateIntroEnabled !== false);
+  setChk("set-sync-md", s.syncPathwaysToMarkdown !== false);
+  setChk("set-obsidian-mode", Boolean(s.obsidianMode));
+  setChk("set-remember-tab", s.rememberLastTab !== false);
+  setChk("set-crash-collect", s.crashCollectionEnabled !== false);
+
+  const setVal = (id, val) => { const inp = document.getElementById(id); if (inp) inp.value = val || ""; };
+  setVal("set-transcribe-bin", s.localTranscribeBin);
+  setVal("set-ingest-bin", s.obsidianIngestBin);
+  setVal("set-ingest-env", s.legacyIngestEnv);
+
+  try {
+    localStorage.setItem("hg_gate_intro", s.gateIntroEnabled !== false ? "1" : "0");
+  } catch (e) {}
 }
 
 function renderPluginsSection() {
@@ -4245,11 +4313,28 @@ function wireStaticListeners() {
   });
   document.getElementById("cwd-show-hidden").addEventListener("change", () => safeAction(() => browseCwdPath(CWD_MODAL_DIR)));
   document.getElementById("btn-cwd-confirm").addEventListener("click", () => safeAction(async () => {
+    const pending = PENDING_LAUNCH;
     const chosen = document.getElementById("cwd-modal-input").value.trim() || CWD_MODAL_DIR;
     await browseCwdPath(chosen);
-    await selectLaunchCwd(CWD_MODAL_DIR, true);
+    const askEvery = document.getElementById("cwd-ask-every-time") ? document.getElementById("cwd-ask-every-time").checked : true;
+    const setRes = await apiPost("/api/settings", {
+      launchCwd: CWD_MODAL_DIR === "~" ? "" : CWD_MODAL_DIR,
+      askLaunchDirOnEveryLaunch: askEvery,
+    });
+    if (setRes && setRes.settings && STATE) {
+      STATE.settings = setRes.settings;
+      LAUNCH_CWD = setRes.settings.launchCwd || CWD_MODAL_DIR;
+      populateLaunchCwdSelects();
+    }
     closeCwdModal();
-    showToast(`Launch folder set to ${CWD_MODAL_DIR}`);
+    if (pending && pending.kind === "platform") {
+      await launchPlatformSession(pending.platformId, pending.accountName, true);
+    } else if (pending && pending.kind === "agy") {
+      await agyAction(pending.agyAction, pending.accountName, true);
+    } else {
+      showToast(`Launch folder set to ${CWD_MODAL_DIR}`);
+      await refreshState();
+    }
   }));
 
   // Vault Graph & Agent Activity controls
@@ -4402,16 +4487,40 @@ function wireStaticListeners() {
   }));
 
   document.getElementById("btn-save-settings").addEventListener("click", () => safeAction(async () => {
-    await apiPost("/api/settings", {
+    const prevShare = Boolean(STATE && STATE.settings && STATE.settings.shareAgentHistory);
+    const nextShare = Boolean(document.getElementById("set-share-history")?.checked);
+    const gateIntro = Boolean(document.getElementById("set-gate-intro")?.checked);
+    const askLaunch = Boolean(document.getElementById("set-ask-launch-dir")?.checked);
+    const remTab = Boolean(document.getElementById("set-remember-tab")?.checked);
+    const payload = {
       host: document.getElementById("set-host").value.trim(),
       port: Number(document.getElementById("set-port").value || 8765),
       browserProfile: document.getElementById("set-browser").value.trim(),
       preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
+      askLaunchDirOnEveryLaunch: askLaunch,
+      gateIntroEnabled: gateIntro,
       syncPathwaysToMarkdown: document.getElementById("set-sync-md").checked,
+      obsidianMode: Boolean(document.getElementById("set-obsidian-mode")?.checked),
+      rememberLastTab: remTab,
       crashCollectionEnabled: document.getElementById("set-crash-collect").checked,
-    });
+    };
+    const tBin = document.getElementById("set-transcribe-bin")?.value.trim();
+    const iBin = document.getElementById("set-ingest-bin")?.value.trim();
+    const iEnv = document.getElementById("set-ingest-env")?.value.trim();
+    if (tBin) payload.localTranscribeBin = tBin;
+    if (iBin) payload.obsidianIngestBin = iBin;
+    if (iEnv) payload.legacyIngestEnv = iEnv;
+
+    await apiPost("/api/settings", payload);
+    try {
+      localStorage.setItem("hg_gate_intro", gateIntro ? "1" : "0");
+    } catch (e) {}
+    if (prevShare !== nextShare) {
+      await toggleSharedHistory(nextShare);
+    } else {
+      await refreshState();
+    }
     showToast("Settings saved");
-    await refreshState();
   }));
 
   // Add Account Modal listeners
@@ -4614,6 +4723,17 @@ function wireStaticListeners() {
       if (res && res.settings && STATE) STATE.settings = res.settings;
       renderPageGuide();
       showToast("All Get Started guides restored");
+    }));
+  }
+  const hideGuidesBtn = document.getElementById("btn-hide-guides");
+  if (hideGuidesBtn) {
+    hideGuidesBtn.addEventListener("click", () => safeAction(async () => {
+      const res = await apiPost("/api/settings", {
+        dismissedGuides: ["overview", "study", "routine", "vaults", "commands", "agents", "settings"],
+      });
+      if (res && res.settings && STATE) STATE.settings = res.settings;
+      renderPageGuide();
+      showToast("All Get Started guides hidden");
     }));
   }
 }
