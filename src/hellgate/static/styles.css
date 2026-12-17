@@ -3359,6 +3359,122 @@ html.hg-gate-part .gate-keystone-wrap {
   padding: 6px 10px;
 }
 
+.cmd-details-box {
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cmd-tip-note {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.pkg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 14px;
+}
+
+.pkg-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.pkg-card:hover {
+  border-color: rgba(234, 98, 44, 0.5);
+  transform: translateY(-1px);
+}
+
+.pkg-card h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.pkg-modal-card {
+  max-width: 860px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.pkg-modal-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.pkg-stage-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pkg-stage-card h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--accent-text);
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.pkg-step-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pkg-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.skill-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .plugin-widgets-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -3502,7 +3618,7 @@ html.hg-gate-part .gate-keystone-wrap {
   }
   main { padding: 16px 16px 44px; min-width: 0; max-width: 100%; }
   .card { padding: 16px; overflow-x: auto; }
-  .grid-2, .grid-preview, .grid-equal, .form-grid, .form-grid-3, .platform-grid, .plat-add-grid, .vault-workbench, .vault-workbench.is-fullscreen, .graph-studio, .gs-grid, .cmd-grid, .plugin-widgets-grid { grid-template-columns: minmax(0, 1fr); }
+  .grid-2, .grid-preview, .grid-equal, .form-grid, .form-grid-3, .platform-grid, .plat-add-grid, .vault-workbench, .vault-workbench.is-fullscreen, .graph-studio, .gs-grid, .cmd-grid, .pkg-grid, .skill-grid, .plugin-widgets-grid { grid-template-columns: minmax(0, 1fr); }
   .cmd-os-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .graph-canvas-card { height: 500px; }
   .graph-side-card { height: 460px; }

@@ -1,16 +1,26 @@
 # Cross-OS Command Dictionary
 
-The **Command Dictionary** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellgate cmd`) provides instant lookup across **Linux**, **macOS**, **Windows PowerShell**, and **Windows CMD** side-by-side — plus risk warnings, Stars/Favorites, custom snippets, and Community Plugin command packs.
+The **Command & Package Directory** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellgate cmd`) provides instant lookup across **88+ cross-OS shell commands** (`Linux`, `macOS`, `Windows PowerShell`, `Windows CMD`) **and 33 clickable Package & Tool Playbooks** — covering complete install-to-uninstall workflows for Linux newcomers and developers alike.
 
-<img src="media/commands-dict.png" alt="Hell'sGate Cross-OS Command Dictionary comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" />
+<table>
+  <tr>
+    <td width="50%"><img src="media/commands-dict.png" alt="Hell'sGate Cross-OS Command Dictionary comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>OS Commands.</b> Expandable examples, tips, risk flags &amp; cross-OS copy.</sub></td>
+    <td width="50%"><img src="media/commands-packages.png" alt="Hell'sGate Packages and Tool Suites Playbook grid" width="100%" /><br /><sub><b>Packages &amp; Tools.</b> Click any package to view Install, Setup, Daily, Debug &amp; Uninstall stages.</sub></td>
+  </tr>
+</table>
 
 ---
 
-## 1. Built-In Coverage (58 Recipes Across 16 Categories)
+## 1. Two Browsing Modes: All Commands vs Packages & Tools
 
-Loaded cleanly from package data ([`src/hellgate/data/commands_dictionary.json`](../src/hellgate/data/commands_dictionary.json)):
+- **Commands (`88+` entries across `18` categories):** Search across **Linux Essentials & Beginners** (`pwd`, `cd`, `ln -s`, `cat`/`less`, `rm`/Trash, `tee`, `watch`, `history`), **Permissions**, **System Info & Logs** (`lscpu`, `free`, `dmesg`, `zram`), **Desktop & Wayland Rice** (`hyprctl`, `niri`, `matugen`, `grim`/`slurp`, `wl-copy`, `fc-cache`), **Package Managers**, **Networking**, **Git**, **Containers**, **SSH**, and **Security**. Click **`Examples & tips`** on any card to expand practical examples and jump straight to its related package playbook.
+- **Packages & Tools (`33` interactive multi-stage playbooks):** Switch cleanly to **Packages & tools** (`packages_directory.json`) and click any package card (`pacman`, `yay`/`paru`, `apt`, `dnf`, `flatpak`, `systemd`, `hyprland`, `niri`, `kitty`, `git`, `gh`, `docker`, `podman`, `tmux`, `openssh`, `ufw`, `nmcli`, `btrfs`/`snapper`, `pipewire`, `ffmpeg`, `yt-dlp`, `rsync`, `ripgrep`/`fd`, `jq`, `uv`, `nodejs`/`npm`, `neovim`, `nginx`, `tailscale`, `openssl`/`gpg`, `lsblk`/`smartctl`, `cron`/timers, `grub`/`limine`) to open its complete **Install -> Setup -> Daily Usage -> Debug & Logs -> Clean & Uninstall** modal.
 
 | Category | Covers |
+|---|---|
+| `Linux Essentials & Beginners` | Navigation (`cd`, `pwd`, `realpath`), symlinks (`ln -s`), paging (`cat`/`less`), safe delete (`gio trash`), `tee`/`watch`, command recall (`Ctrl+R`, `history`) |
+| `Package Managers & AUR` | End-to-end `pacman`, `yay`/`paru`, `apt`, `dnf`, `flatpak` playbooks (sync, inspect, orphans, clean cache, purge) |
+| `Desktop & Wayland Rice` | `hyprctl` live diagnostics, `niri`, `matugen` palettes, `kitty`, `grim`/`slurp`, `wl-copy`, `xdg-mime`, `fc-cache` |
 |---|---|
 | `Files & Navigation` | Listing, permissions trees, recursive search, size totals, symlinks |
 | `Text, Search & Diff` | `rg`/`grep`/`Select-String`, streaming tails, diffs, structured extraction |
@@ -58,4 +68,11 @@ hellgate cmd "listening port"
 hellgate cmd archive --os linux
 hellgate cmd firewall --os windowsPs
 hellgate cmd git --cat "Git & GitHub CLI" --json
+
+# List all 33 Package & Tool Playbooks cleanly
+hellgate cmd --packages
+
+# Print the full Install -> Usage -> Debug -> Clean -> Uninstall handbook for a package
+hellgate cmd --pkg pacman
+hellgate cmd --pkg hyprland
 ```

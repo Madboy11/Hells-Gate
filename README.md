@@ -31,7 +31,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
   <tr>
     <td width="33%"><img src="docs/media/study-hub.png" alt="Study Hub with GATE CS 2027, custom pathways, and Drop syllabus builder" width="100%" /><br /><sub><b>Study Hub.</b> Built-in GATE CS 2027 (338 topics) plus Drop-Syllabus AI & offline pathway builder, Tutor, Quiz & Grader.</sub></td>
     <td width="33%"><img src="docs/media/agents-keys.png" alt="Agents & Keys managing isolated multi-account pools and quotas" width="100%" /><br /><sub><b>Agents &amp; Keys.</b> Connect installed CLIs, isolate parallel accounts with shared skills, share main history, and route API keys.</sub></td>
-    <td width="33%"><img src="docs/media/commands-dict.png" alt="Cross-OS Command Dictionary comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>Command Dictionary.</b> 58+ cross-OS recipes across 16 categories with safety badges, favorites, custom snippets & plugin packs.</sub></td>
+    <td width="33%"><img src="docs/media/commands-dict.png" alt="Cross-OS Command & Package Directory comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>Command &amp; Package Directory.</b> 88+ cross-OS &amp; Linux beginner-to-pro commands plus 33 clickable install-to-uninstall package playbooks.</sub></td>
   </tr>
   <tr>
     <td width="33%"><img src="docs/media/vault-studio.png" alt="Notes & Inbox Knowledge Studio with hierarchical tree and formatted Markdown reader" width="100%" /><br /><sub><b>Knowledge Studio.</b> Workspace tree, category filters, XSS-safe DOM Markdown renderer, clickable <code>[[wikilinks]]</code>, Canvas & fullscreen reader.</sub></td>
@@ -127,6 +127,8 @@ hellgate cmd "find port" --os linux     # Search cross-OS commands right from th
 hellgate agent add agy work             # Create & authenticate a parallel isolated AGY account
 hellgate agent share-history --enable   # Merge & link main chat history across parallel AGY accounts
 hellgate agent run agy work             # Spawn an isolated parallel session keeping shared skills/MCP
+hellgate cmd --pkg pacman                # Read full Install -> Usage -> Debug -> Remove playbook for pacman
+hellgate skills install                 # Sync hellsgate, hyprland-rice, unslop & self-learning skills to agents
 hellgate plugin validate ./my-plugin    # Audit a Community Plugin manifest, AST & isolated sandbox
 hellgate report preview --kind bug      # Preview a zero-PII scrubbed GitHub bug/crash report
 ```
@@ -157,7 +159,7 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/agents-and-accounts.md`](docs/agents-and-accounts.md) | Installed-only CLI detection, interactive account auth, shared skills/MCP, shared chat history, and per-launch folder prompt. |
 | [`docs/api-keys-and-routing.md`](docs/api-keys-and-routing.md) | External API Key Vault (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & Task Routing Matrix. |
 | [`docs/knowledge-studio.md`](docs/knowledge-studio.md) | Obsidian & Markdown workspaces, DOM Markdown/Canvas reader, YouTube/raw inbox, and interactive Knowledge & Agent Graph. |
-| [`docs/command-dictionary.md`](docs/command-dictionary.md) | Linux, macOS, PowerShell & Windows CMD Command Dictionary, safety levels, Favorites, custom commands & packs. |
+| [`docs/command-dictionary.md`](docs/command-dictionary.md) | 88+ Linux, macOS, PowerShell & Windows CMD commands plus 33 clickable package playbooks (`pacman`, `systemd`, `hyprland`, `docker`, etc.). |
 | [`docs/routine-and-timers.md`](docs/routine-and-timers.md) | Weekly routine timetable, To-Dos, weekly Habits, Time Audit, Focus Chronometer & optional Ryoku bar sync. |
 | [`docs/ui-ux.md`](docs/ui-ux.md) | Basalt & Threshold Ember design tokens, Split-Portal opening animation, responsive layout guarantees & shortcuts. |
 | [`docs/BRANDING.md`](docs/BRANDING.md) | Split-Portal vector kit, monochrome stencils, app icons, palette hex tokens & clear-space rules. |

@@ -13,6 +13,7 @@ from .config import load_settings, resolve_paths
 from .migrate import migrate_gate_studio
 from .plugins import scaffold_plugin, validate_plugin_dir
 from .service import install_service, uninstall_service
+from .skills import install_bundled_skills, list_bundled_skills
 from .terminal import detect_terminal
 from .webapp import find_chromium_browser, open_webapp, toggle_webapp
 
@@ -33,6 +34,11 @@ def _cmd_doctor(app: object, *, as_json: bool) -> int:
             "detail": ", ".join(f"{p['id']}({'ok' if p['available'] else 'missing'})" for p in platforms if p["connected"]) or "none",
         },
         {"name": "external_keys", "ok": True, "detail": f"{len(app.keys.list_keys())} configured key(s)"},
+        {
+            "name": "bundled_skills",
+            "ok": list_bundled_skills()["total"] > 0,
+            "detail": f"{list_bundled_skills()['total']} bundled skill(s) ready",
+        },
     ]
     payload = {"ok": True, "checks": checks}
     if as_json:
@@ -103,11 +109,22 @@ def build_parser() -> argparse.ArgumentParser:
     ag_sh.add_argument("--disable", action="store_true", help="Keep account chat histories isolated")
     ag_sh.add_argument("--json", action="store_true")
 
-    s_cmd = sub.add_parser("cmd", help="Search the cross-platform Linux / macOS / Windows Command Dictionary")
-    s_cmd.add_argument("query", nargs="?", default="", help="Search terms or command name")
+    s_cmd = sub.add_parser("cmd", help="Search the cross-platform Linux / macOS / Windows Command & Package Directory")
+    s_cmd.add_argument("query", nargs="?", default="", help="Search terms, command name, or package")
     s_cmd.add_argument("--os", dest="os_filter", default="all", choices=["all", "linux", "macos", "windowsPs", "windowsCmd"])
     s_cmd.add_argument("--cat", default="", help="Filter by category")
+    s_cmd.add_argument("--packages", action="store_true", help="List Linux & cross-OS package playbooks")
+    s_cmd.add_argument("--pkg", default="", help="Print full Install-to-Uninstall playbook for a package ID or name")
     s_cmd.add_argument("--json", action="store_true")
+
+    s_sk = sub.add_parser("skills", help="Inspect and install bundled Hell'sGate & companion AI agent skills")
+    sk_sub = s_sk.add_subparsers(dest="skills_cmd", required=True)
+    sk_list = sk_sub.add_parser("list", help="List bundled skills and host agent detection")
+    sk_list.add_argument("--json", action="store_true")
+    sk_inst = sk_sub.add_parser("install", help="Install bundled skills into AI agent folders (~/.agents, ~/.gemini, ~/.claude, ~/.codex, opencode)")
+    sk_inst.add_argument("--target", default="auto", help="auto | all | agents | gemini | claude | codex | opencode | <dir>")
+    sk_inst.add_argument("--force", action="store_true", help="Overwrite existing matching skill folders")
+    sk_inst.add_argument("--json", action="store_true")
 
     s_plg = sub.add_parser("plugin", help="Community Plugin SDK: init, validate, enable/disable, list")
     plg_sub = s_plg.add_subparsers(dest="plugin_cmd", required=True)
@@ -305,6 +322,40 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(res, indent=2))
             return 0
+        if getattr(args, "pkg", ""):
+            qpk = str(args.pkg).strip().lower()
+            match = next(
+                (
+                    pk
+                    for pk in res.get("packages", [])
+                    if pk["id"].lower() == qpk or pk["name"].lower() == qpk or qpk in pk["id"].lower() or qpk in pk["name"].lower()
+                ),
+                None,
+            )
+            if not match:
+                print(f"Package '{args.pkg}' not found. Run 'hellgate cmd --packages' to list available suites.", file=sys.stderr)
+                return 1
+            print(f"{match['name']} [{match['category']}] ({'installed' if match['installed'] else 'not detected'})")
+            print(f"{match['summary']}")
+            if match["configPaths"]:
+                print(f"Config paths: {', '.join(match['configPaths'])}")
+            print()
+            for st in match["stages"]:
+                print(f"== {st['stage']} ==")
+                for item in st["items"]:
+                    print(f"  [{item['risk']}] {item['label']}")
+                    print(f"    $ {item['cmd']}")
+                print()
+            for tip in match["tips"]:
+                print(f"Tip: {tip}")
+            return 0
+        if getattr(args, "packages", False):
+            pkgs = res.get("packages", [])
+            print(f"Matched {len(pkgs)}/{res.get('totalPackages', len(pkgs))} package playbook(s):\n")
+            for pk in pkgs:
+                st_str = "installed" if pk["installed"] else "not detected"
+                print(f"{pk['id']:<20} {pk['name']:<32} [{st_str}] ({pk['commandCount']} cmds) — {pk['category']}")
+            return 0
         print(f"Matched {res['matched']}/{res['total']} command(s) (host={res['hostOs']}):\n")
         for it in res["commands"][:25]:
             print(f"[{it['category']}] {it['title']} ({it['risk']})")
@@ -318,6 +369,27 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  Win CMD:    {it['windowsCmd']}")
             print()
         return 0
+
+    if cmd == "skills":
+        if args.skills_cmd == "list":
+            rep = list_bundled_skills()
+            if args.json:
+                print(json.dumps(rep, indent=2))
+                return 0
+            print(f"Bundled skills source: {rep['sourceDir']}\n")
+            for sk in rep["skills"]:
+                tgts = ", ".join(sk["installedTargets"]) or "not installed yet"
+                print(f"{sk['id']:<24} {sk['sizeKb']:>4} KB   targets={tgts}")
+            return 0
+        if args.skills_cmd == "install":
+            res = install_bundled_skills(target=args.target, force=bool(args.force))
+            if args.json:
+                print(json.dumps(res, indent=2))
+                return 0
+            print(f"Installed/updated {res['installed']} skill deployment(s) across {len(res['targets'])} target(s):")
+            for t in res["targets"]:
+                print(f"  - {t['id']}: {t['path']}")
+            return 0
 
     if cmd == "plugin":
         if args.plugin_cmd == "list":

@@ -1,0 +1,27 @@
+# WORKFLOWS.md — {{PROJECT_NAME}}
+
+> Standard operating procedures for development, testing, debugging, and deployment.
+
+## 1. Branching & Feature Flow
+1. Confirm requirement in `PRD.md` and contract/ADR in `DECISIONS.md` + `./references/`.
+2. Create a focused branch (`feature/<slug>` or `fix/<slug>`) from `main` (or `dev` if using staging).
+3. Implement modular code + unit/integration tests.
+4. Run full local verification gate before pushing or requesting QA.
+
+## 2. Quality Gate (Run Before Every Handoff / Merge)
+- Lint check
+- Typecheck
+- Automated unit/integration tests
+- Production build check
+- Dependency/security audit (`npm audit` / `pip-audit`) + secret scan
+
+## 3. Debugging Loop
+1. Reproduce deterministically with a failing test or minimal command.
+2. Inspect exact logs/stack trace; isolate root cause before editing.
+3. Fix root cause (not symptom), add a regression test, and verify the full suite passes.
+
+## 4. Deployment & Release
+1. Independent QA pass in fresh context confirms acceptance criteria + OWASP + A11Y.
+2. Verify CI checks are green and required environment variables exist in target environment.
+3. Deploy / tag release and run post-deploy smoke test.
+4. Log release in `Agent-Memory/logs/{{DATE}}.md` (or today's date) and `Agent-Memory/logs/projects/{{PROJECT_SLUG}}.md`.

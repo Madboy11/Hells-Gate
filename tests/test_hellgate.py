@@ -599,8 +599,10 @@ class HellGateTests(unittest.TestCase):
 
     def test_command_dictionary_favorites_custom_and_cli(self) -> None:
         base_res = self.app.commands.list_commands()
-        self.assertGreaterEqual(base_res["total"], 30)
+        self.assertGreaterEqual(base_res["total"], 80)
+        self.assertGreaterEqual(base_res["totalPackages"], 25)
         self.assertIn("Networking, Ports & DNS", base_res["categories"])
+        self.assertTrue(any(p["id"] == "pkg-pacman" and p["stages"] for p in base_res["packages"]))
 
         ports_hit = self.app.commands.list_commands(query="8765", os_filter="windowsPs")
         self.assertTrue(any(c["id"] == "net-ports" for c in ports_hit["commands"]))
@@ -622,6 +624,8 @@ class HellGateTests(unittest.TestCase):
 
         with mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["--root", str(self.root), "cmd", "tar", "--json"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--packages"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "pacman"]), 0)
 
     def test_privacy_telemetry_scrubbing_and_feedback_bundle(self) -> None:
         from hellgate.telemetry import sanitize_text
@@ -783,6 +787,37 @@ class HellGateTests(unittest.TestCase):
         _unlink_history_symlinks(prof_dir, (Path(".gemini/antigravity-cli/conversations"),))
         self.assertFalse(alt_conv.is_symlink())
         self.assertTrue((main_conv / "main-chat.db").is_file())
+
+    def test_bundled_skills_list_and_install(self) -> None:
+        from hellgate.skills import install_bundled_skills, list_bundled_skills
+
+        fake_home = self.root / "skills-home"
+        (fake_home / ".gemini").mkdir(parents=True, exist_ok=True)
+
+        # Custom pre-existing skill without .hellsgate-bundled marker must never be overwritten without force=True
+        custom_dir = fake_home / ".agents" / "skills" / "self-learning"
+        custom_dir.mkdir(parents=True, exist_ok=True)
+        (custom_dir / "SKILL.md").write_text("# User Customized Skill", encoding="utf-8")
+
+        listing = list_bundled_skills(home_override=fake_home)
+        names = {s["id"] for s in listing["skills"]}
+        for required in ("hellsgate", "self-learning", "unslop", "design-taste-frontend", "hyprland-rice", "linux-wayland-rice", "ai-dev-pipeline"):
+            self.assertIn(required, names)
+
+        res = install_bundled_skills(target="auto", force=False, home_override=fake_home)
+        self.assertTrue(res["ok"])
+        self.assertTrue((fake_home / ".agents" / "skills" / "hellsgate" / "SKILL.md").is_file())
+        self.assertTrue((fake_home / ".gemini" / "config" / "skills" / "hyprland-rice" / "SKILL.md").is_file())
+        # Pre-existing unmanaged skill kept intact
+        self.assertEqual((custom_dir / "SKILL.md").read_text(encoding="utf-8"), "# User Customized Skill")
+
+        # Refresh with force=True replaces cleanly
+        res_force = install_bundled_skills(target="agents", force=True, home_override=fake_home)
+        self.assertTrue(res_force["ok"])
+        self.assertIn("name: self-learning", (custom_dir / "SKILL.md").read_text(encoding="utf-8"))
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "skills", "list", "--json"]), 0)
 
 
 if __name__ == "__main__":

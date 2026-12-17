@@ -1,0 +1,23 @@
+# DECISIONS.md — {{PROJECT_NAME}}
+
+> Architecture Decision Records (ADRs) capturing technical choices, alternatives considered, trade-offs, and outcomes so past mistakes are never repeated.
+
+## ADR Template
+```markdown
+## ADR-NNN — <Short Title> (YYYY-MM-DD)
+- **Status:** Proposed | Accepted | Superseded by ADR-XXX
+- **Context:** Why this decision was needed
+- **Options Considered:**
+  1. Option A — pros / cons
+  2. Option B — pros / cons
+- **Decision:** Chosen option and why
+- **Consequences:** Trade-offs, migration steps, or risks accepted
+```
+
+---
+
+## ADR-001 — Project Scaffold & Engineering Standards ({{DATE}})
+- **Status:** Accepted
+- **Context:** Establish reproducible multi-agent structure, quality gates, and reference grounding before implementation.
+- **Decision:** Adopt the 7-stage `ai-dev-pipeline` (`AGENTS.md`, `MEMORY.md`, `DECISIONS.md`, `WORKFLOWS.md`, `./references/`, SOLID/OWASP/A11Y gates, 5-role handoffs, and Obsidian `Agent-Memory` project changelog).
+- **Consequences:** All feature code requires contracts in `./references/` and automated lint/typecheck/test verification.

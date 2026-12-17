@@ -900,10 +900,14 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2>Linux · macOS · Windows command dictionary</h2>
-            <p class="card-desc" style="margin-bottom:0;">Cross-OS shell reference with risk tags, flag notes, custom snippets, and plugin command packs (<span class="count-mono" id="cmd-total-count">0 entries</span>)</p>
+            <h2>Linux · macOS · Windows command &amp; package directory</h2>
+            <p class="card-desc" style="margin-bottom:0;">Full OS commands, Linux essentials, and clickable install-to-uninstall package playbooks (<span class="count-mono" id="cmd-total-count">0 entries</span>)</p>
           </div>
           <div class="row-actions">
+            <div class="seg-group" id="cmd-view-seg" role="tablist" aria-label="Dictionary mode">
+              <button type="button" class="seg-btn active" data-cmdview="commands">Commands</button>
+              <button type="button" class="seg-btn" data-cmdview="packages">Packages &amp; tools</button>
+            </div>
             <button type="button" class="btn sm accent" id="btn-cmd-toggle-add"><svg class="ico"><use href="#i-plus"/></svg><span>Add command</span></button>
           </div>
         </div>
@@ -969,6 +973,7 @@
       </div>
 
       <div class="cmd-grid" id="cmd-cards-grid"></div>
+      <div class="pkg-grid" id="pkg-cards-grid" style="display:none;"></div>
     </section>
 
     <!-- AGENTS, MULTI-ACCOUNT & EXTERNAL API KEYS -->
@@ -1167,6 +1172,21 @@
         </details>
       </div>
 
+      <div class="card" id="skills-card">
+        <div class="card-head">
+          <div>
+            <h2>Bundled AI agent skills</h2>
+            <p class="card-desc" style="margin-bottom:0;">Includes the <span class="count-mono">hellsgate</span> plugin/dashboard guide plus <span class="count-mono">hyprland-rice</span>, <span class="count-mono">linux-wayland-rice</span>, <span class="count-mono">self-learning</span>, and UI craft skills</p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn sm accent" id="btn-skills-sync">Install / sync to agents</button>
+            <button type="button" class="btn sm" id="btn-skills-force">Force refresh</button>
+          </div>
+        </div>
+        <div class="chips" id="skills-targets-bar" style="margin-bottom:12px;"></div>
+        <div class="skill-grid" id="skills-list"></div>
+      </div>
+
       <div class="card" id="support-card">
         <div class="card-head">
           <div>
@@ -1305,6 +1325,23 @@
       <button type="button" class="btn sm" id="btn-acct-refresh" style="display:none;">Refresh accounts</button>
       <button type="button" class="btn accent" id="btn-acct-submit">Add &amp; launch sign-in</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pkg-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="pkg-modal-title">
+  <div class="modal-card pkg-modal-card">
+    <div class="card-head" style="margin-bottom:10px;align-items:flex-start;flex-wrap:nowrap;">
+      <div style="flex:1;min-width:0;">
+        <div class="chips" id="pkg-modal-badges" style="margin-bottom:6px;"></div>
+        <h2 id="pkg-modal-title">Package playbook</h2>
+        <p class="card-desc" id="pkg-modal-sub" style="margin-bottom:0;"></p>
+      </div>
+      <div class="row-actions" style="flex-shrink:0;">
+        <button type="button" class="btn sm" id="btn-pkg-fav">Star</button>
+        <button type="button" class="btn sm" id="btn-pkg-close">Close</button>
+      </div>
+    </div>
+    <div class="pkg-modal-body" id="pkg-modal-body"></div>
   </div>
 </div>
 

@@ -1,6 +1,7 @@
 """Cross-platform user background service installer (systemd, LaunchAgent, Task Scheduler)."""
 from __future__ import annotations
 
+import contextlib
 import os
 import plistlib
 import re
@@ -10,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .config import DEFAULT_HOST, DEFAULT_PORT
+from .skills import install_bundled_skills
 
 
 def _hellgate_exec_argv(host: str, port: int) -> list[str]:
@@ -35,6 +37,8 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
     """Install and start user background service on Linux, macOS, or Windows."""
     if not re.fullmatch(r"[A-Za-z0-9._:-]+", host):
         raise ValueError("Invalid bind host.")
+    with contextlib.suppress(Exception):
+        install_bundled_skills(target="auto", force=False)
     argv = _hellgate_exec_argv(host, port)
 
     if sys.platform.startswith("linux"):

@@ -61,7 +61,8 @@ HellGate/
 | `linux_ryoku.py` | Cross-platform 60-tick Focus Chronometer & Break Focus Guard tracker (`FocusTracker`), syncing optionally to Linux Ryoku desktop focus files unless `HELLGATE_DISABLE_RYOKU=1` |
 | `vaults.py` | Registered workspace/Obsidian Vault manager (`WorkspaceManager`), nested `scan_catalog()` directory tree indexer (`vaultCatalog`), raw inbox discovery, `realpath` containment guard, and `obsidian://` / OS file opening |
 | `graph.py` | `build_knowledge_and_agent_graph()`: parses `[[wikilinks]]`, Markdown links, and Canvas connections; correlates live running agent PIDs, AGY brain transcripts, OpenCode sessions, Obsidian daily logs, and `agent_sessions` launches |
-| `commands.py` | `CommandDictionaryManager`: 58 built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), custom commands in SQLite, favorites, and contributed plugin command packs |
+| `commands.py` | `CommandDictionaryManager`: 88+ built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), **33 clickable install-to-uninstall package playbooks** (`data/packages_directory.json`), custom commands, favorites & plugin packs |
+| `skills.py` | Bundled AI Agent Skills registry (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) & cross-agent installer (`~/.agents/skills`, etc.) |
 | `plugins.py` | Zero-trust Community Plugin SDK (`PluginManager`): manifest validation, AST security scanner, SHA-256 tamper pinning, isolated `python -I` subprocess runner (`5s` timeout), and starter scaffolder (`scaffold_plugin`) |
 | `telemetry.py` | Privacy-first `CrashReporter`: deterministic regex & local user scrubbing (`sanitize_text`), anonymous environment summary (`build_anonymous_diagnostics`), SQLite local crash log, GitHub Issue URL/Markdown bundler & optional `gh` submission |
 | `media.py` | YouTube URL canonicalization and transcript extraction pipeline (`yt-dlp` VTT -> `local-transcribe` -> opt-in AI routing fallback) |
@@ -70,7 +71,9 @@ HellGate/
 ### Bundled Package Assets (`src/hellgate/`)
 
 - **`data/gate_2027_syllabus.json`** — Complete 11-section, 338-topic GATE CS & IT 2027 curriculum seed.
-- **`data/commands_dictionary.json`** — 58 structured cross-OS shell commands across 16 categories.
+- **`data/commands_dictionary.json`** — 88 structured cross-OS & Linux beginner-to-pro shell commands across 18 categories.
+- **`data/packages_directory.json`** — 33 clickable multi-stage Package & Tool Playbooks (`pacman`, `yay`, `apt`, `dnf`, `flatpak`, `systemd`, `hyprland`, `niri`, `kitty`, `git`, `docker`, `ufw`, etc.).
+- **`skills/`** — 7 bundled AI skills (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) installed cleanly into detected agent directories.
 - **`static/index.html`, `styles.css`, `app.js`, `gate-boot.js`** — Bundled single-page web studio (`importlib.resources` zipimport-safe).
 - **`static/brand/`** — Master Split-Portal SVG logos, monochrome stencils, `favicon.ico`, PNG icons (`192px`/`512px`/`apple-touch-icon`), and `site.webmanifest`.
 

@@ -1,0 +1,26 @@
+# AGENTS.md — {{PROJECT_NAME}}
+
+> Engineering rules, verified commands, and hard constraints for all AI agents working in this repo.
+
+## 1. Project Goal & Stack
+- **Goal:** <!-- One-sentence project summary & scope -->
+- **Stack:** <!-- e.g., Next.js + TypeScript + Supabase + Clerk | Python + FastAPI -->
+
+## 2. Verified Commands
+- **Dev:** `<!-- e.g., npm run dev -->`
+- **Lint:** `<!-- e.g., npm run lint / ruff check . -->`
+- **Typecheck:** `<!-- e.g., npx tsc --noEmit / mypy . -->`
+- **Test:** `<!-- e.g., npm test / pytest -->`
+- **Build:** `<!-- e.g., npm run build -->`
+- **Security Audit:** `<!-- e.g., npm audit --audit-level=high -->`
+
+## 3. Non-Negotiable Engineering Standards
+- **SOLID & Clean Code:** Small single-purpose functions, shallow nesting, early returns, shared helpers instead of copy-pasted logic, strict typing at module boundaries.
+- **OWASP Security:** Validate all inputs with schemas at boundaries; parameterized queries/ORM only; enforce server-side authZ on every mutation/endpoint; never log or commit secrets (`.env*` must stay gitignored).
+- **Accessibility (A11Y):** Semantic HTML, keyboard navigation + visible focus states, WCAG contrast, explicit form labels and accessible error messages.
+- **Ground Truth Only:** Cite verified specs from `./references/` or read files directly—never guess APIs, flags, or test results.
+
+## 4. Multi-Agent Collaboration & Logging
+- Roles: **Design** → **Architecture** (`DECISIONS.md` + `./references/`) → **Development** → **QA** (fresh context, full check suite) → **Deployment**.
+- Never self-approve QA on code you wrote without running the real verification commands after the final edit.
+- After every work session, log changes in `<Obsidian-Vault>/Agent-Memory/logs/YYYY-MM-DD.md` and `<Obsidian-Vault>/Agent-Memory/logs/projects/{{PROJECT_SLUG}}.md`.

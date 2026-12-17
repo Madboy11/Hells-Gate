@@ -18,7 +18,8 @@ hellgate [--root <dir>] <command> [options]
 | `uninstall-service` | Stop & remove the OS background service |
 | `migrate` (`migrate-gate-studio`) | Import existing `gate-studio` JSON progress, schedule, Obsidian vaults & keys |
 | `agent ...` | List, connect/disconnect, authenticate, import, run parallel, or share chat history |
-| `cmd ...` | Search Linux / macOS / PowerShell / Windows CMD recipes from terminal |
+| `cmd ...` | Search Linux / macOS / PowerShell / Windows CMD commands and open multi-stage Package Playbooks |
+| `skills ...` | Inspect or install bundled `hellsgate` & companion AI agent skills (`~/.agents/skills`, etc.) |
 | `plugin ...` | Scaffold (`init`), security-audit (`validate`), SHA-256 trust-pin (`enable`), or list plugins |
 | `report ...` | Inspect, clear, or build sanitized zero-PII GitHub bug/feedback bundles |
 | `key ...` | List (masked), add/update (via secure stdin prompt), or delete External API keys |
@@ -104,21 +105,36 @@ hellgate agent share-history [--enable | --disable] [--json]
 
 ---
 
-## Cross-OS Command Dictionary (`hellgate cmd`)
+## Cross-OS Command & Package Dictionary (`hellgate cmd`)
 
 ```bash
-hellgate cmd [query] [--os all|linux|macos|windowsPs|windowsCmd] [--cat CATEGORY] [--json]
+hellgate cmd [query] [--os all|linux|macos|windowsPs|windowsCmd] [--cat CATEGORY] [--packages] [--pkg ID_OR_NAME] [--json]
 ```
 
 Examples:
 
 ```bash
 hellgate cmd "listening ports" --os all
-hellgate cmd tar --os linux
+hellgate cmd --packages                  # List all 33 Linux / cross-OS package playbooks
+hellgate cmd --pkg pacman                # Print full Install -> Inspect -> Clean -> Remove playbook
+hellgate cmd --pkg hyprland              # Print Hyprland ricing & hyprctl CLI reference
 hellgate cmd "service" --os windowsPs --json
 ```
 
-Displays matching commands with summary, risk level (`safe`, `elevated`, `destructive`), shell commands per OS, and flag breakdowns.
+Displays matching commands with summary, risk level (`safe`, `elevated`, `destructive`), shell commands per OS, flag breakdowns, and complete install-to-uninstall package handbooks.
+
+---
+
+## Bundled AI Agent Skills (`hellgate skills`)
+
+Hell'sGate packages 7 reusable skills (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) directly inside the Python package and syncs them automatically during `hellgate install-service`:
+
+```bash
+hellgate skills list [--json]
+hellgate skills install [--target auto|all|agents|gemini|claude|codex|opencode|<dir>] [--force] [--json]
+```
+
+- Preserves pre-existing unmanaged user skills safely unless `--force` is passed.
 
 ---
 

@@ -27,12 +27,23 @@ Third-Party Standards, Companion Tools & Design Inspirations
    CODE_OF_CONDUCT.md is adapted from Contributor Covenant v2.1
    (https://www.contributor-covenant.org/version/2/1/code_of_conduct.html).
 
-4. Community Extensions
+4. Bundled Agent Skills & Credits
+   Hell'sGate packages curated skills under src/hellgate/skills/ (installable via
+   `hellgate skills install` and automatically during `hellgate install-service`):
+   - `hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `ai-dev-pipeline`:
+     authored/curated cleanly for Hell'sGate and Linux Wayland desktops.
+   - `unslop`: adapted (stripped of heavy sample image refs) from Unslop by
+     Damir Sokolovsky (https://heydamir.design/unslop, https://x.com/heydamir),
+     licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+   - `design-taste-frontend`: curated core text & browser verification scripts from
+     tasteskill 2.5.1 (omitting bundled media caches to keep packaging lean).
+
+5. Community Extensions
    Sample extension under examples/hello-hellgate-plugin/ is provided to demonstrate
    the Hell'sGate Community Plugin SDK v1 manifest and isolated `python -I` protocol.
    Third-party plugins authored with the SDK retain their own declared licenses.
 
-5. Attribution Requirement
+6. Attribution Requirement
    Per LICENSE, any redistribution, fork, derivative distribution, or published theme/tool
    based on Hell'sGate must credit Original Author: MadBoy11 prominently first, keep
    LICENSE and this NOTICE intact, and document all modifications clearly.

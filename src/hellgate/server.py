@@ -40,6 +40,7 @@ from .plugins import PluginManager, scaffold_plugin, validate_plugin_dir
 from .router import TaskRouter
 from .schedule import ScheduleStore
 from .secrets import SecretStore
+from .skills import install_bundled_skills, list_bundled_skills
 from .study import StudyManager
 from .telemetry import CrashReporter, build_anonymous_diagnostics
 from .terminal import build_gui_env, spawn_terminal
@@ -245,6 +246,7 @@ class HellGateApp:
             "plugins": self.plugins.list_plugins(),
             "pluginsDir": str(self.paths.plugins_dir),
             "pluginWidgets": plugin_widgets,
+            "skills": list_bundled_skills(),
             "crashes": self.crashes.list_crashes(limit=20),
             "diagnostics": build_anonymous_diagnostics(installed_clis),
             "jobs": self.jobs.list_jobs(),
@@ -486,6 +488,9 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                     ),
                 },
             )
+            return
+        if path == "/api/skills":
+            self._send_json(200, list_bundled_skills())
             return
         if path == "/api/support/crashes":
             installed_clis = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
@@ -991,6 +996,15 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                 author=str(body.get("author") or "Community Developer"),
             )
             self._send_json(200, {"ok": True, "path": str(created), "plugins": self.app.plugins.list_plugins()})
+            return
+
+        if path == "/api/skills/install":
+            res = install_bundled_skills(
+                target=str(body.get("target") or "auto"),
+                force=bool(body.get("force", False)),
+            )
+            res["skills"] = list_bundled_skills()
+            self._send_json(200, res)
             return
 
         # ── Privacy-Safe Crash Reports & GitHub Feedback ───────────────────

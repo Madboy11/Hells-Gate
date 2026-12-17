@@ -32,7 +32,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-hellgate = ["data/*.json", "static/*", "static/brand/*"]
+hellgate = ["data/*.json", "static/*", "static/brand/*", "skills/*", "skills/*/*", "skills/*/*/*"]
 
 [tool.ruff]
 line-length = 120

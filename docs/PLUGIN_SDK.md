@@ -26,6 +26,8 @@ hellgate plugin enable my-dev-pack
 
 See the reference starter inside [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/).
 
+> **AI-Assisted Plugin Authoring:** Hell'sGate automatically installs the **`hellsgate`** agent skill (`hellgate skills install`) covering every manifest field, sandbox/AST rule, and `python -I` protocol so your coding agent (`agy`, `opencode`, `claude`, `codex`) generates passing plugins cleanly on the first try.
+
 ---
 
 ## 2. Manifest Schema (`hellgate-plugin.json`)

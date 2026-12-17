@@ -5,6 +5,7 @@ import importlib.resources
 import json
 import platform
 import re
+import shutil
 import uuid
 from typing import Any
 
@@ -42,11 +43,65 @@ def load_builtin_commands() -> list[dict[str, Any]]:
                 "windowsPs": str(item.get("windowsPs") or ""),
                 "windowsCmd": str(item.get("windowsCmd") or ""),
                 "flags": [str(f) for f in (item.get("flags") or []) if str(f).strip()],
+                "examples": [str(e) for e in (item.get("examples") or []) if str(e).strip()],
+                "tips": str(item.get("tips") or ""),
+                "pkgRef": str(item.get("pkgRef") or ""),
                 "risk": str(item.get("risk") or "safe") if item.get("risk") in VALID_RISKS else "safe",
                 "warning": str(item.get("warning") or ""),
                 "tags": [str(t).lower() for t in (item.get("tags") or []) if str(t).strip()],
                 "source": "builtin",
                 "sourceLabel": "Built-in",
+            }
+        )
+    return out
+
+
+def load_builtin_packages() -> list[dict[str, Any]]:
+    """Load clickable Linux / cross-OS package & tool lifecycle playbooks."""
+    raw = importlib.resources.files("hellgate").joinpath("data", "packages_directory.json").read_text(encoding="utf-8")
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("Bundled packages_directory.json must be a JSON array.")
+    out: list[dict[str, Any]] = []
+    for pkg in data:
+        if not isinstance(pkg, dict) or not pkg.get("id") or not pkg.get("name"):
+            continue
+        bins = [str(b).strip() for b in (pkg.get("binaries") or []) if str(b).strip()]
+        detected_bin = next((b for b in bins if shutil.which(b)), "")
+        stages_out: list[dict[str, Any]] = []
+        cmd_count = 0
+        for st in pkg.get("stages") or []:
+            if not isinstance(st, dict) or not st.get("stage"):
+                continue
+            items_out: list[dict[str, Any]] = []
+            for it in st.get("items") or []:
+                if not isinstance(it, dict) or not it.get("cmd"):
+                    continue
+                risk_val = str(it.get("risk") or "safe")
+                items_out.append(
+                    {
+                        "label": str(it.get("label") or ""),
+                        "cmd": str(it.get("cmd") or ""),
+                        "risk": risk_val if risk_val in VALID_RISKS else "safe",
+                    }
+                )
+                cmd_count += 1
+            if items_out:
+                stages_out.append({"stage": str(st["stage"]), "items": items_out})
+        out.append(
+            {
+                "id": str(pkg["id"]),
+                "name": str(pkg["name"]),
+                "category": str(pkg.get("category") or "General"),
+                "summary": str(pkg.get("summary") or ""),
+                "binaries": bins,
+                "installed": bool(detected_bin),
+                "detectedBinary": detected_bin,
+                "configPaths": [str(c) for c in (pkg.get("configPaths") or []) if str(c).strip()],
+                "tags": [str(t).lower() for t in (pkg.get("tags") or []) if str(t).strip()],
+                "tips": [str(tp) for tp in (pkg.get("tips") or []) if str(tp).strip()],
+                "stages": stages_out,
+                "commandCount": cmd_count,
             }
         )
     return out
@@ -110,6 +165,9 @@ class CommandDictionaryManager:
                     "windowsPs": str(pc.get("windowsPs") or ""),
                     "windowsCmd": str(pc.get("windowsCmd") or ""),
                     "flags": [str(f) for f in (pc.get("flags") or [])],
+                    "examples": [str(e) for e in (pc.get("examples") or []) if str(e).strip()],
+                    "tips": str(pc.get("tips") or ""),
+                    "pkgRef": "",
                     "risk": str(pc.get("risk") or "safe") if pc.get("risk") in VALID_RISKS else "safe",
                     "warning": str(pc.get("warning") or ""),
                     "tags": [str(t).lower() for t in (pc.get("tags") or [])],
@@ -117,6 +175,11 @@ class CommandDictionaryManager:
                     "sourceLabel": f"Plugin · {pc.get('pluginName') or pc.get('pluginId') or 'Community'}",
                 }
             )
+
+        for it in items:
+            it.setdefault("examples", [])
+            it.setdefault("tips", "")
+            it.setdefault("pkgRef", "")
 
         categories: list[str] = []
         seen_cats: set[str] = set()
@@ -155,6 +218,8 @@ class CommandDictionaryManager:
                         it["macos"],
                         it["windowsPs"],
                         it["windowsCmd"],
+                        it.get("tips", ""),
+                        " ".join(it.get("examples") or []),
                         " ".join(it["tags"]),
                         " ".join(it["flags"]),
                     ]
@@ -163,12 +228,52 @@ class CommandDictionaryManager:
                     continue
             filtered.append(it)
 
+        all_packages = load_builtin_packages()
+        pkg_cats: list[str] = []
+        seen_pcats: set[str] = set()
+        for pk in all_packages:
+            pk["favorite"] = pk["id"] in fav_ids
+            if pk["category"] not in seen_pcats:
+                seen_pcats.add(pk["category"])
+                pkg_cats.append(pk["category"])
+
+        filtered_pkgs: list[dict[str, Any]] = []
+        for pk in all_packages:
+            if cat and cat.lower() != "all" and pk["category"] != cat:
+                continue
+            if favorites_only and not pk["favorite"]:
+                continue
+            if q:
+                hay_parts = [
+                    pk["id"],
+                    pk["name"],
+                    pk["category"],
+                    pk["summary"],
+                    " ".join(pk["binaries"]),
+                    " ".join(pk["tags"]),
+                    " ".join(pk["configPaths"]),
+                    " ".join(pk["tips"]),
+                ]
+                for st in pk["stages"]:
+                    hay_parts.append(st["stage"])
+                    for item in st["items"]:
+                        hay_parts.append(item["label"])
+                        hay_parts.append(item["cmd"])
+                hay_pk = " ".join(hay_parts).lower()
+                if not all(tok in hay_pk for tok in re.split(r"\s+", q) if tok):
+                    continue
+            filtered_pkgs.append(pk)
+
         return {
             "hostOs": _detect_host_os_key(),
             "categories": categories,
             "total": len(items),
             "matched": len(filtered),
             "commands": filtered,
+            "packageCategories": pkg_cats,
+            "totalPackages": len(all_packages),
+            "matchedPackages": len(filtered_pkgs),
+            "packages": filtered_pkgs,
         }
 
     def add_custom_command(

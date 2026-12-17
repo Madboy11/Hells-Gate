@@ -1,0 +1,2091 @@
+[
+  {
+    "id": "pkg-pacman",
+    "name": "pacman",
+    "category": "Package Managers & AUR",
+    "summary": "Arch Linux & CachyOS primary package manager for installing, syncing, querying, verifying, and removing native system packages.",
+    "binaries": [
+      "pacman"
+    ],
+    "configPaths": [
+      "/etc/pacman.conf",
+      "/etc/pacman.d/mirrorlist"
+    ],
+    "tags": [
+      "arch",
+      "cachyos",
+      "packages",
+      "install",
+      "update",
+      "orphans",
+      "cache"
+    ],
+    "tips": [
+      "Always run full system upgrades (-Syu) rather than partial upgrades (-Sy pkg) so shared libraries stay in sync.",
+      "If pacman says database locked, ensure no other pacman process is running before removing /var/lib/pacman/db.lck."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Sync",
+        "items": [
+          {
+            "label": "Full system sync & upgrade (always do this before adding packages)",
+            "cmd": "sudo pacman -Syu",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install a package (single or multiple)",
+            "cmd": "sudo pacman -S <pkg1> <pkg2>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install only if needed (skip up-to-date packages)",
+            "cmd": "sudo pacman -S --needed <pkg>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install a local .pkg.tar.zst package file",
+            "cmd": "sudo pacman -U <file.pkg.tar.zst>",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Search & Inspect",
+        "items": [
+          {
+            "label": "Search remote repositories by keyword",
+            "cmd": "pacman -Ss <keyword>",
+            "risk": "safe"
+          },
+          {
+            "label": "Show detailed package info (version, deps, URL)",
+            "cmd": "pacman -Si <pkg>",
+            "risk": "safe"
+          },
+          {
+            "label": "Search already-installed local packages",
+            "cmd": "pacman -Qs <keyword>",
+            "risk": "safe"
+          },
+          {
+            "label": "List every file installed by a package",
+            "cmd": "pacman -Ql <pkg>",
+            "risk": "safe"
+          },
+          {
+            "label": "Find which package owns a file on disk",
+            "cmd": "pacman -Qo </path/to/file>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Logs & Repair",
+        "items": [
+          {
+            "label": "Verify checksums & missing files of an installed package",
+            "cmd": "pacman -Qkk <pkg>",
+            "risk": "safe"
+          },
+          {
+            "label": "List explicitly installed packages (excluding dependencies)",
+            "cmd": "pacman -Qe",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect recent pacman install/upgrade log",
+            "cmd": "tail -n 60 /var/log/pacman.log",
+            "risk": "safe"
+          },
+          {
+            "label": "Refresh Arch keyring after long gap between updates",
+            "cmd": "sudo pacman -Sy archlinux-keyring && sudo pacman -Syu",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "4. Clean & Uninstall",
+        "items": [
+          {
+            "label": "List orphaned unused dependencies",
+            "cmd": "pacman -Qdtq",
+            "risk": "safe"
+          },
+          {
+            "label": "Remove all orphaned dependencies cleanly",
+            "cmd": "sudo pacman -Rns $(pacman -Qdtq)",
+            "risk": "destructive"
+          },
+          {
+            "label": "Clean old cached package tarballs cleanly (pacman-contrib)",
+            "cmd": "sudo paccache -r",
+            "risk": "elevated"
+          },
+          {
+            "label": "Remove package along with unneeded deps & configs",
+            "cmd": "sudo pacman -Rns <pkg>",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-yay",
+    "name": "yay / paru (AUR)",
+    "category": "Package Managers & AUR",
+    "summary": "Arch User Repository helpers wrapping pacman cleanly so community PKGBUILDs build and update alongside official packages.",
+    "binaries": [
+      "yay",
+      "paru"
+    ],
+    "configPaths": [
+      "~/.config/yay/config.json",
+      "~/.config/paru/paru.conf"
+    ],
+    "tags": [
+      "aur",
+      "arch",
+      "build",
+      "pkgbuild",
+      "yay",
+      "paru"
+    ],
+    "tips": [
+      "Always inspect PKGBUILD diffs before confirming unfamiliar AUR packages.",
+      "Prefer official repo packages or Flatpak before building heavy Electron/C++ toolchains from AUR."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install AUR Helper",
+        "items": [
+          {
+            "label": "Install base-devel & git prerequisite, then build yay-bin",
+            "cmd": "sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/yay-bin.git /tmp/yay-bin && (cd /tmp/yay-bin && makepkg -si)",
+            "risk": "elevated"
+          },
+          {
+            "label": "Upgrade official + AUR packages together",
+            "cmd": "yay -Syu",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Search & Install",
+        "items": [
+          {
+            "label": "Interactive search & install by number selection",
+            "cmd": "yay <keyword>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Inspect AUR PKGBUILD without building",
+            "cmd": "yay -Gp <aur-pkg>",
+            "risk": "safe"
+          },
+          {
+            "label": "Install official or AUR package cleanly",
+            "cmd": "yay -S --needed <pkg>",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "3. Debug & Clean",
+        "items": [
+          {
+            "label": "List foreign / AUR-installed packages",
+            "cmd": "pacman -Qm",
+            "risk": "safe"
+          },
+          {
+            "label": "Clear old cloned AUR build dirs & orphans cleanly",
+            "cmd": "yay -Yc && yay -Sc",
+            "risk": "destructive"
+          },
+          {
+            "label": "Remove an AUR package and unused dependencies",
+            "cmd": "yay -Rns <pkg>",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-apt",
+    "name": "apt (Debian / Ubuntu)",
+    "category": "Package Managers & AUR",
+    "summary": "High-level package management suite on Debian, Ubuntu, Linux Mint, Pop!_OS, and Kali systems.",
+    "binaries": [
+      "apt",
+      "dpkg"
+    ],
+    "configPaths": [
+      "/etc/apt/sources.list",
+      "/etc/apt/sources.list.d/"
+    ],
+    "tags": [
+      "debian",
+      "ubuntu",
+      "apt",
+      "dpkg",
+      "deb"
+    ],
+    "tips": [
+      "Always run sudo apt update before installing so package index URLs match live mirror versions."
+    ],
+    "stages": [
+      {
+        "stage": "1. Refresh & Install",
+        "items": [
+          {
+            "label": "Update index and upgrade installed packages",
+            "cmd": "sudo apt update && sudo apt upgrade -y",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install a package from apt repositories",
+            "cmd": "sudo apt install -y <pkg>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install a local .deb bundle with dependency resolution",
+            "cmd": "sudo apt install ./<file.deb>",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Search & Inspect",
+        "items": [
+          {
+            "label": "Search packages by name or description",
+            "cmd": "apt search <keyword>",
+            "risk": "safe"
+          },
+          {
+            "label": "Show version, maintainer, dependencies & size",
+            "cmd": "apt show <pkg>",
+            "risk": "safe"
+          },
+          {
+            "label": "Find which package owns a binary or file",
+            "cmd": "dpkg -S </path/or/binary>",
+            "risk": "safe"
+          },
+          {
+            "label": "List files installed inside an installed .deb package",
+            "cmd": "dpkg -L <pkg>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Repair, Clean & Uninstall",
+        "items": [
+          {
+            "label": "Fix broken or interrupted dpkg installs",
+            "cmd": "sudo apt --fix-broken install && sudo dpkg --configure -a",
+            "risk": "elevated"
+          },
+          {
+            "label": "Clean unused dependencies & apt download cache",
+            "cmd": "sudo apt autoremove --purge -y && sudo apt clean",
+            "risk": "destructive"
+          },
+          {
+            "label": "Completely purge a package and its /etc configs",
+            "cmd": "sudo apt purge -y <pkg>",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-dnf",
+    "name": "dnf (Fedora / RHEL)",
+    "category": "Package Managers & AUR",
+    "summary": "RPM package manager for Fedora Workstation, Server, CentOS Stream, Rocky, and AlmaLinux.",
+    "binaries": [
+      "dnf"
+    ],
+    "configPaths": [
+      "/etc/dnf/dnf.conf",
+      "/etc/yum.repos.d/"
+    ],
+    "tags": [
+      "fedora",
+      "rhel",
+      "rpm",
+      "dnf",
+      "copr"
+    ],
+    "tips": [
+      "dnf history lets you inspect and undo complete past package transactions safely."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Upgrade",
+        "items": [
+          {
+            "label": "Refresh & upgrade system packages",
+            "cmd": "sudo dnf upgrade --refresh",
+            "risk": "elevated"
+          },
+          {
+            "label": "Install a package",
+            "cmd": "sudo dnf install -y <pkg>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Find which package provides a missing command",
+            "cmd": "dnf provides '*/<command>'",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. History, Clean & Remove",
+        "items": [
+          {
+            "label": "Inspect recent package transactions",
+            "cmd": "dnf history list",
+            "risk": "safe"
+          },
+          {
+            "label": "Undo a specific DNF transaction ID",
+            "cmd": "sudo dnf history undo <id>",
+            "risk": "destructive"
+          },
+          {
+            "label": "Remove a package and orphaned dependencies",
+            "cmd": "sudo dnf remove <pkg> && sudo dnf autoremove",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-flatpak",
+    "name": "flatpak",
+    "category": "Package Managers & AUR",
+    "summary": "Sandboxed cross-distro Linux desktop applications with fine-grained filesystem/portal permissions via Flathub.",
+    "binaries": [
+      "flatpak"
+    ],
+    "configPaths": [
+      "~/.local/share/flatpak/overrides/"
+    ],
+    "tags": [
+      "flatpak",
+      "flathub",
+      "sandbox",
+      "desktop",
+      "apps"
+    ],
+    "tips": [
+      "Use flatpak override --user to tighten or grant folder permissions cleanly without modifying system roots."
+    ],
+    "stages": [
+      {
+        "stage": "1. Setup & Install",
+        "items": [
+          {
+            "label": "Add Flathub remote once",
+            "cmd": "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+            "risk": "safe"
+          },
+          {
+            "label": "Search & install an app from Flathub",
+            "cmd": "flatpak search <app> && flatpak install flathub <app-id>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Run, Override & Clean",
+        "items": [
+          {
+            "label": "List installed Flatpak applications",
+            "cmd": "flatpak list --app",
+            "risk": "safe"
+          },
+          {
+            "label": "Update all Flatpak apps & runtimes",
+            "cmd": "flatpak update",
+            "risk": "safe"
+          },
+          {
+            "label": "Grant extra directory read/write permission to an app",
+            "cmd": "flatpak override --user --filesystem=<~/Projects> <app-id>",
+            "risk": "safe"
+          },
+          {
+            "label": "Prune unused runtimes & delete unused data on uninstall",
+            "cmd": "flatpak uninstall --unused && flatpak uninstall --delete-data <app-id>",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-systemd",
+    "name": "systemd (systemctl & journalctl)",
+    "category": "Processes & Services",
+    "summary": "Linux service manager, boot analyzer, user daemon controller, and structured binary log inspector.",
+    "binaries": [
+      "systemctl",
+      "journalctl"
+    ],
+    "configPaths": [
+      "/etc/systemd/system/",
+      "~/.config/systemd/user/"
+    ],
+    "tags": [
+      "systemd",
+      "systemctl",
+      "journalctl",
+      "service",
+      "daemon",
+      "boot",
+      "logs"
+    ],
+    "tips": [
+      "Add --user whenever managing per-user background services like hellgate.service or pipewire."
+    ],
+    "stages": [
+      {
+        "stage": "1. Start, Stop & Enable",
+        "items": [
+          {
+            "label": "Enable on boot and start immediately (system service)",
+            "cmd": "sudo systemctl enable --now <service>",
+            "risk": "elevated"
+          },
+          {
+            "label": "Restart user service after config edits",
+            "cmd": "systemctl --user daemon-reload && systemctl --user restart <service>",
+            "risk": "safe"
+          },
+          {
+            "label": "Stop and disable a system service",
+            "cmd": "sudo systemctl disable --now <service>",
+            "risk": "destructive"
+          }
+        ]
+      },
+      {
+        "stage": "2. Inspect & Logs",
+        "items": [
+          {
+            "label": "List all failed units right now",
+            "cmd": "systemctl --failed && systemctl --user --failed",
+            "risk": "safe"
+          },
+          {
+            "label": "Show status & recent logs for a service",
+            "cmd": "systemctl status <service> --no-pager -n 25",
+            "risk": "safe"
+          },
+          {
+            "label": "Stream live logs for a user service",
+            "cmd": "journalctl --user -u <service> -f -n 80",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect boot-time kernel & service errors from current boot",
+            "cmd": "journalctl -b 0 -p err..emerg",
+            "risk": "safe"
+          },
+          {
+            "label": "Identify slow services delaying Linux startup",
+            "cmd": "systemd-analyze blame | head -n 20",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Prune Old Logs",
+        "items": [
+          {
+            "label": "Check journal disk usage and cap logs to 300 MB",
+            "cmd": "journalctl --disk-usage && sudo journalctl --vacuum-size=300M",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-hyprland",
+    "name": "Hyprland (hyprctl & Ricing)",
+    "category": "Desktop & Wayland Rice",
+    "summary": "Dynamic tiling Wayland compositor CLI (`hyprctl`), live reload, workspace/monitor layout inspection, plugin manager, and live rule debugging.",
+    "binaries": [
+      "hyprctl",
+      "Hyprland"
+    ],
+    "configPaths": [
+      "~/.config/hypr/hyprland.conf",
+      "~/.config/hypr/hyprland.lua",
+      "~/.config/hypr/user.lua"
+    ],
+    "tags": [
+      "hyprland",
+      "hyprctl",
+      "wayland",
+      "rice",
+      "monitors",
+      "windows",
+      "keybinds",
+      "hyprpm"
+    ],
+    "tips": [
+      "Test config tweaks dynamically using hyprctl keyword before committing them permanently to your config file.",
+      "Always inspect hyprctl clients when writing windowrulev2 class/title regexes so matches never fail."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Plugins",
+        "items": [
+          {
+            "label": "Install Hyprland + essentials on Arch Linux",
+            "cmd": "sudo pacman -S --needed hyprland xdg-desktop-portal-hyprland kitty wl-clipboard grim slurp",
+            "risk": "elevated"
+          },
+          {
+            "label": "Check installed hyprpm plugins & update headers",
+            "cmd": "hyprpm list && hyprpm update",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Inspect Monitors & Windows",
+        "items": [
+          {
+            "label": "Show all connected displays, resolutions & scale",
+            "cmd": "hyprctl monitors all",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect open window class, title, PID & floating state",
+            "cmd": "hyprctl clients -j",
+            "risk": "safe"
+          },
+          {
+            "label": "Print currently focused window JSON",
+            "cmd": "hyprctl activewindow -j",
+            "risk": "safe"
+          },
+          {
+            "label": "List active keybinds cleanly",
+            "cmd": "hyprctl binds",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Live Tweaks, Reload & Diagnostics",
+        "items": [
+          {
+            "label": "Reload Hyprland config without logging out",
+            "cmd": "hyprctl reload",
+            "risk": "safe"
+          },
+          {
+            "label": "Test temporary appearance tweaks cleanly in real time",
+            "cmd": "hyprctl keyword general:gaps_in 6 && hyprctl keyword decoration:rounding 10",
+            "risk": "safe"
+          },
+          {
+            "label": "Check config errors and rolling system log",
+            "cmd": "hyprctl configerrors && hyprctl rollinglog | tail -n 50",
+            "risk": "safe"
+          },
+          {
+            "label": "Dispatch a window action manually (toggle floating / move workspace)",
+            "cmd": "hyprctl dispatch togglefloating active",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-kitty",
+    "name": "kitty (Terminal & Rice)",
+    "category": "Desktop & Wayland Rice",
+    "summary": "GPU-accelerated terminal emulator with remote-control theming, live font reload, splits, image protocol, and matugen palette hooks.",
+    "binaries": [
+      "kitty"
+    ],
+    "configPaths": [
+      "~/.config/kitty/kitty.conf",
+      "~/.config/kitty/current-theme.conf"
+    ],
+    "tags": [
+      "kitty",
+      "terminal",
+      "rice",
+      "themes",
+      "fonts",
+      "wayland"
+    ],
+    "tips": [
+      "Press Ctrl+Shift+F5 inside kitty anytime to live-reload kitty.conf without closing open shells."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Configure",
+        "items": [
+          {
+            "label": "Install kitty + Nerd Font on Arch / Ubuntu / Fedora",
+            "cmd": "sudo pacman -S --needed kitty ttf-jetbrains-mono-nerd",
+            "risk": "elevated"
+          },
+          {
+            "label": "Interactive built-in theme switcher",
+            "cmd": "kitty +kitten themes",
+            "risk": "safe"
+          },
+          {
+            "label": "List exact monospace font families available to kitty",
+            "cmd": "kitty +list-fonts",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Live Remote & Debug",
+        "items": [
+          {
+            "label": "Reload all running kitty windows live",
+            "cmd": "kill -SIGUSR1 $(pidof kitty)",
+            "risk": "safe"
+          },
+          {
+            "label": "Render an image cleanly inside the terminal",
+            "cmd": "kitty +kitten icat <image.png>",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect keystroke escape sequences for keybind debugging",
+            "cmd": "kitty +kitten show_key -m kitty",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-git",
+    "name": "git",
+    "category": "Git & GitHub CLI",
+    "summary": "Distributed version control covering repo init, branching, rebasing, bisecting regressions, worktrees, and safe recovery.",
+    "binaries": [
+      "git"
+    ],
+    "configPaths": [
+      "~/.gitconfig",
+      ".git/config"
+    ],
+    "tags": [
+      "git",
+      "branch",
+      "commit",
+      "rebase",
+      "worktree",
+      "reflog",
+      "undo"
+    ],
+    "tips": [
+      "Use git reflog to rescue lost commits after accidental reset or rebase.",
+      "Prefer git switch / git restore over overloaded git checkout."
+    ],
+    "stages": [
+      {
+        "stage": "1. Setup & Clone",
+        "items": [
+          {
+            "label": "Configure global identity, default branch & pull rebase",
+            "cmd": "git config --global user.name '<Name>' && git config --global user.email '<you@example.com>' && git config --global init.defaultBranch main",
+            "risk": "safe"
+          },
+          {
+            "label": "Clone shallow single-branch history for fast downloads",
+            "cmd": "git clone --depth 1 <repo-url>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Daily Workflows",
+        "items": [
+          {
+            "label": "Compact branch status & concise commit graph",
+            "cmd": "git status -sb && git log --oneline --graph -n 15",
+            "risk": "safe"
+          },
+          {
+            "label": "Create and switch to a new feature branch",
+            "cmd": "git switch -c feat/<name>",
+            "risk": "safe"
+          },
+          {
+            "label": "Stage interactively hunk by hunk before committing",
+            "cmd": "git add -p",
+            "risk": "safe"
+          },
+          {
+            "label": "Open parallel worktree for another branch without stashing",
+            "cmd": "git worktree add ../<dir> <branch>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Undo & Debug",
+        "items": [
+          {
+            "label": "Amend last commit message or add missed files (unpushed only)",
+            "cmd": "git commit --amend",
+            "risk": "safe"
+          },
+          {
+            "label": "Undo last commit softly while keeping all staged changes",
+            "cmd": "git reset --soft HEAD~1",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect reflog to recover deleted branch or reset commit",
+            "cmd": "git reflog -n 20",
+            "risk": "safe"
+          },
+          {
+            "label": "Discard all untracked & modified changes cleanly",
+            "cmd": "git restore . && git clean -fd",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-gh",
+    "name": "gh (GitHub CLI)",
+    "category": "Git & GitHub CLI",
+    "summary": "Official GitHub terminal client for auth, pull requests, issues, release artifacts, and Actions CI monitoring.",
+    "binaries": [
+      "gh"
+    ],
+    "configPaths": [
+      "~/.config/gh/config.yml"
+    ],
+    "tags": [
+      "gh",
+      "github",
+      "pr",
+      "ci",
+      "actions",
+      "release"
+    ],
+    "tips": [
+      "gh run watch --exit-status blocks cleanly until CI completes and exits non-zero on failure."
+    ],
+    "stages": [
+      {
+        "stage": "1. Auth & Repo Setup",
+        "items": [
+          {
+            "label": "Authenticate GitHub CLI interactively cleanly",
+            "cmd": "gh auth login && gh auth status",
+            "risk": "safe"
+          },
+          {
+            "label": "Create a new GitHub repo directly from current directory",
+            "cmd": "gh repo create <owner/repo> --private --source=. --push",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. PRs, CI & Releases",
+        "items": [
+          {
+            "label": "Create PR cleanly from current branch",
+            "cmd": "gh pr create --fill",
+            "risk": "safe"
+          },
+          {
+            "label": "Watch latest GitHub Actions workflow run live",
+            "cmd": "gh run list --limit 5 && gh run watch --exit-status",
+            "risk": "safe"
+          },
+          {
+            "label": "Create tagged release and attach build artifacts",
+            "cmd": "gh release create v0.1.0 dist/*.whl --generate-notes",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-docker",
+    "name": "docker",
+    "category": "Containers & Virtualization",
+    "summary": "Container runtime and Compose stack covering installation, non-root setup, logs, interactive exec, and disk pruning.",
+    "binaries": [
+      "docker"
+    ],
+    "configPaths": [
+      "/etc/docker/daemon.json",
+      "~/.docker/config.json"
+    ],
+    "tags": [
+      "docker",
+      "compose",
+      "container",
+      "logs",
+      "prune",
+      "volumes"
+    ],
+    "tips": [
+      "docker system df reveals hidden image and build-cache bloat immediately."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Rootless Group",
+        "items": [
+          {
+            "label": "Install Docker + Compose plugin on Arch / Ubuntu",
+            "cmd": "sudo pacman -S --needed docker docker-compose && sudo systemctl enable --now docker",
+            "risk": "elevated"
+          },
+          {
+            "label": "Allow current user to run docker without sudo (re-login needed)",
+            "cmd": "sudo usermod -aG docker \"$USER\"",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Run, Exec & Logs",
+        "items": [
+          {
+            "label": "List running & stopped containers",
+            "cmd": "docker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+            "risk": "safe"
+          },
+          {
+            "label": "Stream live container logs (last 100 lines)",
+            "cmd": "docker logs -n 100 -f <container>",
+            "risk": "safe"
+          },
+          {
+            "label": "Open interactive shell inside running container",
+            "cmd": "docker exec -it <container> sh",
+            "risk": "safe"
+          },
+          {
+            "label": "Bring Compose services up cleanly rebuilt in background",
+            "cmd": "docker compose up -d --build",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "3. Cleanup",
+        "items": [
+          {
+            "label": "Check disk consumption cleanly",
+            "cmd": "docker system df",
+            "risk": "safe"
+          },
+          {
+            "label": "Remove stopped containers, dangling images & build cache",
+            "cmd": "docker system prune -af",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-tmux",
+    "name": "tmux",
+    "category": "Processes & Services",
+    "summary": "Persistent terminal multiplexer allowing SSH sessions, long agent runs, split panes, and detachable workspaces.",
+    "binaries": [
+      "tmux"
+    ],
+    "configPaths": [
+      "~/.tmux.conf",
+      "~/.config/tmux/tmux.conf"
+    ],
+    "tags": [
+      "tmux",
+      "session",
+      "terminal",
+      "detach",
+      "panes"
+    ],
+    "tips": [
+      "Default prefix is Ctrl+b: press Ctrl+b then d to detach safely while processes continue running."
+    ],
+    "stages": [
+      {
+        "stage": "1. Sessions & Attach",
+        "items": [
+          {
+            "label": "Start or attach to a named persistent session",
+            "cmd": "tmux new-session -A -s work",
+            "risk": "safe"
+          },
+          {
+            "label": "List active background tmux sessions",
+            "cmd": "tmux ls",
+            "risk": "safe"
+          },
+          {
+            "label": "Detach cleanly (inside tmux)",
+            "cmd": "tmux detach",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Reload & Kill",
+        "items": [
+          {
+            "label": "Reload tmux configuration cleanly",
+            "cmd": "tmux source-file ~/.tmux.conf",
+            "risk": "safe"
+          },
+          {
+            "label": "Kill a specific background session cleanly",
+            "cmd": "tmux kill-session -t work",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-openssh",
+    "name": "openssh (ssh, scp, sftp)",
+    "category": "SSH, Keys & Tunnels",
+    "summary": "Encrypted remote shell, Ed25519 key authentication, local/SOCKS port tunnels, and secure file copy.",
+    "binaries": [
+      "ssh",
+      "ssh-keygen",
+      "scp",
+      "sshd"
+    ],
+    "configPaths": [
+      "~/.ssh/config",
+      "/etc/ssh/sshd_config"
+    ],
+    "tags": [
+      "ssh",
+      "scp",
+      "keygen",
+      "tunnel",
+      "ed25519",
+      "remote"
+    ],
+    "tips": [
+      "Set chmod 700 ~/.ssh and chmod 600 ~/.ssh/config or SSH will refuse keys automatically."
+    ],
+    "stages": [
+      {
+        "stage": "1. Keygen & Remote Copy",
+        "items": [
+          {
+            "label": "Generate a strong Ed25519 key pair",
+            "cmd": "ssh-keygen -t ed25519 -C \"<you@example.com>\"",
+            "risk": "safe"
+          },
+          {
+            "label": "Install public key cleanly onto remote server",
+            "cmd": "ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@<host>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Tunnels, File Copy & Debug",
+        "items": [
+          {
+            "label": "Forward remote loopback port cleanly over SSH",
+            "cmd": "ssh -N -L 8765:127.0.0.1:8765 <user>@<host>",
+            "risk": "safe"
+          },
+          {
+            "label": "Debug failing SSH handshake step-by-step",
+            "cmd": "ssh -vvv <user>@<host>",
+            "risk": "safe"
+          },
+          {
+            "label": "Copy directory cleanly over SSH",
+            "cmd": "scp -r <local_dir> <user>@<host>:/remote/path/",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-ufw",
+    "name": "ufw (Uncomplicated Firewall)",
+    "category": "Networking, Ports & DNS",
+    "summary": "Beginner-friendly frontend over nftables/iptables to allow SSH/web ports cleanly while blocking inbound exposure.",
+    "binaries": [
+      "ufw"
+    ],
+    "configPaths": [
+      "/etc/ufw/ufw.conf",
+      "/etc/default/ufw"
+    ],
+    "tags": [
+      "ufw",
+      "firewall",
+      "ports",
+      "security",
+      "nftables"
+    ],
+    "tips": [
+      "If configuring a remote VPS via SSH, ALWAYS run sudo ufw allow OpenSSH BEFORE running sudo ufw enable."
+    ],
+    "stages": [
+      {
+        "stage": "1. Safe Setup & Enable",
+        "items": [
+          {
+            "label": "Install ufw and set safe deny-incoming default",
+            "cmd": "sudo pacman -S --needed ufw && sudo ufw default deny incoming && sudo ufw default allow outgoing",
+            "risk": "elevated"
+          },
+          {
+            "label": "Allow SSH before enabling firewall",
+            "cmd": "sudo ufw allow OpenSSH && sudo ufw enable",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Rules & Delete",
+        "items": [
+          {
+            "label": "Check active numbered rules cleanly",
+            "cmd": "sudo ufw status numbered",
+            "risk": "safe"
+          },
+          {
+            "label": "Allow a TCP port cleanly",
+            "cmd": "sudo ufw allow <port>/tcp",
+            "risk": "elevated"
+          },
+          {
+            "label": "Delete rule by rule number",
+            "cmd": "sudo ufw delete <rule_num>",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-nmcli",
+    "name": "NetworkManager (nmcli)",
+    "category": "Networking, Ports & DNS",
+    "summary": "Command-line & TUI manager for Wi-Fi scanning, Ethernet profiles, VPNs, static DNS, and quick connection resets.",
+    "binaries": [
+      "nmcli",
+      "nmtui"
+    ],
+    "configPaths": [
+      "/etc/NetworkManager/NetworkManager.conf"
+    ],
+    "tags": [
+      "nmcli",
+      "wifi",
+      "network",
+      "dns",
+      "vpn",
+      "nmtui"
+    ],
+    "tips": [
+      "Run nmtui anytime for an instant interactive keyboard interface inside a terminal or TTY."
+    ],
+    "stages": [
+      {
+        "stage": "1. Wi-Fi & Status",
+        "items": [
+          {
+            "label": "Show network devices & connection states",
+            "cmd": "nmcli general status && nmcli device status",
+            "risk": "safe"
+          },
+          {
+            "label": "Scan and list visible Wi-Fi networks",
+            "cmd": "nmcli device wifi rescan && nmcli device wifi list",
+            "risk": "safe"
+          },
+          {
+            "label": "Connect to a Wi-Fi SSID cleanly",
+            "cmd": "sudo nmcli device wifi connect \"<SSID>\" password \"<PASSWORD>\"",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. DNS, Restart & Forget",
+        "items": [
+          {
+            "label": "Bring down & reactivate a flaky interface profile",
+            "cmd": "nmcli connection down \"<name>\" && nmcli connection up \"<name>\"",
+            "risk": "elevated"
+          },
+          {
+            "label": "Forget a saved Wi-Fi profile cleanly",
+            "cmd": "nmcli connection delete \"<name>\"",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-btrfs",
+    "name": "btrfs & snapper",
+    "category": "Disk, Storage & Mounts",
+    "summary": "Copy-on-Write filesystem management & automated Btrfs pre/post system snapshots for instant bootable rollback.",
+    "binaries": [
+      "btrfs",
+      "snapper"
+    ],
+    "configPaths": [
+      "/etc/snapper/configs/root"
+    ],
+    "tags": [
+      "btrfs",
+      "snapper",
+      "snapshot",
+      "rollback",
+      "filesystem",
+      "df"
+    ],
+    "tips": [
+      "Regular df -h underestimates or skews Btrfs free space \u2014 use btrfs filesystem usage / for exact allocation."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect Space & Subvolumes",
+        "items": [
+          {
+            "label": "Show accurate Btrfs filesystem allocation & free space",
+            "cmd": "sudo btrfs filesystem usage -h /",
+            "risk": "safe"
+          },
+          {
+            "label": "List all root Snapper snapshots cleanly",
+            "cmd": "sudo snapper -c root list",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Create Snapshot & Scrub",
+        "items": [
+          {
+            "label": "Take manual named pre-edit snapshot cleanly",
+            "cmd": "sudo snapper -c root create -d \"before manual tweak\"",
+            "risk": "elevated"
+          },
+          {
+            "label": "Verify data checksums cleanly online (scrub)",
+            "cmd": "sudo btrfs scrub start / && sudo btrfs scrub status /",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-pipewire",
+    "name": "PipeWire & WirePlumber (wpctl)",
+    "category": "System Info & Logs",
+    "summary": "Modern Linux audio/video router managing sinks, microphones, volume gain limits, and user service resets.",
+    "binaries": [
+      "wpctl",
+      "pw-top",
+      "pactl"
+    ],
+    "configPaths": [
+      "~/.config/wireplumber/",
+      "~/.config/pipewire/"
+    ],
+    "tags": [
+      "pipewire",
+      "wpctl",
+      "audio",
+      "mic",
+      "bluetooth",
+      "sound"
+    ],
+    "tips": [
+      "If Bluetooth audio glitches or switches profile unexpectedly, restarting pipewire wireplumber fixes 95% of cases without rebooting."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect & Control Audio",
+        "items": [
+          {
+            "label": "Show all audio sinks, mics & default device IDs",
+            "cmd": "wpctl status",
+            "risk": "safe"
+          },
+          {
+            "label": "Set default sink or mic by numeric ID",
+            "cmd": "wpctl set-default <id>",
+            "risk": "safe"
+          },
+          {
+            "label": "Monitor real-time audio graph latency & xruns",
+            "cmd": "pw-top",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Reset Stack",
+        "items": [
+          {
+            "label": "Restart user audio daemons without logging out",
+            "cmd": "systemctl --user restart pipewire pipewire-pulse wireplumber",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-ffmpeg",
+    "name": "ffmpeg",
+    "category": "Archives & Sync",
+    "summary": "Universal multimedia converter for trimming video without re-encoding, compressing MP4/WebM, extracting MP3/WAV, and making crisp GIFs.",
+    "binaries": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "configPaths": [],
+    "tags": [
+      "ffmpeg",
+      "video",
+      "audio",
+      "convert",
+      "compress",
+      "mp4",
+      "trim"
+    ],
+    "tips": [
+      "Use -c copy whenever trimming without changing codec \u2014 it finishes in seconds with zero quality loss."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect & Extract",
+        "items": [
+          {
+            "label": "Inspect media codecs, FPS & resolution cleanly",
+            "cmd": "ffprobe -hide_banner -i <input.mp4>",
+            "risk": "safe"
+          },
+          {
+            "label": "Extract clean audio track as MP3",
+            "cmd": "ffmpeg -i <video.mp4> -vn -c:a libmp3lame -q:a 2 <audio.mp3>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Trim, Compress & Convert",
+        "items": [
+          {
+            "label": "Lossless fast cut between timestamps",
+            "cmd": "ffmpeg -ss 00:01:10 -to 00:02:30 -i <in.mp4> -c copy <clip.mp4>",
+            "risk": "safe"
+          },
+          {
+            "label": "Compress screen recording cleanly (H.264 CRF 23)",
+            "cmd": "ffmpeg -i <in.mov> -c:v libx264 -crf 23 -preset medium -c:a aac <out.mp4>",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-ytdlp",
+    "name": "yt-dlp",
+    "category": "Archives & Sync",
+    "summary": "Maintained video & subtitle extractor supporting playlists, clean audio downloads, VTT subtitle extraction, and sponsor skips.",
+    "binaries": [
+      "yt-dlp"
+    ],
+    "configPaths": [
+      "~/.config/yt-dlp/config"
+    ],
+    "tags": [
+      "yt-dlp",
+      "youtube",
+      "subtitles",
+      "vtt",
+      "download",
+      "audio"
+    ],
+    "tips": [
+      "Use --write-auto-subs --skip-download for zero-token subtitle text without downloading massive video streams."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Update",
+        "items": [
+          {
+            "label": "Install or upgrade yt-dlp via uv / pip / pacman",
+            "cmd": "uv tool install --upgrade yt-dlp",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Download Media & Subtitles",
+        "items": [
+          {
+            "label": "Extract subtitles only (zero video download)",
+            "cmd": "yt-dlp --write-subs --write-auto-subs --sub-lang en --skip-download \"<url>\"",
+            "risk": "safe"
+          },
+          {
+            "label": "Download best MP4 up to 1080p",
+            "cmd": "yt-dlp -f 'bv*[height<=1080]+ba/b[height<=1080]' --merge-output-format mp4 \"<url>\"",
+            "risk": "safe"
+          },
+          {
+            "label": "Extract crisp M4A/MP3 audio track",
+            "cmd": "yt-dlp -x --audio-format mp3 \"<url>\"",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-rsync",
+    "name": "rsync",
+    "category": "Archives & Sync",
+    "summary": "Delta-transfer file synchronization & local/SSH backup utility supporting dry runs, exclusion filters, and resume.",
+    "binaries": [
+      "rsync"
+    ],
+    "configPaths": [],
+    "tags": [
+      "rsync",
+      "sync",
+      "backup",
+      "mirror",
+      "copy",
+      "ssh"
+    ],
+    "tips": [
+      "Always run with -n (--dry-run) before adding --delete! Trailing slash on <src/> copies contents; without slash copies the folder itself."
+    ],
+    "stages": [
+      {
+        "stage": "1. Safe Copy & Preview",
+        "items": [
+          {
+            "label": "Dry-run preview before mirroring directories",
+            "cmd": "rsync -avhn --progress --delete <src/> <dst/>",
+            "risk": "safe"
+          },
+          {
+            "label": "Fast resumable directory sync with exclusions",
+            "cmd": "rsync -avhP --exclude '.git' --exclude 'node_modules' <src/> <dst/>",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Remote Sync Over SSH",
+        "items": [
+          {
+            "label": "Compress and sync local directory over SSH",
+            "cmd": "rsync -avzhP -e ssh <src/> <user>@<host>:/remote/dst/",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-ripgrep-fd",
+    "name": "ripgrep (rg) & fd",
+    "category": "Text, Search & Diff",
+    "summary": "Blazingly fast Rust replacements for grep and find respecting .gitignore automatically while scanning codebases in milliseconds.",
+    "binaries": [
+      "rg",
+      "fd"
+    ],
+    "configPaths": [
+      "~/.ripgreprc"
+    ],
+    "tags": [
+      "rg",
+      "ripgrep",
+      "fd",
+      "search",
+      "grep",
+      "find"
+    ],
+    "tips": [
+      "Pass -uu cleanly when you want rg or fd to search hidden dotfiles and .gitignored artifacts too."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install",
+        "items": [
+          {
+            "label": "Install rg & fd across Arch / Ubuntu / macOS / Windows",
+            "cmd": "sudo pacman -S --needed ripgrep fd",
+            "risk": "elevated"
+          }
+        ]
+      },
+      {
+        "stage": "2. Daily Search",
+        "items": [
+          {
+            "label": "Search regex case-insensitively with context",
+            "cmd": "rg -n -i -C 2 '<pattern>' <dir>",
+            "risk": "safe"
+          },
+          {
+            "label": "Find files matching extension and exclude noisy dirs",
+            "cmd": "fd -e py -e js . src/",
+            "risk": "safe"
+          },
+          {
+            "label": "Count matches per file cleanly",
+            "cmd": "rg -c '<pattern>' .",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-jq",
+    "name": "jq",
+    "category": "Text, Search & Diff",
+    "summary": "Lightweight terminal JSON processor for pretty-printing API payloads, filtering arrays, reshaping objects, and scripting.",
+    "binaries": [
+      "jq"
+    ],
+    "configPaths": [],
+    "tags": [
+      "jq",
+      "json",
+      "parse",
+      "api",
+      "filter"
+    ],
+    "tips": [
+      "Pipe curl -s outputs straight into | jq . for immediate colored inspection."
+    ],
+    "stages": [
+      {
+        "stage": "1. Query & Transform",
+        "items": [
+          {
+            "label": "Pretty-print & syntax check JSON file",
+            "cmd": "jq . <file.json>",
+            "risk": "safe"
+          },
+          {
+            "label": "Extract object keys or array field cleanly",
+            "cmd": "jq -r '.items[] | \"\\(.id): \\(.name)\"' <file.json>",
+            "risk": "safe"
+          },
+          {
+            "label": "Filter items matching condition safely",
+            "cmd": "jq '[.[] | select(.enabled == true)]' <file.json>",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-uv",
+    "name": "uv (Python Manager)",
+    "category": "Python, Dev & AI CLIs",
+    "summary": "Ultra-fast Rust Python version, virtualenv, tool installer, and dependency lock manager replacing pip, pipx, and pyenv.",
+    "binaries": [
+      "uv",
+      "python3"
+    ],
+    "configPaths": [
+      "~/.config/uv/uv.toml",
+      "pyproject.toml"
+    ],
+    "tags": [
+      "uv",
+      "python",
+      "pip",
+      "venv",
+      "pipx",
+      "ruff"
+    ],
+    "tips": [
+      "Run ephemeral linters with uvx (e.g. uvx ruff check .) without polluting global Python."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Manage Tools",
+        "items": [
+          {
+            "label": "Install or update standalone CLI tools globally cleanly",
+            "cmd": "uv tool install --upgrade <package-or-git-url>",
+            "risk": "safe"
+          },
+          {
+            "label": "Run one-off tool without permanent install",
+            "cmd": "uvx ruff check src tests",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Projects & Venvs",
+        "items": [
+          {
+            "label": "Install specific Python runtime cleanly",
+            "cmd": "uv python install 3.12",
+            "risk": "safe"
+          },
+          {
+            "label": "Create fast .venv & install project editable deps",
+            "cmd": "uv venv && uv pip install -e \".[dev]\"",
+            "risk": "safe"
+          },
+          {
+            "label": "Prune uv package cache cleanly",
+            "cmd": "uv cache clean",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-neovim",
+    "name": "Neovim (nvim)",
+    "category": "Text, Search & Diff",
+    "summary": "Hyperextensible modal editor built cleanly for terminal coding, Lua plugins, LSP diagnostics, and safe headless health checks.",
+    "binaries": [
+      "nvim"
+    ],
+    "configPaths": [
+      "~/.config/nvim/init.lua"
+    ],
+    "tags": [
+      "nvim",
+      "neovim",
+      "vim",
+      "editor",
+      "lsp"
+    ],
+    "tips": [
+      "Inside normal mode: Esc resets mode, :wq saves & exits, :q! exits discarding unsaved edits."
+    ],
+    "stages": [
+      {
+        "stage": "1. Health & Recovery",
+        "items": [
+          {
+            "label": "Run full Neovim environment & provider check",
+            "cmd": "nvim +checkhealth",
+            "risk": "safe"
+          },
+          {
+            "label": "Start cleanly bypassing custom plugins (debug startup bugs)",
+            "cmd": "nvim --clean <file>",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-nginx",
+    "name": "nginx (Reverse Proxy)",
+    "category": "Networking, Ports & DNS",
+    "summary": "High-performance reverse proxy & static server covering syntax test before reload, vhost inspection, and error logs.",
+    "binaries": [
+      "nginx"
+    ],
+    "configPaths": [
+      "/etc/nginx/nginx.conf",
+      "/etc/nginx/sites-enabled/"
+    ],
+    "tags": [
+      "nginx",
+      "proxy",
+      "http",
+      "tls",
+      "server"
+    ],
+    "tips": [
+      "Always run sudo nginx -t BEFORE reloading so a typo never drops active traffic."
+    ],
+    "stages": [
+      {
+        "stage": "1. Test & Reload Safely",
+        "items": [
+          {
+            "label": "Validate nginx config syntax cleanly",
+            "cmd": "sudo nginx -t",
+            "risk": "elevated"
+          },
+          {
+            "label": "Reload without dropping connections",
+            "cmd": "sudo nginx -t && sudo systemctl reload nginx",
+            "risk": "elevated"
+          },
+          {
+            "label": "Follow live nginx error & access logs",
+            "cmd": "sudo tail -f /var/log/nginx/error.log /var/log/nginx/access.log",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-tailscale",
+    "name": "tailscale",
+    "category": "SSH, Keys & Tunnels",
+    "summary": "Zero-config WireGuard mesh VPN for securely reaching home desktops, SSH servers, and local services across NATs.",
+    "binaries": [
+      "tailscale"
+    ],
+    "configPaths": [
+      "/var/lib/tailscale/"
+    ],
+    "tags": [
+      "tailscale",
+      "vpn",
+      "wireguard",
+      "mesh",
+      "remote"
+    ],
+    "tips": [
+      "Keep Hell'sGate bound strictly to 127.0.0.1 and use tailscale serve / SSH port-forward if accessing remotely rather than binding 0.0.0.0."
+    ],
+    "stages": [
+      {
+        "stage": "1. Setup & Status",
+        "items": [
+          {
+            "label": "Install & start tailscaled daemon (Arch Linux)",
+            "cmd": "sudo pacman -S --needed tailscale && sudo systemctl enable --now tailscaled",
+            "risk": "elevated"
+          },
+          {
+            "label": "Authenticate node cleanly and inspect mesh IPs",
+            "cmd": "sudo tailscale up && tailscale status",
+            "risk": "elevated"
+          },
+          {
+            "label": "Check direct vs DERP relay latency to peer",
+            "cmd": "tailscale ping <peer-host>",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-openssl-gpg",
+    "name": "OpenSSL & GnuPG (gpg)",
+    "category": "Security, TLS & Checksums",
+    "summary": "Cryptographic swiss-army toolkit for verifying signed ISOs, checking HTTPS certificates, generating secrets, and encrypting backups.",
+    "binaries": [
+      "openssl",
+      "gpg",
+      "sha256sum"
+    ],
+    "configPaths": [
+      "~/.gnupg/"
+    ],
+    "tags": [
+      "gpg",
+      "openssl",
+      "tls",
+      "sha256",
+      "verify",
+      "signature",
+      "encrypt"
+    ],
+    "tips": [
+      "Always verify SHA-256 sums and detached .sig files before flashing bootable Linux ISOs."
+    ],
+    "stages": [
+      {
+        "stage": "1. Verify Downloads & Certs",
+        "items": [
+          {
+            "label": "Verify detached PGP signature on ISO/release",
+            "cmd": "gpg --import <key.asc> && gpg --verify <file.sig> <file>",
+            "risk": "safe"
+          },
+          {
+            "label": "Check live TLS cert expiry & SAN domains on server",
+            "cmd": "echo | openssl s_client -servername <host> -connect <host>:443 2>/dev/null | openssl x509 -noout -dates -subject",
+            "risk": "safe"
+          },
+          {
+            "label": "Generate high-entropy 32-byte base64 secret",
+            "cmd": "openssl rand -base64 32",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-smartctl",
+    "name": "lsblk & smartmontools (NVMe/SSD Health)",
+    "category": "Disk, Storage & Mounts",
+    "summary": "Inspect partition layouts, UUIDs, mount points, and NVMe/SATA drive temperature, wear level & SMART failure predictions.",
+    "binaries": [
+      "lsblk",
+      "smartctl"
+    ],
+    "configPaths": [
+      "/etc/fstab",
+      "/etc/smartd.conf"
+    ],
+    "tags": [
+      "disk",
+      "nvme",
+      "ssd",
+      "smart",
+      "lsblk",
+      "fstab",
+      "partitions"
+    ],
+    "tips": [
+      "Use PARTUUID or UUID in /etc/fstab (via lsblk -f) \u2014 never raw /dev/sdX paths that shift across reboots."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect Partitions & Drive Health",
+        "items": [
+          {
+            "label": "Show disk hierarchy, filesystems, UUIDs & mounts",
+            "cmd": "lsblk -f -o NAME,SIZE,FSTYPE,FSAVAIL,FSUSE%,UUID,MOUNTPOINTS",
+            "risk": "safe"
+          },
+          {
+            "label": "Read full NVMe/SSD SMART health & wear percentage",
+            "cmd": "sudo smartctl -a /dev/nvme0n1",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-niri",
+    "name": "niri (Scrollable Tiling WM)",
+    "category": "Desktop & Wayland Rice",
+    "summary": "Scrollable-tiling Wayland compositor configured in KDL with infinite horizontal strips, crisp window overview, and live niri msg IPC.",
+    "binaries": [
+      "niri"
+    ],
+    "configPaths": [
+      "~/.config/niri/config.kdl",
+      "~/.config/niri/user.kdl"
+    ],
+    "tags": [
+      "niri",
+      "wayland",
+      "kdl",
+      "rice",
+      "compositor",
+      "tiling"
+    ],
+    "tips": [
+      "Run niri validate before reloading after editing config.kdl cleanly."
+    ],
+    "stages": [
+      {
+        "stage": "1. Validate & Inspect",
+        "items": [
+          {
+            "label": "Check config.kdl syntax without logging out",
+            "cmd": "niri validate",
+            "risk": "safe"
+          },
+          {
+            "label": "List active displays, scale & refresh rates",
+            "cmd": "niri msg outputs",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect open window app_id, title & workspace IDs",
+            "cmd": "niri msg windows",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Live Actions & Reload",
+        "items": [
+          {
+            "label": "Inspect keybinds or toggle overview dynamically",
+            "cmd": "niri msg action toggle-overview",
+            "risk": "safe"
+          },
+          {
+            "label": "Inspect focused window properties as JSON",
+            "cmd": "niri msg -j focused-window",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-podman",
+    "name": "podman (Rootless Containers)",
+    "category": "Containers & Virtualization",
+    "summary": "Daemonless, rootless OCI container engine drop-in compatible with Docker CLI without background root daemons.",
+    "binaries": [
+      "podman"
+    ],
+    "configPaths": [
+      "~/.config/containers/containers.conf"
+    ],
+    "tags": [
+      "podman",
+      "container",
+      "rootless",
+      "oci",
+      "docker"
+    ],
+    "tips": [
+      "Containers run under your own user UID by default \u2014 no docker group sudo escalation required."
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Run",
+        "items": [
+          {
+            "label": "Install Podman cleanly on Arch / Fedora / Ubuntu",
+            "cmd": "sudo pacman -S --needed podman",
+            "risk": "elevated"
+          },
+          {
+            "label": "Run ephemeral interactive Alpine Linux container",
+            "cmd": "podman run --rm -it alpine:latest sh",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Inspect & Prune",
+        "items": [
+          {
+            "label": "List containers, images & systemd Quadlets",
+            "cmd": "podman ps -a && podman images",
+            "risk": "safe"
+          },
+          {
+            "label": "Clean unused images and stopped containers",
+            "cmd": "podman system prune -af",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-nodejs",
+    "name": "Node.js & npm / pnpm",
+    "category": "Python, Dev & AI CLIs",
+    "summary": "JavaScript runtime & package workflows covering LTS installs, clean npm audits, npx one-offs, and cache hygiene.",
+    "binaries": [
+      "node",
+      "npm",
+      "npx"
+    ],
+    "configPaths": [
+      "~/.npmrc",
+      "package.json"
+    ],
+    "tags": [
+      "node",
+      "npm",
+      "npx",
+      "pnpm",
+      "javascript"
+    ],
+    "tips": [
+      "Configure npm prefix under ~/.npm-global so npm i -g never needs sudo!"
+    ],
+    "stages": [
+      {
+        "stage": "1. Install & Safe Global Prefix",
+        "items": [
+          {
+            "label": "Install Node LTS & npm on Arch / Debian / Fedora",
+            "cmd": "sudo pacman -S --needed nodejs-lts-iron npm",
+            "risk": "elevated"
+          },
+          {
+            "label": "Set user-owned global prefix avoiding sudo npm i -g",
+            "cmd": "mkdir -p ~/.npm-global && npm config set prefix ~/.npm-global",
+            "risk": "safe"
+          }
+        ]
+      },
+      {
+        "stage": "2. Scripts, Audit & Cache",
+        "items": [
+          {
+            "label": "Clean reproducible CI install & vulnerability check",
+            "cmd": "npm ci && npm audit",
+            "risk": "safe"
+          },
+          {
+            "label": "Check JavaScript syntax cleanly without execution",
+            "cmd": "node --check <script.js>",
+            "risk": "safe"
+          },
+          {
+            "label": "Clear stale npm cache cleanly",
+            "cmd": "npm cache clean --force",
+            "risk": "destructive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-cron-timers",
+    "name": "cron & systemd Timers",
+    "category": "Scheduling & Startup",
+    "summary": "Periodic background job scheduling on Linux desktops and servers with readable logs and calendar syntax verification.",
+    "binaries": [
+      "crontab",
+      "systemctl",
+      "systemd-analyze"
+    ],
+    "configPaths": [
+      "~/.config/systemd/user/",
+      "/var/spool/cron/"
+    ],
+    "tags": [
+      "cron",
+      "crontab",
+      "timer",
+      "systemd",
+      "schedule"
+    ],
+    "tips": [
+      "Prefer systemd user timers over classic cron on desktop Linux: they integrate with journalctl logging automatically."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect & Test Schedules",
+        "items": [
+          {
+            "label": "List all active system & user systemd timers with next trigger",
+            "cmd": "systemctl list-timers --all && systemctl --user list-timers --all",
+            "risk": "safe"
+          },
+          {
+            "label": "Test when a systemd OnCalendar expression will fire next",
+            "cmd": "systemd-analyze calendar \"daily\" --iterations=3",
+            "risk": "safe"
+          },
+          {
+            "label": "Edit or list user crontab entries",
+            "cmd": "crontab -l  # edit: crontab -e",
+            "risk": "safe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pkg-boot-limine-grub",
+    "name": "Bootloader & Initramfs (GRUB / Limine / mkinitcpio)",
+    "category": "System Info & Logs",
+    "summary": "Rebuild kernel initramfs safely, regenerate bootloader entries, and verify EFI partitions without bricking boots.",
+    "binaries": [
+      "bootctl",
+      "mkinitcpio",
+      "grub-mkconfig"
+    ],
+    "configPaths": [
+      "/etc/mkinitcpio.conf",
+      "/etc/default/grub",
+      "/boot/limine.conf"
+    ],
+    "tags": [
+      "grub",
+      "limine",
+      "mkinitcpio",
+      "initramfs",
+      "efi",
+      "boot"
+    ],
+    "tips": [
+      "Always test snapshot boots before deleting fallback kernels cleanly."
+    ],
+    "stages": [
+      {
+        "stage": "1. Inspect & Rebuild Safely",
+        "items": [
+          {
+            "label": "Show UEFI boot entries & EFI variable status",
+            "cmd": "efibootmgr -v",
+            "risk": "safe"
+          },
+          {
+            "label": "Rebuild all Arch Linux initramfs presets (e.g. after hook edits)",
+            "cmd": "sudo mkinitcpio -P",
+            "risk": "elevated"
+          },
+          {
+            "label": "Regenerate GRUB config cleanly after /etc/default/grub edit",
+            "cmd": "sudo grub-mkconfig -o /boot/grub/grub.cfg",
+            "risk": "elevated"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -20,6 +20,9 @@ let PENDING_LAUNCH = null;
 let CMD_OS = "all";
 let CMD_CAT = "all";
 let CMD_FAVS = false;
+let CMD_VIEW = "commands";
+let ACTIVE_PKG_ID = null;
+const EXPANDED_CMDS = new Set();
 let ACCT_MODAL_PLAT = "agy";
 let GRAPH_DATA = null;
 let GRAPH_POS = new Map();
@@ -84,7 +87,7 @@ function el(tag, props, children) {
       if (v === null || v === undefined) return;
       if (k === "className") node.className = v;
       else if (k === "textContent") node.textContent = v;
-      else if (k === "onClick") node.addEventListener("click", v);
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
       else if (k in node && k !== "list") node[k] = v;
       else node.setAttribute(k, String(v));
@@ -689,6 +692,7 @@ function renderAll() {
   renderAgentsAndKeys();
   renderSettingsTab();
   renderPluginsSection();
+  renderSkillsSection();
   renderSupportSection();
   renderPageGuide();
   if (!location.hash && STATE.settings && STATE.settings.rememberLastTab !== false) {
@@ -3690,18 +3694,125 @@ async function copyCmdText(text, label = "command") {
   showToast(`Copied ${label}`);
 }
 
+function closePkgModal() {
+  ACTIVE_PKG_ID = null;
+  const m = document.getElementById("pkg-modal");
+  if (m) m.style.display = "none";
+}
+
+function openPkgModalById(pkgId) {
+  const pack = (STATE && STATE.commands) || {};
+  const pkgs = pack.packages || [];
+  const pkg = pkgs.find(p => p.id === pkgId);
+  if (!pkg) return;
+  ACTIVE_PKG_ID = pkg.id;
+  const modal = document.getElementById("pkg-modal");
+  if (!modal) return;
+
+  const badgesEl = document.getElementById("pkg-modal-badges");
+  const titleEl = document.getElementById("pkg-modal-title");
+  const subEl = document.getElementById("pkg-modal-sub");
+  const favBtn = document.getElementById("btn-pkg-fav");
+  const bodyEl = document.getElementById("pkg-modal-body");
+
+  if (titleEl) titleEl.textContent = pkg.name;
+  if (subEl) subEl.textContent = pkg.summary || "";
+  if (favBtn) {
+    favBtn.textContent = pkg.favorite ? "Starred" : "Star";
+    favBtn.classList.toggle("accent", Boolean(pkg.favorite));
+  }
+  if (badgesEl) {
+    clearNode(badgesEl);
+    badgesEl.appendChild(el("span", { className: "pill", textContent: pkg.category }));
+    badgesEl.appendChild(
+      el("span", {
+        className: `pill ${pkg.installed ? "ok" : ""}`,
+        textContent: pkg.installed ? `Installed (${pkg.detectedBinary || pkg.binaries[0] || "bin"})` : "Not on host PATH",
+      })
+    );
+    badgesEl.appendChild(el("span", { className: "pill", textContent: `${pkg.commandCount || 0} commands` }));
+  }
+
+  if (bodyEl) {
+    clearNode(bodyEl);
+    if (pkg.configPaths && pkg.configPaths.length) {
+      bodyEl.appendChild(
+        el("div", { className: "pkg-stage-card" }, [
+          el("h4", { textContent: "Config paths" }),
+          el("div", { className: "chips" }, pkg.configPaths.map(cp =>
+            el("button", {
+              type: "button",
+              className: "chip",
+              title: "Copy config path",
+              textContent: cp,
+              onClick: () => safeAction(() => copyCmdText(cp, "config path")),
+            })
+          )),
+        ])
+      );
+    }
+    if (pkg.tips && pkg.tips.length) {
+      bodyEl.appendChild(
+        el("div", { className: "pkg-stage-card" }, [
+          el("h4", { textContent: "Beginner notes & pitfalls" }),
+          ...pkg.tips.map(tp => el("div", { className: "cmd-tip-note", textContent: `• ${tp}` })),
+        ])
+      );
+    }
+    (pkg.stages || []).forEach(st => {
+      bodyEl.appendChild(
+        el("div", { className: "pkg-stage-card" }, [
+          el("h4", { textContent: st.stage }),
+          ...(st.items || []).map(item => {
+            const riskCls = item.risk === "destructive" ? "warn" : (item.risk === "elevated" ? "" : "ok");
+            return el("div", { className: "pkg-step-row" }, [
+              el("div", { className: "pkg-step-head" }, [
+                el("span", { textContent: item.label }),
+                el("span", { className: `pill ${riskCls}`, textContent: item.risk || "safe" }),
+              ]),
+              el("div", { className: "cmd-os-row" }, [
+                el("span", { className: "cmd-os-tag", textContent: "CLI" }),
+                el("pre", { className: "cmd-code", textContent: item.cmd }),
+                el("button", {
+                  type: "button",
+                  className: "btn sm",
+                  textContent: "Copy",
+                  onClick: () => safeAction(() => copyCmdText(item.cmd, item.label || pkg.name)),
+                }),
+              ]),
+            ]);
+          }),
+        ])
+      );
+    });
+  }
+  modal.style.display = "flex";
+}
+
 function renderCommandsTab() {
   const host = document.getElementById("cmd-cards-grid");
+  const pkgHost = document.getElementById("pkg-cards-grid");
   const catBox = document.getElementById("cmd-cat-pills");
   const totalLbl = document.getElementById("cmd-total-count");
+  const osSeg = document.getElementById("cmd-os-seg");
   if (!host || !catBox) return;
 
-  const pack = (STATE && STATE.commands) || { hostOs: "linux", categories: [], total: 0, commands: [] };
+  const pack = (STATE && STATE.commands) || { hostOs: "linux", categories: [], packageCategories: [], total: 0, commands: [], packages: [] };
   const allCmds = pack.commands || [];
-  const cats = ["all", ...(pack.categories || [])];
+  const allPkgs = pack.packages || [];
+  const rawCats = CMD_VIEW === "packages" ? (pack.packageCategories || []) : (pack.categories || []);
+  const cats = ["all", ...rawCats];
   if (CMD_CAT !== "all" && !cats.includes(CMD_CAT)) CMD_CAT = "all";
 
-  if (totalLbl) totalLbl.textContent = `${allCmds.length} commands`;
+  if (totalLbl) {
+    totalLbl.textContent = CMD_VIEW === "packages"
+      ? `${allPkgs.length} packages (${allCmds.length} commands)`
+      : `${allCmds.length} commands · ${allPkgs.length} packages`;
+  }
+  document.querySelectorAll("#cmd-view-seg [data-cmdview]").forEach(b => {
+    b.classList.toggle("active", b.dataset.cmdview === CMD_VIEW);
+  });
+  if (osSeg) osSeg.style.display = CMD_VIEW === "packages" ? "none" : "inline-flex";
 
   clearNode(catBox);
   cats.forEach(c => {
@@ -3721,13 +3832,79 @@ function renderCommandsTab() {
   const q = ((document.getElementById("cmd-search") && document.getElementById("cmd-search").value) || "").trim().toLowerCase();
   const riskF = (document.getElementById("cmd-risk-filter") && document.getElementById("cmd-risk-filter").value) || "all";
 
+  if (CMD_VIEW === "packages" && pkgHost) {
+    host.style.display = "none";
+    pkgHost.style.display = "grid";
+    const filteredPkgs = allPkgs.filter(pk => {
+      if (CMD_CAT !== "all" && pk.category !== CMD_CAT) return false;
+      if (CMD_FAVS && !pk.favorite) return false;
+      if (riskF !== "all" && !(pk.stages || []).some(st => (st.items || []).some(it => it.risk === riskF))) return false;
+      if (q) {
+        const hay = [
+          pk.id, pk.name, pk.category, pk.summary,
+          ...(pk.binaries || []), ...(pk.tags || []), ...(pk.configPaths || []), ...(pk.tips || []),
+          ...(pk.stages || []).flatMap(st => [st.stage, ...(st.items || []).flatMap(it => [it.label, it.cmd])]),
+        ].join(" ").toLowerCase();
+        if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
+      }
+      return true;
+    });
+    clearNode(pkgHost);
+    if (!filteredPkgs.length) {
+      pkgHost.appendChild(el("div", { className: "card", style: "grid-column:1 / -1;" }, [
+        el("div", { className: "sub", textContent: "No packages match your current search or filters" }),
+      ]));
+      return;
+    }
+    filteredPkgs.forEach(pk => {
+      pkgHost.appendChild(
+        el("div", {
+          className: "pkg-card",
+          role: "button",
+          tabIndex: 0,
+          onClick: () => openPkgModalById(pk.id),
+          onKeydown: ev => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              openPkgModalById(pk.id);
+            }
+          },
+        }, [
+          el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+            el("div", { style: "min-width:0;" }, [
+              el("div", { className: "chips", style: "margin-bottom:6px;" }, [
+                el("span", { className: "pill", textContent: pk.category }),
+                el("span", { className: `pill ${pk.installed ? "ok" : ""}`, textContent: pk.installed ? "Installed" : "Guide" }),
+                pk.favorite ? el("span", { className: "pill accent", textContent: "Starred" }) : null,
+              ]),
+              el("h3", { textContent: pk.name }),
+            ]),
+            el("span", { className: "count-mono", textContent: `${pk.commandCount || 0} cmds` }),
+          ]),
+          el("p", { className: "card-desc", style: "margin-bottom:0;", textContent: pk.summary }),
+          el("div", { className: "chips" }, [
+            ...(pk.stages || []).slice(0, 3).map(st => el("span", { className: "cmd-flag-chip", textContent: st.stage })),
+            el("span", { className: "count-mono", style: "margin-left:auto;color:var(--accent-text);", textContent: "Open full playbook ->" }),
+          ]),
+        ])
+      );
+    });
+    if (ACTIVE_PKG_ID && document.getElementById("pkg-modal")?.style.display !== "none") {
+      openPkgModalById(ACTIVE_PKG_ID);
+    }
+    return;
+  }
+
+  host.style.display = "grid";
+  if (pkgHost) pkgHost.style.display = "none";
+
   const filtered = allCmds.filter(it => {
     if (CMD_CAT !== "all" && it.category !== CMD_CAT) return false;
     if (CMD_FAVS && !it.favorite) return false;
     if (riskF !== "all" && it.risk !== riskF) return false;
     if (CMD_OS !== "all" && !it[CMD_OS]) return false;
     if (q) {
-      const hay = [it.id, it.category, it.title, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd, ...(it.tags || []), ...(it.flags || [])].join(" ").toLowerCase();
+      const hay = [it.id, it.category, it.title, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd, it.tips || "", ...(it.examples || []), ...(it.tags || []), ...(it.flags || [])].join(" ").toLowerCase();
       if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
     }
     return true;
@@ -3751,6 +3928,8 @@ function renderCommandsTab() {
   filtered.forEach(it => {
     const visibleOs = CMD_OS === "all" ? osRowsMeta.filter(o => Boolean(it[o.key])) : osRowsMeta.filter(o => o.key === CMD_OS && Boolean(it[o.key]));
     const riskCls = it.risk === "destructive" ? "warn" : (it.risk === "elevated" ? "" : "ok");
+    const hasDetails = Boolean((it.examples && it.examples.length) || it.tips || it.pkgRef);
+    const isExpanded = EXPANDED_CMDS.has(it.id);
 
     host.appendChild(
       el("article", { className: "cmd-card" }, [
@@ -3764,6 +3943,18 @@ function renderCommandsTab() {
             el("h3", { textContent: it.title }),
           ]),
           el("div", { className: "row-actions", style: "flex-shrink:0;" }, [
+            hasDetails
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm",
+                  textContent: isExpanded ? "Hide guide" : "Examples & tips",
+                  onClick: () => {
+                    if (EXPANDED_CMDS.has(it.id)) EXPANDED_CMDS.delete(it.id);
+                    else EXPANDED_CMDS.add(it.id);
+                    renderCommandsTab();
+                  },
+                })
+              : null,
             el("button", {
               type: "button",
               className: `btn sm ${it.favorite ? "accent" : ""}`,
@@ -3803,6 +3994,38 @@ function renderCommandsTab() {
         )),
         (it.flags && it.flags.length > 0)
           ? el("div", { className: "cmd-flags" }, it.flags.map(fl => el("span", { className: "cmd-flag-chip", textContent: fl })))
+          : null,
+        isExpanded && hasDetails
+          ? el("div", { className: "cmd-details-box" }, [
+              it.tips ? el("div", { className: "cmd-tip-note", textContent: `Tip: ${it.tips}` }) : null,
+              ...(it.examples || []).map(ex =>
+                el("div", { className: "cmd-os-row" }, [
+                  el("span", { className: "cmd-os-tag", textContent: "Example" }),
+                  el("pre", { className: "cmd-code", textContent: ex }),
+                  el("button", {
+                    type: "button",
+                    className: "btn sm",
+                    textContent: "Copy",
+                    onClick: () => safeAction(() => copyCmdText(ex, "example")),
+                  }),
+                ])
+              ),
+              it.pkgRef
+                ? el("div", { className: "row-actions" }, [
+                    el("button", {
+                      type: "button",
+                      className: "btn sm accent",
+                      textContent: "Open full package playbook ->",
+                      onClick: () => {
+                        CMD_VIEW = "packages";
+                        CMD_CAT = "all";
+                        renderCommandsTab();
+                        openPkgModalById(it.pkgRef);
+                      },
+                    }),
+                  ])
+                : null,
+            ])
           : null,
       ])
     );
@@ -3894,6 +4117,46 @@ function renderPluginsSection() {
         (pl.errors && pl.errors.length > 0)
           ? el("div", { className: "cmd-warn-note", textContent: pl.errors.join(" | ") })
           : null,
+      ])
+    );
+  });
+}
+
+function renderSkillsSection() {
+  const listEl = document.getElementById("skills-list");
+  const tbar = document.getElementById("skills-targets-bar");
+  if (!listEl || !tbar) return;
+
+  const sk = (STATE && STATE.skills) || { skills: [], targets: [] };
+  clearNode(tbar);
+  (sk.targets || []).forEach(t => {
+    tbar.appendChild(
+      el("span", {
+        className: `pill ${t.detected ? "ok" : ""}`,
+        title: t.path,
+        textContent: `${t.id}: ${t.detected ? "detected" : "standby"}`,
+      })
+    );
+  });
+
+  clearNode(listEl);
+  (sk.skills || []).forEach(s => {
+    listEl.appendChild(
+      el("div", { className: "skill-card" }, [
+        el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+          el("div", { style: "min-width:0;" }, [
+            el("div", { className: "chips", style: "margin-bottom:4px;" }, [
+              s.core ? el("span", { className: "pill accent", textContent: "Core skill" }) : null,
+              el("span", { className: "pill", textContent: `${s.sizeKb} KB` }),
+              el("span", {
+                className: `pill ${s.installed ? "ok" : ""}`,
+                textContent: s.installed ? `Synced (${s.installedTargets.join(", ")})` : "Not synced yet",
+              }),
+            ]),
+            el("strong", { textContent: s.name }),
+          ]),
+        ]),
+        el("div", { className: "sub", style: "line-height:1.45;", textContent: s.description || "Curated agentic workflow skill" }),
       ])
     );
   });
@@ -4562,7 +4825,23 @@ function wireStaticListeners() {
     }
   }));
 
-  // Command Dictionary listeners
+  // Command & Package Dictionary listeners
+  document.querySelectorAll("#cmd-view-seg [data-cmdview]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      CMD_VIEW = btn.dataset.cmdview || "commands";
+      CMD_CAT = "all";
+      renderCommandsTab();
+    });
+  });
+  document.getElementById("btn-pkg-close")?.addEventListener("click", closePkgModal);
+  document.getElementById("pkg-modal")?.addEventListener("click", ev => {
+    if (ev.target && ev.target.id === "pkg-modal") closePkgModal();
+  });
+  document.getElementById("btn-pkg-fav")?.addEventListener("click", () => safeAction(async () => {
+    if (!ACTIVE_PKG_ID) return;
+    await apiPost("/api/commands/favorite", { id: ACTIVE_PKG_ID });
+    await refreshState();
+  }));
   document.querySelectorAll("#cmd-os-seg [data-cmdos]").forEach(btn => {
     btn.addEventListener("click", () => {
       CMD_OS = btn.dataset.cmdos || "all";
@@ -4618,6 +4897,17 @@ function wireStaticListeners() {
     document.getElementById("plg-init-id").value = "";
     document.getElementById("plg-init-name").value = "";
     showToast(`Scaffolded starter plugin at ${res.path}`);
+    await refreshState();
+  }));
+
+  document.getElementById("btn-skills-sync")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/skills/install", { target: "auto", force: false });
+    showToast(`Synced ${res.installed} skill package(s) across detected agents`);
+    await refreshState();
+  }));
+  document.getElementById("btn-skills-force")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/skills/install", { target: "auto", force: true });
+    showToast(`Force-refreshed ${res.installed} skill package(s)`);
     await refreshState();
   }));
 
@@ -4687,7 +4977,11 @@ function wireStaticListeners() {
     } else if (ev.key === "Escape") {
       const cwdMod = document.getElementById("cwd-modal");
       const acctMod = document.getElementById("acct-modal");
-      if (acctMod && acctMod.style.display !== "none") {
+      const pkgMod = document.getElementById("pkg-modal");
+      if (pkgMod && pkgMod.style.display !== "none") {
+        ev.preventDefault();
+        closePkgModal();
+      } else if (acctMod && acctMod.style.display !== "none") {
         ev.preventDefault();
         closeAddAccountModal();
       } else if (cwdMod && cwdMod.style.display !== "none") {
