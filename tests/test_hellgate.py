@@ -1497,6 +1497,285 @@ class HellGateTests(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_agy_failover_status_reclaim_secret_service_and_http_api(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        from hellgate.config import DEFAULT_SETTINGS, load_settings, save_settings
+
+        # 1. Config defaults & clamping
+        self.assertTrue(DEFAULT_SETTINGS["autoQuotaReclaimOnReset"])
+        self.assertEqual(DEFAULT_SETTINGS["autoQuotaCheckIntervalSec"], 90)
+        saved_cfg = save_settings(self.paths, {"autoQuotaCheckIntervalSec": 10, "autoQuotaReclaimOnReset": False})
+        self.assertEqual(saved_cfg["autoQuotaCheckIntervalSec"], 30)
+        self.assertFalse(saved_cfg["autoQuotaReclaimOnReset"])
+        save_settings(self.paths, {"autoQuotaCheckIntervalSec": 90, "autoQuotaReclaimOnReset": True})
+
+        # 2. Headless `account_name="auto"` uses `agy-cli-manager exec -- -p <prompt>`
+        with mock.patch.object(self.app.platforms, "agy_manager_bin", return_value="/fake/agy-cli-manager"), \
+             mock.patch.object(
+                 self.app.platforms,
+                 "list_platforms",
+                 return_value=[
+                     {
+                         "id": "agy",
+                         "label": "AGY",
+                         "installed": True,
+                         "available": True,
+                         "connected": True,
+                         "resolvedPath": "/fake/agy",
+                         "binaryName": "agy",
+                         "config": {},
+                         "profiles": [{"name": "deepo", "source": "agy-cli-manager"}],
+                     }
+                 ],
+             ):
+            auto_argv, _ = self.app.platforms.build_exec_spec("agy", account_name="auto", mode="headless", prompt="autonomous task")
+            self.assertEqual(auto_argv, ["/fake/agy-cli-manager", "exec", "--", "-p", "autonomous task"])
+
+        # 3. agy_manager_status parses switch-mode, switch-policy, status, cooldown/reset/health/last_error & summary counts
+        now = datetime.now(UTC)
+        future_soon = (now + timedelta(minutes=25)).replace(microsecond=0).isoformat()
+        future_later = (now + timedelta(hours=3)).replace(microsecond=0).isoformat()
+        past_ts = (now - timedelta(minutes=5)).replace(microsecond=0).isoformat()
+
+        state_box = {
+            "active": "deepo",
+            "switch_mode": "auto",
+            "strategy": "balanced",
+            "short_threshold": 10.0,
+            "mbg_short": 0.0,
+            "mbg_status": "cooldown",
+            "mbg_health": "cooldown",
+            "mbg_cooldown": future_soon,
+            "mbg_reset": future_soon,
+            "mbg_error": "Quota exhausted until reset",
+            "deepo_short": 78.0,
+            "deepo_reset": future_later,
+            "auto_exit": 2,
+            "auto_stdout": json.dumps({"event": "no-switch", "active": "deepo", "reason": "rule_not_matched"}) + "\n",
+            "auto_stderr": "",
+            "switch_rc": 0,
+            "switch_stderr": "",
+            "calls": [],
+        }
+
+        def fake_subproc(cmd, *args, **kwargs):
+            state_box["calls"].append(list(cmd))
+            sub = cmd[1] if len(cmd) > 1 else ""
+            if sub == "list":
+                payload = {
+                    "active": state_box["active"],
+                    "accounts": [
+                        {
+                            "name": "mbg",
+                            "status": state_box["mbg_status"],
+                            "enabled": True,
+                            "plan_type": "Pro",
+                            "identity": {"email": "pro@example.com"},
+                            "usage_families": {"gemini": {"short": {"value": state_box["mbg_short"], "reset_at": state_box["mbg_reset"]}}},
+                        },
+                        {
+                            "name": "deepo",
+                            "status": "active",
+                            "enabled": True,
+                            "plan_type": "Free",
+                            "identity": {"email": "free@example.com"},
+                            "usage_families": {"gemini": {"short": {"value": state_box["deepo_short"], "reset_at": state_box["deepo_reset"]}}},
+                        },
+                    ],
+                    "running_instances": [],
+                }
+                return mock.Mock(returncode=0, stdout=json.dumps(payload), stderr="")
+            if sub == "switch-mode":
+                if len(cmd) > 2 and cmd[2] in ("auto", "manual"):
+                    state_box["switch_mode"] = cmd[2]
+                return mock.Mock(returncode=0, stdout=json.dumps({"switch_mode": state_box["switch_mode"]}), stderr="")
+            if sub == "switch-policy":
+                if "--candidate-strategy" in cmd:
+                    state_box["strategy"] = cmd[cmd.index("--candidate-strategy") + 1]
+                if "--short-threshold" in cmd:
+                    state_box["short_threshold"] = float(cmd[cmd.index("--short-threshold") + 1])
+                pol = {
+                    "candidate_strategy": state_box["strategy"],
+                    "short_usage_threshold_percent": state_box["short_threshold"],
+                    "family_thresholds": {"gemini": state_box["short_threshold"], "other": 10.0},
+                }
+                return mock.Mock(returncode=0, stdout=json.dumps(pol), stderr="")
+            if sub == "status":
+                snap = {
+                    "active": state_box["active"],
+                    "switch_mode": state_box["switch_mode"],
+                    "accounts": {
+                        "mbg": {
+                            "enabled": True,
+                            "status": state_box["mbg_status"],
+                            "cooldown_until": state_box["mbg_cooldown"],
+                            "reset_at": state_box["mbg_reset"],
+                            "health_status": state_box["mbg_health"],
+                            "last_error": state_box["mbg_error"],
+                            "plan_type": "Pro",
+                        },
+                        "deepo": {
+                            "enabled": True,
+                            "status": "active",
+                            "cooldown_until": None,
+                            "reset_at": state_box["deepo_reset"],
+                            "health_status": "healthy",
+                            "last_error": None,
+                            "plan_type": "Free",
+                        },
+                    },
+                }
+                return mock.Mock(returncode=0, stdout=json.dumps(snap), stderr="")
+            if sub == "auto":
+                return mock.Mock(returncode=state_box["auto_exit"], stdout=state_box["auto_stdout"], stderr=state_box["auto_stderr"])
+            if sub == "switch":
+                target_acct = cmd[2] if len(cmd) > 2 else ""
+                if state_box["switch_rc"] != 0:
+                    return mock.Mock(returncode=state_box["switch_rc"], stdout="", stderr=state_box["switch_stderr"])
+                state_box["active"] = target_acct
+                return mock.Mock(returncode=0, stdout=f"switched: {target_acct}\n", stderr="")
+            if sub == "refresh-usage":
+                return mock.Mock(returncode=0, stdout="{}", stderr="")
+            if sub == "doctor":
+                return mock.Mock(returncode=0, stdout=json.dumps({"ok": True, "problems": 0, "checks": []}), stderr="")
+            if sub == "share-history":
+                return mock.Mock(returncode=0, stdout=json.dumps({"links_needed": 0, "chats_to_copy": 0}), stderr="")
+            return mock.Mock(returncode=0, stdout="{}", stderr="")
+
+        with mock.patch.object(self.app.platforms, "agy_manager_bin", return_value="/fake/agy-cli-manager"), \
+             mock.patch("hellgate.platforms.subprocess.run", side_effect=fake_subproc):
+            st = self.app.platforms.agy_manager_status(include_doctor=False)
+            self.assertTrue(st["available"])
+            self.assertEqual(st["switchMode"], "auto")
+            self.assertEqual(st["candidateStrategy"], "balanced")
+            self.assertEqual(st["exhaustedCount"], 1)
+            self.assertEqual(st["readyCount"], 1)
+            self.assertEqual(st["nextResetAccount"], "mbg")
+            self.assertEqual(st["nextResetAt"], future_soon)
+            mbg_row = next(a for a in st["accounts"] if a["name"] == "mbg")
+            self.assertEqual(mbg_row["health_status"], "cooldown")
+            self.assertEqual(mbg_row["last_error"], "Quota exhausted until reset")
+
+            # 4. set_agy_failover validation & subprocess invocation
+            with self.assertRaises(ValueError):
+                self.app.platforms.set_agy_failover(mode="invalid")
+            with self.assertRaises(ValueError):
+                self.app.platforms.set_agy_failover(strategy="unknown-strat")
+
+            res_set = self.app.platforms.set_agy_failover(
+                mode="manual",
+                strategy="highest-short",
+                short_threshold=15.0,
+                reclaim_on_reset=False,
+            )
+            self.assertEqual(res_set["agy"]["switchMode"], "manual")
+            self.assertEqual(res_set["agy"]["candidateStrategy"], "highest-short")
+            self.assertEqual(res_set["agy"]["shortThreshold"], 15.0)
+            self.assertFalse(load_settings(self.paths)["autoQuotaReclaimOnReset"])
+
+            # 5. reconcile_agy_failover: reset reclaim when reclaim_on_reset=False stays on Free backup
+            state_box["mbg_short"] = 100.0
+            state_box["mbg_status"] = "standby"
+            state_box["mbg_health"] = "healthy"
+            state_box["mbg_cooldown"] = past_ts
+            state_box["mbg_reset"] = future_later
+            state_box["mbg_error"] = None
+            state_box["switch_mode"] = "auto"
+            self.app.platforms.set_agy_failover(mode="auto", reclaim_on_reset=False)
+            rec_no_reclaim = self.app.platforms.reconcile_agy_failover(force_refresh=False)
+            self.assertTrue(rec_no_reclaim["ok"])
+            self.assertFalse(rec_no_reclaim["reclaimed"])
+            self.assertEqual(rec_no_reclaim["agy"]["active"], "deepo")
+
+            # 6. Enable reclaim_on_reset=True -> reclaims freshly reset Pro account `mbg`
+            self.app.platforms.set_agy_failover(reclaim_on_reset=True)
+            rec_reclaim = self.app.platforms.reconcile_agy_failover(force_refresh=False)
+            self.assertTrue(rec_reclaim["ok"])
+            self.assertTrue(rec_reclaim["reclaimed"])
+            self.assertTrue(rec_reclaim["switched"])
+            self.assertEqual(rec_reclaim["action"], "reclaimed")
+            self.assertEqual(rec_reclaim["to"], "mbg")
+            self.assertEqual(rec_reclaim["agy"]["active"], "mbg")
+
+            # 7. Secret Service lock refusal handled gracefully without crashing
+            state_box["active"] = "deepo"
+            state_box["switch_rc"] = 2
+            state_box["switch_stderr"] = (
+                "error: Refusing to switch the Linux Secret Service credential while agy is running. "
+                "Close independent or unverified agy sessions and retry."
+            )
+            rec_locked = self.app.platforms.reconcile_agy_failover(force_refresh=True)
+            self.assertTrue(rec_locked["ok"])
+            self.assertTrue(rec_locked["secretServiceLocked"])
+            self.assertTrue(rec_locked["deferred"])
+            self.assertFalse(rec_locked["switched"])
+            self.assertEqual(rec_locked["action"], "deferred_secret_service_lock")
+
+            # 8. Background watcher skips automatically in test runner unless forced
+            self.assertFalse(self.app.start_failover_loop())
+            self.assertTrue(self.app.start_failover_loop(interval_sec=30, force_enable=True))
+            self.app.stop_failover_loop()
+
+            # 9. HTTP POST /api/agents/failover integration
+            state_box["switch_rc"] = 0
+            state_box["switch_stderr"] = ""
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+
+                def post_failover(payload: dict):
+                    req = urllib.request.Request(
+                        base + "/api/agents/failover",
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as r:
+                        return r.status, json.loads(r.read().decode("utf-8"))
+
+                code, http_res = post_failover(
+                    {
+                        "mode": "auto",
+                        "strategy": "round-robin",
+                        "shortThreshold": 12,
+                        "reclaimOnReset": True,
+                        "checkIntervalSec": 60,
+                        "checkNow": True,
+                    }
+                )
+                self.assertEqual(code, 200)
+                self.assertTrue(http_res["ok"])
+                self.assertEqual(http_res["agy"]["candidateStrategy"], "round-robin")
+                self.assertEqual(http_res["settings"]["autoQuotaCheckIntervalSec"], 60)
+                self.assertTrue(http_res["reconcile"]["reclaimed"])
+                self.assertEqual(http_res["agy"]["active"], "mbg")
+
+                with self.assertRaises(urllib.error.HTTPError) as bad_req:
+                    post_failover({"mode": "bogus"})
+                self.assertEqual(bad_req.exception.code, 400)
+                bad_req.exception.close()
+
+                with urllib.request.urlopen(base + "/static/app.js", timeout=5) as r:
+                    js = r.read().decode("utf-8")
+                for marker in (
+                    "buildAgyFailoverBar",
+                    "agy-failover-mode-btn",
+                    "agy-failover-strategy",
+                    "agy-reclaim-reset-btn",
+                    "btn-agy-failover-check",
+                    "agy-next-reset-pill",
+                    "/api/agents/failover",
+                ):
+                    self.assertIn(marker, js)
+                self.assertNotIn(".innerHTML", js)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,7 @@
 """Cross-platform path resolution, settings persistence, and atomic file helpers."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 import sys
@@ -128,28 +129,36 @@ def atomic_write_text(path: Path, content: str, *, private: bool = False) -> Non
             os.unlink(tmp_name)
 
 
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "host": DEFAULT_HOST,
+    "port": DEFAULT_PORT,
+    "browserProfile": "Profile 1" if sys.platform.startswith("linux") else "",
+    "preferredTerminal": "auto",
+    "obsidianMode": False,
+    "syncPathwaysToMarkdown": True,
+    "askLaunchDirOnEveryLaunch": True,
+    "shareAgentHistory": False,
+    "gateIntroEnabled": True,
+    "rememberLastTab": True,
+    "crashCollectionEnabled": True,
+    "launchCwd": "",
+    "recentLaunchCwds": [],
+    "dismissedGuides": [],
+    "pluginRegistryUrl": "",
+    "autoQuotaReclaimOnReset": True,
+    "autoQuotaCheckIntervalSec": 90,
+}
+
+
 def default_settings() -> dict[str, Any]:
     """Return baseline cross-platform application settings."""
-    return {
-        "host": os.environ.get("HELLGATE_HOST") or DEFAULT_HOST,
-        "port": int(os.environ.get("HELLGATE_PORT") or DEFAULT_PORT),
-        "browserProfile": "Profile 1" if sys.platform.startswith("linux") else "",
-        "preferredTerminal": "auto",
-        "obsidianMode": False,
-        "syncPathwaysToMarkdown": True,
-        "askLaunchDirOnEveryLaunch": True,
-        "shareAgentHistory": False,
-        "gateIntroEnabled": True,
-        "rememberLastTab": True,
-        "crashCollectionEnabled": True,
-        "launchCwd": "",
-        "recentLaunchCwds": [],
-        "dismissedGuides": [],
-        "pluginRegistryUrl": "",
-        "localTranscribeBin": str(Path.home() / ".local" / "bin" / "local-transcribe"),
-        "obsidianIngestBin": str(Path.home() / ".local" / "bin" / "obsidian-ingest"),
-        "legacyIngestEnv": str(Path.home() / ".config" / "obsidian-ingest" / "env"),
-    }
+    cfg = copy.deepcopy(DEFAULT_SETTINGS)
+    cfg["host"] = os.environ.get("HELLGATE_HOST") or DEFAULT_HOST
+    cfg["port"] = int(os.environ.get("HELLGATE_PORT") or DEFAULT_PORT)
+    cfg["localTranscribeBin"] = str(Path.home() / ".local" / "bin" / "local-transcribe")
+    cfg["obsidianIngestBin"] = str(Path.home() / ".local" / "bin" / "obsidian-ingest")
+    cfg["legacyIngestEnv"] = str(Path.home() / ".config" / "obsidian-ingest" / "env")
+    return cfg
 
 
 def load_settings(paths: AppPaths) -> dict[str, Any]:
@@ -163,6 +172,12 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
             base.update(loaded)
     except (OSError, ValueError):
         pass
+    base["autoQuotaReclaimOnReset"] = bool(base.get("autoQuotaReclaimOnReset", True))
+    try:
+        raw_iv = base.get("autoQuotaCheckIntervalSec", 90)
+        base["autoQuotaCheckIntervalSec"] = max(30, min(3600, int(90 if raw_iv is None or isinstance(raw_iv, bool) else raw_iv)))
+    except (TypeError, ValueError):
+        base["autoQuotaCheckIntervalSec"] = 90
     return base
 
 
@@ -209,8 +224,12 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
         elif k == "dismissedGuides" and isinstance(v, list):
             valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "settings"}
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
-        elif k in ("crashCollectionEnabled", "shareAgentHistory", "askLaunchDirOnEveryLaunch", "gateIntroEnabled", "rememberLastTab", "syncPathwaysToMarkdown", "obsidianMode"):
+        elif k in ("crashCollectionEnabled", "shareAgentHistory", "askLaunchDirOnEveryLaunch", "gateIntroEnabled", "rememberLastTab", "syncPathwaysToMarkdown", "obsidianMode", "autoQuotaReclaimOnReset"):
             cur[k] = bool(v)
+        elif k == "autoQuotaCheckIntervalSec":
+            if isinstance(v, bool):
+                raise ValueError("autoQuotaCheckIntervalSec must be an integer.")
+            cur[k] = max(30, min(3600, int(v)))
         elif k == "pluginRegistryUrl":
             u = str(v or "").strip()
             if u and not u.startswith("https://"):

@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,144 @@ from .db import Database, utc_iso
 from .terminal import spawn_terminal
 
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$")
+VALID_AGY_FAILOVER_MODES = ("auto", "manual")
+VALID_AGY_STRATEGIES = ("balanced", "highest-short", "round-robin", "consume-first", "soonest-reset")
+
+
+def _parse_iso_utc(raw: Any) -> datetime | None:
+    if not isinstance(raw, str):
+        return None
+    txt = raw.strip()
+    if not txt:
+        return None
+    try:
+        dt = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _is_secret_service_lock_error(text: str) -> bool:
+    low = (text or "").lower()
+    return any(
+        needle in low
+        for needle in (
+            "secret service",
+            "refusing to switch",
+            "while agy is running",
+            "manager lock is busy",
+            "close independent or unverified agy",
+        )
+    )
+
+
+def _plan_priority_rank(plan_type: Any) -> int:
+    low = str(plan_type or "").strip().lower()
+    if "ultra" in low:
+        return 4
+    if "pro" in low:
+        return 3
+    if "paygo" in low:
+        return 2
+    if "standard" in low:
+        return 1
+    return 0
+
+
+def _extract_short_quota_val(acct: dict[str, Any]) -> float | None:
+    uf = acct.get("usage_families") if isinstance(acct.get("usage_families"), dict) else {}
+    for fam in ("gemini", "other"):
+        short_w = (uf.get(fam) or {}).get("short") if isinstance(uf.get(fam), dict) else None
+        if isinstance(short_w, dict) and isinstance(short_w.get("value"), (int, float)):
+            return float(short_w["value"])
+    if isinstance(acct.get("usage_value"), (int, float)):
+        return float(acct["usage_value"])
+    return None
+
+
+def _extract_account_resets(acct: dict[str, Any]) -> list[tuple[datetime, str]]:
+    out: list[tuple[datetime, str]] = []
+    seen: set[str] = set()
+
+    def add_ts(raw: Any) -> None:
+        if not isinstance(raw, str):
+            return
+        clean = raw.strip()
+        if not clean or clean in seen:
+            return
+        dt = _parse_iso_utc(clean)
+        if dt is not None:
+            seen.add(clean)
+            out.append((dt, clean))
+
+    add_ts(acct.get("cooldown_until"))
+    add_ts(acct.get("reset_at"))
+    uf = acct.get("usage_families") if isinstance(acct.get("usage_families"), dict) else {}
+    for fam in ("gemini", "other"):
+        fobj = uf.get(fam) if isinstance(uf.get(fam), dict) else {}
+        for win in ("short", "weekly"):
+            wobj = fobj.get(win) if isinstance(fobj.get(win), dict) else {}
+            add_ts(wobj.get("reset_at"))
+    return out
+
+
+def _summarize_agy_pool(accounts: list[dict[str, Any]], *, short_thresh: float = 10.0) -> dict[str, Any]:
+    now = datetime.now(UTC)
+    exhausted_count = 0
+    ready_count = 0
+    exhausted_resets: list[tuple[datetime, str, str]] = []
+    any_resets: list[tuple[datetime, str, str]] = []
+
+    for acct in accounts:
+        name = str(acct.get("name") or "")
+        if not acct.get("enabled", True):
+            continue
+        st_val = str(acct.get("status") or "standby").strip().lower()
+        health = str(acct.get("health_status") or st_val).strip().lower()
+        if st_val == "disabled" or health == "disabled":
+            continue
+
+        auth_bad = st_val in ("auth_missing", "auth_expired") or health in ("auth_missing", "auth_expired")
+        cd_dt = _parse_iso_utc(acct.get("cooldown_until"))
+        in_cooldown = (cd_dt is not None and cd_dt > now) or st_val == "cooldown" or health == "cooldown"
+        q_val = _extract_short_quota_val(acct)
+        low_quota = q_val is not None and q_val <= short_thresh
+        is_exhausted = (not auth_bad) and (in_cooldown or low_quota or health in ("exhausted", "quota_exhausted"))
+
+        if auth_bad or health == "refresh_failed":
+            if in_cooldown:
+                exhausted_count += 1
+        elif is_exhausted:
+            exhausted_count += 1
+        else:
+            ready_count += 1
+
+        for dt, raw_iso in _extract_account_resets(acct):
+            if dt > now:
+                any_resets.append((dt, raw_iso, name))
+                if is_exhausted:
+                    exhausted_resets.append((dt, raw_iso, name))
+
+    chosen = min(exhausted_resets, key=lambda x: x[0]) if exhausted_resets else (min(any_resets, key=lambda x: x[0]) if any_resets else None)
+    return {
+        "nextResetAt": chosen[1] if chosen else None,
+        "nextResetAccount": chosen[2] if chosen else None,
+        "exhaustedCount": exhausted_count,
+        "readyCount": ready_count,
+    }
+
+
+def _run_mgr_json(argv: list[str], *, timeout: int = 12) -> dict[str, Any] | None:
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        if proc.returncode == 0 and proc.stdout.strip():
+            data = json.loads(proc.stdout)
+            return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+    return None
 
 
 def _validate_id(raw: str, label: str = "Identifier") -> str:
@@ -374,9 +513,29 @@ class PlatformManager:
         return self.find_binary("agy-cli-manager")
 
     def agy_manager_status(self, *, refresh: bool = False, include_doctor: bool = True) -> dict[str, Any]:
+        settings = load_settings(self.paths)
+        reclaim_on_reset = bool(settings.get("autoQuotaReclaimOnReset", True))
+        check_interval_sec = int(settings.get("autoQuotaCheckIntervalSec", 90) or 90)
+        base_unavailable: dict[str, Any] = {
+            "available": False,
+            "active": None,
+            "accounts": [],
+            "instances": [],
+            "doctor": {"ok": True, "problems": 0, "checks": []},
+            "switchMode": "manual",
+            "switchPolicy": {},
+            "candidateStrategy": "balanced",
+            "shortThreshold": 10.0,
+            "reclaimOnReset": reclaim_on_reset,
+            "checkIntervalSec": check_interval_sec,
+            "nextResetAt": None,
+            "nextResetAccount": None,
+            "exhaustedCount": 0,
+            "readyCount": 0,
+        }
         mgr = self.agy_manager_bin()
         if not mgr:
-            return {"available": False, "active": None, "accounts": [], "instances": [], "doctor": {"ok": True, "problems": 0, "checks": []}}
+            return base_unavailable
         try:
             args = [mgr, "list", "--usage"]
             if refresh:
@@ -384,19 +543,62 @@ class PlatformManager:
             args.append("--json")
             proc = subprocess.run(args, capture_output=True, text=True, timeout=45 if refresh else 12, check=False)
             if proc.returncode != 0:
-                return {"available": False, "error": (proc.stderr or proc.stdout).strip(), "accounts": [], "instances": []}
+                return {**base_unavailable, "error": (proc.stderr or proc.stdout).strip()}
             listing = json.loads(proc.stdout)
+            if not isinstance(listing, dict):
+                return {**base_unavailable, "error": "Invalid JSON returned by agy-cli-manager list"}
         except Exception as exc:
-            return {"available": False, "error": str(exc), "accounts": [], "instances": []}
+            return {**base_unavailable, "error": str(exc)}
 
-        doctor = {"ok": True, "problems": 0, "checks": []}
-        if include_doctor:
-            try:
-                dproc = subprocess.run([mgr, "doctor", "--json"], capture_output=True, text=True, timeout=12, check=False)
-                if dproc.stdout.strip():
-                    doctor = json.loads(dproc.stdout)
-            except Exception:
-                pass
+        switch_mode_data = _run_mgr_json([mgr, "switch-mode", "--json"], timeout=8) or {}
+        switch_policy_data = _run_mgr_json([mgr, "switch-policy", "--json"], timeout=8) or {}
+        status_data = _run_mgr_json([mgr, "status", "--json"], timeout=10) or {}
+
+        switch_mode = str(switch_mode_data.get("switch_mode") or status_data.get("switch_mode") or "auto").strip().lower()
+        if switch_mode not in VALID_AGY_FAILOVER_MODES:
+            switch_mode = "auto"
+        switch_policy = switch_policy_data or (status_data.get("switch_policy") if isinstance(status_data.get("switch_policy"), dict) else {})
+        raw_thresh = switch_policy.get("short_usage_threshold_percent")
+        short_thresh = float(raw_thresh) if isinstance(raw_thresh, (int, float)) else 10.0
+        candidate_strategy = str(switch_policy.get("candidate_strategy") or "balanced").strip().lower()
+
+        raw_st_accounts = status_data.get("accounts")
+        status_accounts: dict[str, dict[str, Any]] = {}
+        if isinstance(raw_st_accounts, dict):
+            status_accounts = {str(k): v for k, v in raw_st_accounts.items() if isinstance(v, dict)}
+        elif isinstance(raw_st_accounts, list):
+            status_accounts = {str(v.get("name")): v for v in raw_st_accounts if isinstance(v, dict) and v.get("name")}
+
+        raw_accounts = [dict(a) for a in (listing.get("accounts") or []) if isinstance(a, dict)]
+        if not raw_accounts and status_accounts:
+            raw_accounts = [{"name": k, **v} for k, v in status_accounts.items()]
+
+        accounts: list[dict[str, Any]] = []
+        for acct in raw_accounts:
+            name = str(acct.get("name") or "")
+            st_meta = status_accounts.get(name, {})
+            if st_meta:
+                for key in ("cooldown_until", "reset_at", "health_status", "last_error", "plan_type"):
+                    if st_meta.get(key) is not None:
+                        acct[key] = st_meta.get(key)
+                if not acct.get("usage_families") and isinstance(st_meta.get("usage_families"), dict):
+                    acct["usage_families"] = st_meta["usage_families"]
+                if "enabled" not in acct and "enabled" in st_meta:
+                    acct["enabled"] = bool(st_meta["enabled"])
+                if not acct.get("status") and st_meta.get("status"):
+                    acct["status"] = st_meta["status"]
+            if not acct.get("health_status"):
+                acct["health_status"] = acct.get("status") or "unknown"
+            if not acct.get("reset_at"):
+                uf = acct.get("usage_families") if isinstance(acct.get("usage_families"), dict) else {}
+                for fam in ("gemini", "other"):
+                    short_r = ((uf.get(fam) or {}).get("short") or {}).get("reset_at") if isinstance(uf.get(fam), dict) else None
+                    if short_r:
+                        acct["reset_at"] = short_r
+                        break
+            accounts.append(acct)
+
+        doctor = (_run_mgr_json([mgr, "doctor", "--json"], timeout=12) or {"ok": True, "problems": 0, "checks": []}) if include_doctor else {"ok": True, "problems": 0, "checks": []}
         shared_history: dict[str, Any] = {"enabled": False, "directory": "", "linksNeeded": 0, "chatsToCopy": 0}
         try:
             st_file = Path.home() / ".agy-cli-manager" / "state.json"
@@ -404,24 +606,365 @@ class PlatformManager:
                 st_data = json.loads(st_file.read_text(encoding="utf-8"))
                 shared_history["enabled"] = bool(st_data.get("shared_conversations"))
                 shared_history["directory"] = str(st_data.get("shared_conversations") or "")
-            sh_proc = subprocess.run([mgr, "share-history", "--json"], capture_output=True, text=True, timeout=8, check=False)
-            if sh_proc.returncode == 0 and sh_proc.stdout.strip():
-                sh_info = json.loads(sh_proc.stdout)
+            sh_info = _run_mgr_json([mgr, "share-history", "--json"], timeout=8)
+            if sh_info:
                 shared_history["linksNeeded"] = int(sh_info.get("links_needed") or 0)
                 shared_history["chatsToCopy"] = int(sh_info.get("chats_to_copy") or 0)
                 shared_history["directory"] = str(sh_info.get("directory") or shared_history["directory"])
-                if not shared_history["enabled"] and shared_history["linksNeeded"] == 0 and listing.get("accounts"):
+                if not shared_history["enabled"] and shared_history["linksNeeded"] == 0 and accounts:
                     shared_history["enabled"] = True
         except Exception:
             pass
 
+        pool_summary = _summarize_agy_pool(accounts, short_thresh=short_thresh)
+        active = listing.get("active") if listing.get("active") is not None else status_data.get("active")
+        instances = listing.get("running_instances") or status_data.get("running_instances") or []
         return {
             "available": True,
-            "active": listing.get("active"),
-            "accounts": listing.get("accounts") or [],
-            "instances": listing.get("running_instances") or [],
+            "active": active,
+            "accounts": accounts,
+            "instances": instances,
             "doctor": doctor,
             "sharedHistory": shared_history,
+            "switchMode": switch_mode,
+            "switchPolicy": switch_policy,
+            "candidateStrategy": candidate_strategy,
+            "shortThreshold": short_thresh,
+            "reclaimOnReset": reclaim_on_reset,
+            "checkIntervalSec": check_interval_sec,
+            **pool_summary,
+        }
+
+    def set_agy_failover(
+        self,
+        mode: str = "",
+        strategy: str = "",
+        short_threshold: float | None = None,
+        reclaim_on_reset: bool | None = None,
+    ) -> dict[str, Any]:
+        """Configure AGY auto-failover switch mode, candidate strategy, threshold, and reset reclaim preference."""
+        clean_mode = (mode or "").strip().lower()
+        clean_strategy = (strategy or "").strip().lower()
+        if clean_mode and clean_mode not in VALID_AGY_FAILOVER_MODES:
+            raise ValueError("Failover mode must be 'auto' or 'manual'.")
+        if clean_strategy and clean_strategy not in VALID_AGY_STRATEGIES:
+            raise ValueError(f"Candidate strategy must be one of: {', '.join(VALID_AGY_STRATEGIES)}.")
+        clean_thresh: float | None = None
+        if short_threshold is not None:
+            if isinstance(short_threshold, bool):
+                raise ValueError("shortThreshold must be a number between 0 and 100.")
+            clean_thresh = float(short_threshold)
+            if not (0.0 <= clean_thresh <= 100.0):
+                raise ValueError("shortThreshold must be between 0 and 100.")
+
+        if reclaim_on_reset is not None:
+            save_settings(self.paths, {"autoQuotaReclaimOnReset": bool(reclaim_on_reset)})
+
+        mgr = self.agy_manager_bin()
+        if (clean_mode or clean_strategy or clean_thresh is not None) and not mgr:
+            raise RuntimeError("agy-cli-manager was not found on PATH.")
+
+        if clean_mode:
+            proc = subprocess.run(
+                [mgr, "switch-mode", clean_mode, "--json"],
+                capture_output=True,
+                text=True,
+                timeout=12,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError((proc.stderr or proc.stdout or f"switch-mode exited {proc.returncode}").strip())
+
+        if clean_strategy or clean_thresh is not None:
+            cmd = [mgr, "switch-policy"]
+            if clean_strategy:
+                cmd += ["--candidate-strategy", clean_strategy]
+            if clean_thresh is not None:
+                cmd += ["--short-threshold", str(clean_thresh)]
+            cmd.append("--json")
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=12, check=False)
+            if proc.returncode != 0:
+                raise RuntimeError((proc.stderr or proc.stdout or f"switch-policy exited {proc.returncode}").strip())
+
+        return {
+            "ok": True,
+            "agy": self.agy_manager_status(include_doctor=False),
+            "settings": load_settings(self.paths),
+        }
+
+    def _is_agy_account_eligible_for_reclaim(
+        self,
+        acct: dict[str, Any],
+        *,
+        short_thresh: float,
+        now: datetime,
+    ) -> tuple[bool, bool]:
+        """Return (is_ready, expired_reset_needs_refresh) for a candidate AGY account."""
+        if not acct.get("enabled", True):
+            return False, False
+        st_val = str(acct.get("status") or "standby").strip().lower()
+        health = str(acct.get("health_status") or st_val).strip().lower()
+        if st_val in ("disabled", "auth_missing", "auth_expired") or health in ("disabled", "auth_missing", "auth_expired", "refresh_failed"):
+            return False, False
+        cd_dt = _parse_iso_utc(acct.get("cooldown_until"))
+        if cd_dt is not None and cd_dt > now:
+            return False, False
+        if cd_dt is None and (st_val == "cooldown" or health == "cooldown"):
+            return False, False
+        rs_dt = _parse_iso_utc(acct.get("reset_at"))
+        expired_due = (cd_dt is not None and cd_dt <= now) or (rs_dt is not None and rs_dt <= now)
+        q_val = _extract_short_quota_val(acct)
+        if q_val is not None and q_val <= short_thresh:
+            return False, expired_due
+        if q_val is None and health not in ("healthy", "ready", "active", "standby"):
+            return False, expired_due
+        return True, False
+
+    def reconcile_agy_failover(self, force_refresh: bool = False) -> dict[str, Any]:
+        """Check expired cooldowns/resets via `agy-cli-manager auto --once`, optionally reclaim preferred account, and handle Secret Service locks safely."""
+        mgr = self.agy_manager_bin()
+        if not mgr:
+            return {
+                "ok": False,
+                "available": False,
+                "action": "unavailable",
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": False,
+                "reason": "agy-cli-manager not installed",
+            }
+
+        settings = load_settings(self.paths)
+        reclaim_on_reset = bool(settings.get("autoQuotaReclaimOnReset", True))
+        status_before = self.agy_manager_status(refresh=False, include_doctor=False)
+        if not status_before.get("available"):
+            return {
+                "ok": False,
+                "available": False,
+                "action": "unavailable",
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": False,
+                "reason": str(status_before.get("error") or "agy-cli-manager unavailable"),
+                "agy": status_before,
+            }
+
+        if not force_refresh and status_before.get("switchMode") == "manual":
+            return {
+                "ok": True,
+                "available": True,
+                "action": "manual_mode",
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": False,
+                "reason": "Switch mode is manual",
+                "agy": status_before,
+            }
+
+        now = datetime.now(UTC)
+        short_thresh = float(status_before.get("shortThreshold") or 10.0)
+        active_before = status_before.get("active")
+        has_expired_reset = False
+        active_needs_check = not bool(active_before)
+
+        for acct in status_before.get("accounts") or []:
+            if not acct.get("enabled", True):
+                continue
+            st_val = str(acct.get("status") or "standby").strip().lower()
+            health = str(acct.get("health_status") or st_val).strip().lower()
+            q_val = _extract_short_quota_val(acct)
+            cd_dt = _parse_iso_utc(acct.get("cooldown_until"))
+            rs_dt = _parse_iso_utc(acct.get("reset_at"))
+            if acct.get("name") == active_before and (
+                st_val in ("cooldown", "auth_missing", "auth_expired")
+                or health in ("cooldown", "stale", "refresh_failed", "exhausted", "quota_exhausted")
+                or (q_val is not None and q_val <= short_thresh)
+            ):
+                active_needs_check = True
+            if ((cd_dt is not None and cd_dt <= now) or (rs_dt is not None and rs_dt <= now)) and (
+                st_val == "cooldown" or health in ("cooldown", "exhausted", "quota_exhausted", "stale") or (q_val is not None and q_val <= short_thresh)
+            ):
+                has_expired_reset = True
+
+        auto_args = [mgr, "auto", "--once"]
+        if not (force_refresh or has_expired_reset or active_needs_check):
+            auto_args.append("--no-refresh")
+        auto_args.append("--json")
+
+        try:
+            proc = subprocess.run(auto_args, capture_output=True, text=True, timeout=60, check=False)
+        except Exception as exc:
+            return {
+                "ok": False,
+                "available": True,
+                "action": "error",
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": False,
+                "reason": str(exc),
+                "agy": status_before,
+            }
+
+        events: list[dict[str, Any]] = []
+        for line in (proc.stdout or "").splitlines():
+            clean_ln = line.strip()
+            if clean_ln.startswith("{"):
+                with contextlib.suppress(ValueError):
+                    ev = json.loads(clean_ln)
+                    if isinstance(ev, dict):
+                        events.append(ev)
+
+        combined_msg = "\n".join(
+            part
+            for part in (
+                proc.stderr,
+                proc.stdout if not events else "",
+                *[str(ev.get("message") or "") for ev in events if ev.get("event") == "error"],
+            )
+            if part
+        )
+        if _is_secret_service_lock_error(combined_msg):
+            return {
+                "ok": True,
+                "available": True,
+                "action": "deferred_secret_service_lock",
+                "deferred": True,
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": True,
+                "reason": combined_msg.strip(),
+                "events": events,
+                "agy": status_before,
+            }
+
+        if proc.returncode not in (0, 2, 3):
+            return {
+                "ok": False,
+                "available": True,
+                "action": "error",
+                "switched": False,
+                "reclaimed": False,
+                "secretServiceLocked": False,
+                "reason": (proc.stderr or proc.stdout or f"auto --once exited {proc.returncode}").strip(),
+                "events": events,
+                "agy": status_before,
+            }
+
+        switch_ev = next((ev for ev in events if ev.get("event") == "switch"), None)
+        status_after = self.agy_manager_status(refresh=False, include_doctor=False)
+        short_thresh = float(status_after.get("shortThreshold") or short_thresh)
+
+        if reclaim_on_reset and status_after.get("accounts"):
+            with self.db.connect() as conn:
+                def_row = conn.execute(
+                    "SELECT name FROM agent_profiles WHERE platform_id = 'agy' AND is_default = 1 LIMIT 1"
+                ).fetchone()
+            default_name = str(def_row["name"]) if def_row else ""
+            active_name = status_after.get("active")
+            active_acct = next((a for a in status_after["accounts"] if a.get("name") == active_name), None)
+            active_rank = (
+                1 if active_name and active_name == default_name else 0,
+                _plan_priority_rank(active_acct.get("plan_type") if active_acct else None),
+            )
+
+            def rank_tuple(acct: dict[str, Any]) -> tuple[int, int, float]:
+                nm = str(acct.get("name") or "")
+                q_val = _extract_short_quota_val(acct)
+                return (
+                    1 if default_name and nm == default_name else 0,
+                    _plan_priority_rank(acct.get("plan_type")),
+                    float(q_val if q_val is not None else -1.0),
+                )
+
+            preferred_cands: list[dict[str, Any]] = []
+            for acct in status_after["accounts"]:
+                nm = str(acct.get("name") or "")
+                if not nm or nm == active_name:
+                    continue
+                if rank_tuple(acct)[:2] > active_rank:
+                    preferred_cands.append(acct)
+
+            preferred_cands.sort(key=rank_tuple, reverse=True)
+            for cand in preferred_cands:
+                ready, needs_refresh = self._is_agy_account_eligible_for_reclaim(cand, short_thresh=short_thresh, now=datetime.now(UTC))
+                if not ready and needs_refresh:
+                    subprocess.run([mgr, "refresh-usage", str(cand["name"]), "--json"], capture_output=True, text=True, timeout=20, check=False)
+                    status_after = self.agy_manager_status(refresh=False, include_doctor=False)
+                    refreshed = next((a for a in status_after.get("accounts") or [] if a.get("name") == cand["name"]), None)
+                    if refreshed:
+                        ready, _ = self._is_agy_account_eligible_for_reclaim(refreshed, short_thresh=short_thresh, now=datetime.now(UTC))
+                if not ready:
+                    continue
+                sw_proc = subprocess.run([mgr, "switch", str(cand["name"])], capture_output=True, text=True, timeout=20, check=False)
+                if sw_proc.returncode == 0:
+                    status_final = self.agy_manager_status(refresh=False, include_doctor=False)
+                    return {
+                        "ok": True,
+                        "available": True,
+                        "action": "reclaimed",
+                        "switched": True,
+                        "reclaimed": True,
+                        "from": active_name,
+                        "to": cand["name"],
+                        "secretServiceLocked": False,
+                        "events": events,
+                        "agy": status_final,
+                    }
+                sw_err = (sw_proc.stderr or sw_proc.stdout or f"switch exited {sw_proc.returncode}").strip()
+                if _is_secret_service_lock_error(sw_err):
+                    return {
+                        "ok": True,
+                        "available": True,
+                        "action": "deferred_secret_service_lock",
+                        "deferred": True,
+                        "switched": False,
+                        "reclaimed": False,
+                        "target": cand["name"],
+                        "secretServiceLocked": True,
+                        "reason": sw_err,
+                        "events": events,
+                        "agy": status_after,
+                    }
+                return {
+                    "ok": False,
+                    "available": True,
+                    "action": "reclaim_failed",
+                    "switched": False,
+                    "reclaimed": False,
+                    "target": cand["name"],
+                    "secretServiceLocked": False,
+                    "reason": sw_err,
+                    "events": events,
+                    "agy": status_after,
+                }
+
+        if switch_ev:
+            return {
+                "ok": True,
+                "available": True,
+                "action": "switched",
+                "switched": True,
+                "reclaimed": False,
+                "from": switch_ev.get("from"),
+                "to": switch_ev.get("to"),
+                "reason": str(switch_ev.get("reason") or "quota_failover"),
+                "secretServiceLocked": False,
+                "events": events,
+                "agy": status_after,
+            }
+
+        last_ev = events[-1] if events else {}
+        action_name = "all_exhausted" if proc.returncode == 3 or last_ev.get("event") == "all-exhausted" else "no_switch"
+        return {
+            "ok": True,
+            "available": True,
+            "action": action_name,
+            "switched": False,
+            "reclaimed": False,
+            "secretServiceLocked": False,
+            "reason": str(last_ev.get("reason") or "No rotation needed"),
+            "events": events,
+            "agy": status_after,
         }
 
     def toggle_shared_history(self, enable: bool) -> dict[str, Any]:
@@ -476,12 +1019,13 @@ class PlatformManager:
 
         return {"ok": True, "enabled": want, "manager": mgr_result, "agy": self.agy_manager_status(include_doctor=False)}
 
-    def list_platforms(self, *, include_agy_live: bool = False) -> list[dict[str, Any]]:
+    def list_platforms(self, *, include_agy_live: bool = False, agy_live: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         with self.db.connect() as conn:
             p_rows = conn.execute("SELECT * FROM platforms ORDER BY is_custom ASC, id ASC").fetchall()
             prof_rows = conn.execute("SELECT * FROM agent_profiles ORDER BY platform_id ASC, is_default DESC, name ASC").fetchall()
 
-        agy_live = self.agy_manager_status(include_doctor=False) if include_agy_live else None
+        if agy_live is None and include_agy_live:
+            agy_live = self.agy_manager_status(include_doctor=False)
         mgr_accounts = {a["name"]: a for a in ((agy_live or {}).get("accounts") or [])}
 
         profiles_by_platform: dict[str, list[dict[str, Any]]] = {}
@@ -948,14 +1492,20 @@ class PlatformManager:
         env = dict(os.environ)
 
         mgr = self.agy_manager_bin() if platform_id == "agy" else ""
-        if not account_name and not (platform_id == "agy" and mgr):
+        clean_req_acct = (account_name or "").strip()
+        if not clean_req_acct and not (platform_id == "agy" and mgr):
             default_prof = next((p for p in plat["profiles"] if p.get("isDefault") and p.get("source") == "hellgate"), None)
             if default_prof:
-                account_name = default_prof["name"]
+                clean_req_acct = default_prof["name"]
+
+        if platform_id == "agy" and clean_req_acct.lower() == "auto":
+            if mgr and mode == "headless":
+                return [mgr, "exec", "--", "-p", prompt], env
+            clean_req_acct = ""
 
         # Prefer agy-cli-manager when running agy accounts managed there.
-        if platform_id == "agy" and account_name and mgr:
-            clean_acct = _validate_id(account_name, "Account name")
+        if platform_id == "agy" and clean_req_acct and mgr:
+            clean_acct = _validate_id(clean_req_acct, "Account name")
             mgr_profiles = {p["name"] for p in plat["profiles"] if p.get("source") == "agy-cli-manager"}
             if clean_acct in mgr_profiles:
                 if mode == "headless":
@@ -974,8 +1524,8 @@ class PlatformManager:
         if not binary:
             raise RuntimeError(f"CLI binary '{plat['binaryName']}' for '{plat['label']}' was not found on PATH.")
 
-        if account_name:
-            clean_acct = _validate_id(account_name, "Account name")
+        if clean_req_acct:
+            clean_acct = _validate_id(clean_req_acct, "Account name")
             profile_dir = self.paths.profiles_dir / platform_id / clean_acct
             share_hist = bool(load_settings(self.paths).get("shareAgentHistory", False))
             sync_platform_profile_assets(platform_id, profile_dir, share_history=share_hist)

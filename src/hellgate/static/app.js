@@ -939,6 +939,7 @@ function activePathway() {
 
 async function refreshState() {
   STATE = await apiGet("/api/state");
+  AGY_DATA = STATE.agy || null;
   renderAll();
 }
 
@@ -1473,6 +1474,9 @@ function populateEngineSelects() {
     sel.appendChild(el("option", { value: "", textContent: "Routed default (Task routing matrix)" }));
     plats.forEach(p => {
       sel.appendChild(el("option", { value: `agent:${p.id}`, textContent: `Agent: ${p.label}` }));
+      if (p.id === "agy" && ((AGY_DATA && AGY_DATA.available) || (STATE && STATE.agy && STATE.agy.available))) {
+        sel.appendChild(el("option", { value: "agent:agy:auto", textContent: "Agent: agy (auto failover)" }));
+      }
       (p.profiles || []).forEach(pr => {
         sel.appendChild(el("option", { value: `agent:${p.id}:${pr.name}`, textContent: `Agent: ${p.id} (${pr.name})` }));
       });
@@ -3210,6 +3214,202 @@ function renderGraphSidebars() {
 
 // ── AGENTS, MULTI-ACCOUNT & EXTERNAL KEYS ──────────────────────────────────
 
+const AGY_FAILOVER_STRATEGIES = [
+  { value: "balanced", label: "Balanced (quota + tier)" },
+  { value: "highest-short", label: "Highest 5h quota" },
+  { value: "consume-first", label: "Consume soonest-reset first" },
+  { value: "round-robin", label: "Round-robin rotation" },
+  { value: "soonest-reset", label: "Soonest reset" },
+];
+
+function formatResetCountdown(isoStr) {
+  if (!isoStr) return "";
+  const ms = Date.parse(isoStr);
+  if (!Number.isFinite(ms)) return "";
+  const diffSec = Math.floor((ms - Date.now()) / 1000);
+  if (diffSec <= 0) return "due now";
+  if (diffSec < 60) return "<1m";
+  if (diffSec < 3600) return `${Math.ceil(diffSec / 60)}m`;
+  const hrs = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+}
+
+function nextResetPillInfo(agy) {
+  const accounts = (agy && agy.accounts) || [];
+  const nextAt = agy && agy.nextResetAt;
+  const nextAcct = agy && agy.nextResetAccount;
+  const exhaustedCount = Number((agy && agy.exhaustedCount) || 0);
+  const readyCount = Number((agy && agy.readyCount) || 0);
+  if (nextAt) {
+    const cd = formatResetCountdown(nextAt) || "soon";
+    const acctPrefix = nextAcct ? `${nextAcct} in ` : "";
+    const cls = readyCount === 0 || exhaustedCount > 0 ? "pill warn" : "pill ok";
+    return { cls, text: `Next quota reset: ${acctPrefix}${cd}` };
+  }
+  if (accounts.length === 0) {
+    return { cls: "pill", text: "Next quota reset: No accounts" };
+  }
+  if (exhaustedCount > 0) {
+    return { cls: "pill warn", text: `Next quota reset: Pending (${exhaustedCount} exhausted)` };
+  }
+  return { cls: "pill ok", text: `Next quota reset: All ${readyCount || accounts.length} ready` };
+}
+
+function syncLiveNextResetPill() {
+  const pill = document.getElementById("agy-next-reset-pill");
+  if (!pill) return;
+  const agy = AGY_DATA || (STATE && STATE.agy);
+  if (!agy) return;
+  const info = nextResetPillInfo(agy);
+  pill.className = info.cls;
+  pill.textContent = info.text;
+}
+
+async function updateAgyFailover(payload, toastMsg) {
+  const res = await apiPost("/api/agents/failover", payload);
+  if (res.agy) AGY_DATA = res.agy;
+  if (res.settings && STATE) {
+    STATE.settings = res.settings;
+    renderSettingsTab();
+  }
+  if (STATE && res.agy) STATE.agy = res.agy;
+  renderAgentsAndKeys();
+  if (toastMsg) showToast(toastMsg);
+}
+
+async function checkAgyFailoverNow(btnEl) {
+  const prevText = btnEl ? btnEl.textContent : "";
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Checking...";
+  }
+  try {
+    const res = await apiPost("/api/agents/failover", { checkNow: true });
+    if (res.agy) {
+      AGY_DATA = res.agy;
+      if (STATE) STATE.agy = res.agy;
+    }
+    if (res.settings && STATE) {
+      STATE.settings = res.settings;
+      renderSettingsTab();
+    }
+    renderAgentsAndKeys();
+    const rec = res.reconcile || {};
+    if (rec.secretServiceLocked) {
+      showToast("Rotation deferred: active AGY session holds Linux Secret Service lock");
+    } else if (rec.reclaimed) {
+      showToast(`Reclaimed preferred account '${rec.to}' after quota reset`);
+    } else if (rec.switched) {
+      showToast(`Rotated active account to '${rec.to}'`);
+    } else if (rec.available === false) {
+      showToast(rec.reason || "agy-cli-manager unavailable");
+    } else if (rec.action === "all_exhausted") {
+      showToast("All accounts are currently on quota cooldown");
+    } else {
+      showToast("Failover check complete · active quota healthy");
+    }
+  } finally {
+    if (btnEl && btnEl.isConnected) {
+      btnEl.disabled = false;
+      btnEl.textContent = prevText || "Check / rotate now";
+    }
+  }
+}
+
+function buildAgyFailoverBar(agy) {
+  const switchMode = String((agy && agy.switchMode) || "auto").toLowerCase() === "manual" ? "manual" : "auto";
+  const isAuto = switchMode === "auto";
+  const strategy = String((agy && agy.candidateStrategy) || (agy && agy.switchPolicy && agy.switchPolicy.candidate_strategy) || "balanced");
+  const settingsReclaim = STATE && STATE.settings ? STATE.settings.autoQuotaReclaimOnReset !== false : true;
+  const reclaimOnReset = agy && agy.reclaimOnReset !== undefined ? Boolean(agy.reclaimOnReset) : settingsReclaim;
+  const readyCount = Number((agy && agy.readyCount) || 0);
+  const exhaustedCount = Number((agy && agy.exhaustedCount) || 0);
+  const resetInfo = nextResetPillInfo(agy);
+
+  const stratOpts = AGY_FAILOVER_STRATEGIES.some(o => o.value === strategy)
+    ? AGY_FAILOVER_STRATEGIES
+    : [{ value: strategy, label: strategy }, ...AGY_FAILOVER_STRATEGIES];
+
+  const stratSelect = el("select", { id: "agy-failover-strategy" },
+    stratOpts.map(o => el("option", { value: o.value, selected: o.value === strategy, textContent: o.label }))
+  );
+  stratSelect.addEventListener("change", () => safeAction(() =>
+    updateAgyFailover({ strategy: stratSelect.value }, `Failover strategy set to ${stratSelect.value}`)
+  ));
+
+  const autoSwitchBtn = el("button", {
+    type: "button",
+    id: "agy-failover-mode-btn",
+    role: "switch",
+    "aria-checked": isAuto ? "true" : "false",
+    className: `status-toggle ${isAuto ? "on" : ""}`,
+    onClick: () => safeAction(() =>
+      updateAgyFailover(
+        { mode: isAuto ? "manual" : "auto" },
+        isAuto ? "Switched AGY quota failover to manual mode" : "Enabled automatic AGY quota failover"
+      )
+    ),
+  }, [
+    el("span", { className: `dot ${isAuto ? "" : "off"}` }),
+    el("span", { textContent: "Auto-switch on quota/reset" }),
+  ]);
+
+  const reclaimBtn = el("button", {
+    type: "button",
+    id: "agy-reclaim-reset-btn",
+    role: "switch",
+    "aria-checked": reclaimOnReset ? "true" : "false",
+    className: `status-toggle ${reclaimOnReset ? "on" : ""}`,
+    onClick: () => safeAction(() =>
+      updateAgyFailover(
+        { reclaimOnReset: !reclaimOnReset },
+        !reclaimOnReset ? "Auto-reclaim Pro/default account on reset enabled" : "Auto-reclaim on reset paused"
+      )
+    ),
+  }, [
+    el("span", { className: `dot ${reclaimOnReset ? "" : "off"}` }),
+    el("span", { textContent: "Auto-reclaim Pro/default after reset" }),
+  ]);
+
+  const checkBtn = el("button", {
+    type: "button",
+    id: "btn-agy-failover-check",
+    className: "btn sm accent",
+    textContent: "Check / rotate now",
+  });
+  checkBtn.addEventListener("click", () => safeAction(() => checkAgyFailoverNow(checkBtn)));
+
+  const resetPill = el("span", {
+    id: "agy-next-reset-pill",
+    className: resetInfo.cls,
+    title: (agy && agy.nextResetAt) ? `Reset at ${agy.nextResetAt}` : "Earliest upcoming quota cooldown reset",
+    textContent: resetInfo.text,
+  });
+
+  return el("div", { className: "agy-failover-bar", id: "agy-failover-panel" }, [
+    el("div", { className: "agy-failover-head" }, [
+      el("div", { className: "agy-failover-title-wrap" }, [
+        el("h4", { textContent: "Auto-Failover & Reset Reclaim" }),
+        el("span", {
+          className: "count-mono",
+          textContent: `${readyCount} ready · ${exhaustedCount} exhausted · ${isAuto ? "Auto" : "Manual"}`,
+        }),
+      ]),
+      resetPill,
+    ]),
+    el("div", { className: "agy-failover-controls" }, [
+      autoSwitchBtn,
+      el("div", { className: "agy-failover-strategy-wrap" }, [
+        el("label", { htmlFor: "agy-failover-strategy", textContent: "Candidate strategy" }),
+        stratSelect,
+      ]),
+      reclaimBtn,
+      checkBtn,
+    ]),
+  ]);
+}
+
 function renderAgentsAndKeys() {
   const isInstalled = p => Boolean(p.installed !== undefined ? p.installed : p.available);
   const grid = document.getElementById("platforms-grid");
@@ -3265,6 +3465,15 @@ function renderAgentsAndKeys() {
             const isAct = a.name === agy.active;
             const stText = String(a.status || "standby");
             const stNeedsLogin = stText === "auth_missing" || stText === "auth_expired";
+            const healthText = String(a.health_status || stText);
+            const resetIso = a.cooldown_until || a.reset_at || (gem.short && gem.short.reset_at) || "";
+            const cdText = (stText === "cooldown" || healthText === "cooldown" || healthText === "exhausted" || (gem.short && Number(gem.short.value) <= 10))
+              ? formatResetCountdown(resetIso)
+              : "";
+            const errNote = a.last_error ? String(a.last_error) : "";
+            const stateSub = cdText
+              ? `resets ${cdText}`
+              : (errNote ? (errNote.length > 36 ? errNote.slice(0, 33) + "..." : errNote) : "");
             tbody.appendChild(
               el("tr", null, [
                 el("td", null, [
@@ -3277,7 +3486,14 @@ function renderAgentsAndKeys() {
                 ]),
                 el("td", null, [makePctBar(gem.short && gem.short.value, 74)]),
                 el("td", null, [makePctBar(gem.weekly && gem.weekly.value, 74)]),
-                el("td", null, [el("span", { className: `pill ${stNeedsLogin ? "warn" : (stText === "active" || stText === "healthy" ? "ok" : "")}`, textContent: stText })]),
+                el("td", null, [
+                  el("span", {
+                    className: `pill ${stNeedsLogin || stText === "cooldown" || healthText === "refresh_failed" ? "warn" : (stText === "active" || stText === "healthy" ? "ok" : "")}`,
+                    title: errNote || healthText,
+                    textContent: stText,
+                  }),
+                  stateSub ? el("div", { className: "count-mono", style: "margin-top:3px;", title: errNote || resetIso, textContent: stateSub }) : null,
+                ]),
                 el("td", { className: "col-right" }, [
                   el("div", { className: "row-actions" }, [
                     stNeedsLogin
@@ -3487,6 +3703,7 @@ function renderAgentsAndKeys() {
           el("div", { className: "row-actions" }, headerActions),
         ]),
         el("div", { className: "sub", style: "margin-top:0;", textContent: descText }),
+        showUnifiedAgy ? buildAgyFailoverBar(agy) : null,
         bodyContent,
         el("div", { className: "plat-add-bar" }, [
           el("span", {
@@ -3650,7 +3867,13 @@ function renderAgentsAndKeys() {
     const sel = el("select", { style: "flex:1;min-width:190px;", "aria-label": `Target for ${r.label}` },
       opts.map(o => el("option", { value: o.val, selected: o.val === curVal, textContent: o.text }))
     );
-    const acctInp = el("input", { type: "text", value: r.accountName, placeholder: "Account profile", style: "width:140px;", "aria-label": `Account profile for ${r.label}` });
+    const acctInp = el("input", {
+      type: "text",
+      value: r.accountName,
+      placeholder: r.targetId === "agy" ? "Account or 'auto'" : "Account profile",
+      style: "width:140px;",
+      "aria-label": `Account profile for ${r.label}`,
+    });
     const modelInp = el("input", { type: "text", value: r.model, placeholder: "Model override", style: "width:150px;", "aria-label": `Model override for ${r.label}` });
 
     rHost.appendChild(
@@ -4944,6 +5167,7 @@ function renderSettingsTab() {
   const setChk = (id, val) => { const c = document.getElementById(id); if (c) c.checked = Boolean(val); };
   setChk("set-ask-launch-dir", s.askLaunchDirOnEveryLaunch !== false);
   setChk("set-share-history", Boolean(s.shareAgentHistory));
+  setChk("set-auto-quota-reclaim", s.autoQuotaReclaimOnReset !== false);
   setChk("set-gate-intro", s.gateIntroEnabled !== false);
   setChk("set-sync-md", s.syncPathwaysToMarkdown !== false);
   setChk("set-obsidian-mode", Boolean(s.obsidianMode));
@@ -4955,6 +5179,7 @@ function renderSettingsTab() {
   setVal("set-ingest-bin", s.obsidianIngestBin);
   setVal("set-ingest-env", s.legacyIngestEnv);
   setVal("set-plugin-registry", s.pluginRegistryUrl);
+  setVal("set-auto-quota-interval", s.autoQuotaCheckIntervalSec != null ? String(s.autoQuotaCheckIntervalSec) : "90");
 
   try {
     localStorage.setItem("hg_gate_intro", s.gateIntroEnabled !== false ? "1" : "0");
@@ -6020,6 +6245,12 @@ function wireStaticListeners() {
     const iBin = document.getElementById("set-ingest-bin")?.value.trim();
     const iEnv = document.getElementById("set-ingest-env")?.value.trim();
     const pReg = document.getElementById("set-plugin-registry")?.value.trim();
+    const qIvRaw = document.getElementById("set-auto-quota-interval")?.value.trim();
+    payload.autoQuotaReclaimOnReset = Boolean(document.getElementById("set-auto-quota-reclaim")?.checked);
+    if (qIvRaw) {
+      const parsedIv = Number(qIvRaw);
+      if (Number.isFinite(parsedIv)) payload.autoQuotaCheckIntervalSec = Math.max(30, Math.round(parsedIv));
+    }
     if (tBin) payload.localTranscribeBin = tBin;
     if (iBin) payload.obsidianIngestBin = iBin;
     if (iEnv) payload.legacyIngestEnv = iEnv;
@@ -6369,3 +6600,9 @@ setInterval(() => {
     loadVaultGraph(true).catch(() => {});
   }
 }, 10000);
+
+setInterval(() => {
+  if (CURRENT_TAB === "agents") {
+    syncLiveNextResetPill();
+  }
+}, 15000);

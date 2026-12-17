@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import importlib.resources
 import json
 import os
@@ -10,6 +11,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import threading
 import urllib.parse
 import uuid
@@ -151,7 +153,13 @@ def _safe_int(raw: Any, default: int, *, minimum: int | None = None, maximum: in
 class HellGateApp:
     """Core dependency container coordinating storage, Study, Agents, Keys, Schedule & HTTP API."""
 
-    def __init__(self, paths: AppPaths | None = None, *, allow_os_keyring: bool | None = None) -> None:
+    def __init__(
+        self,
+        paths: AppPaths | None = None,
+        *,
+        allow_os_keyring: bool | None = None,
+        enable_failover_loop: bool = False,
+    ) -> None:
         self.paths = paths or resolve_paths()
         self.db = Database(self.paths)
         self.secrets = SecretStore(self.paths, allow_os_keyring=allow_os_keyring)
@@ -167,6 +175,61 @@ class HellGateApp:
         self.plugins = PluginManager(self.paths, self.db)
         self.crashes = CrashReporter(self.paths, self.db)
         self.jobs = JobRunner()
+        self._failover_stop = threading.Event()
+        self._failover_lock = threading.Lock()
+        self._failover_thread: threading.Thread | None = None
+        self.last_failover_check: dict[str, Any] | None = None
+        if enable_failover_loop:
+            self.start_failover_loop(force_enable=True)
+
+    def run_failover_tick(self, *, force_refresh: bool = False) -> dict[str, Any]:
+        """Run one AGY cooldown/reset failover & reclaim check without overlapping."""
+        if force_refresh:
+            with self._failover_lock:
+                res = self.platforms.reconcile_agy_failover(force_refresh=True)
+                self.last_failover_check = res
+                return res
+        if not self._failover_lock.acquire(blocking=False):
+            return {"ok": True, "available": True, "action": "busy", "switched": False, "reclaimed": False, "secretServiceLocked": False, "reason": "Failover check already running"}
+        try:
+            res = self.platforms.reconcile_agy_failover(force_refresh=False)
+            self.last_failover_check = res
+            return res
+        finally:
+            self._failover_lock.release()
+
+    def start_failover_loop(self, *, interval_sec: int | None = None, force_enable: bool = False) -> bool:
+        """Start lightweight background cooldown/reset watcher (skipped in tests unless requested)."""
+        if self._failover_thread is not None and self._failover_thread.is_alive():
+            return False
+        if not force_enable and (
+            os.environ.get("HELLGATE_DISABLE_FAILOVER_LOOP") == "1"
+            or "pytest" in sys.modules
+            or "unittest" in sys.modules
+        ):
+            return False
+
+        self._failover_stop.clear()
+
+        def loop() -> None:
+            while not self._failover_stop.is_set():
+                cfg = load_settings(self.paths)
+                wait_s = max(30, int(interval_sec or cfg.get("autoQuotaCheckIntervalSec") or 90))
+                if self._failover_stop.wait(timeout=wait_s):
+                    break
+                with contextlib.suppress(Exception):
+                    self.run_failover_tick(force_refresh=False)
+
+        t = threading.Thread(target=loop, name="hellgate-agy-failover", daemon=True)
+        self._failover_thread = t
+        t.start()
+        return True
+
+    def stop_failover_loop(self) -> None:
+        self._failover_stop.set()
+        if self._failover_thread is not None and self._failover_thread.is_alive():
+            self._failover_thread.join(timeout=1.0)
+        self._failover_thread = None
 
     def _gemini_fallback_key(self) -> str:
         route = self.keys.get_route("yt_fallback")
@@ -195,11 +258,8 @@ class HellGateApp:
         pathways = self.study.list_pathways(include_topics=True)
         workspaces = self.workspaces.list_workspaces()
         catalog = self.workspaces.scan_catalog()
-        platforms = self.platforms.list_platforms(include_agy_live=True)
-        agy_live = self.platforms.agy_manager_status(include_doctor=False) if any(
-            p["id"] == "agy" and any(pr.get("source") == "agy-cli-manager" for pr in p["profiles"])
-            for p in platforms
-        ) else {"available": False, "active": None, "accounts": [], "instances": []}
+        agy_live = self.platforms.agy_manager_status(include_doctor=False)
+        platforms = self.platforms.list_platforms(include_agy_live=True, agy_live=agy_live)
         keys = self.keys.list_keys()
         routes = self.keys.list_routes()
         focus = self.focus.read_live()
@@ -854,6 +914,10 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._handle_agy(body)
             return
 
+        if path == "/api/agents/failover":
+            self._handle_agents_failover(body)
+            return
+
         if path == "/api/keys":
             saved = self.app.keys.save_key(
                 key_id=str(body.get("id") or ""),
@@ -1474,6 +1538,55 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
         raise ValueError("Unknown AGY action.")
 
+    def _handle_agents_failover(self, body: dict[str, Any]) -> None:
+        mode = str(body.get("mode") or "").strip().lower()
+        strategy = str(body.get("strategy") or "").strip().lower()
+        raw_thresh = body.get("shortThreshold")
+        short_thresh: float | None = None
+        if raw_thresh is not None and raw_thresh != "":
+            if isinstance(raw_thresh, bool):
+                raise ValueError("shortThreshold must be a number between 0 and 100.")
+            try:
+                short_thresh = float(raw_thresh)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid shortThreshold: {raw_thresh!r}") from exc
+        reclaim_on_reset = None if body.get("reclaimOnReset") is None else bool(body.get("reclaimOnReset"))
+        if body.get("checkIntervalSec") is not None and body.get("checkIntervalSec") != "":
+            interval_sec = _safe_int(body.get("checkIntervalSec"), 90, minimum=30, maximum=3600)
+            save_settings(self.app.paths, {"autoQuotaCheckIntervalSec": interval_sec})
+        check_now = bool(body.get("checkNow", False))
+
+        res: dict[str, Any] = {}
+        if mode or strategy or short_thresh is not None or reclaim_on_reset is not None:
+            res = self.app.platforms.set_agy_failover(
+                mode=mode,
+                strategy=strategy,
+                short_threshold=short_thresh,
+                reclaim_on_reset=reclaim_on_reset,
+            )
+
+        if check_now:
+            reconcile_res = self.app.run_failover_tick(force_refresh=True)
+            agy_status = reconcile_res.get("agy") or self.app.platforms.agy_manager_status(include_doctor=False)
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "reconcile": reconcile_res,
+                    "agy": agy_status,
+                    "settings": load_settings(self.app.paths),
+                },
+            )
+            return
+
+        if not res:
+            res = {
+                "ok": True,
+                "agy": self.app.platforms.agy_manager_status(include_doctor=False),
+                "settings": load_settings(self.app.paths),
+            }
+        self._send_json(200, res)
+
 
 def create_server(host: str = "127.0.0.1", port: int = 8765, app: HellGateApp | None = None) -> tuple[ThreadingHTTPServer, HellGateApp]:
     hg_app = app or HellGateApp()
@@ -1489,6 +1602,7 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     bind_port = int(port or settings["port"])
     app = HellGateApp(paths=paths)
     app.focus.start_background_loop()
+    app.start_failover_loop()
     srv, _ = create_server(bind_host, bind_port, app=app)
     print(f"Hell'sGate listening at http://{bind_host}:{bind_port}")
     try:
@@ -1496,4 +1610,5 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     except KeyboardInterrupt:
         pass
     finally:
+        app.stop_failover_loop()
         srv.server_close()

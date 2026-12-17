@@ -999,7 +999,7 @@
         <div class="card-head">
           <div>
             <h2>Agentic platforms &amp; isolated multi-account pool</h2>
-            <p class="card-desc" style="margin-bottom:0;">Only CLIs installed on this system can be connected and launched</p>
+            <p class="card-desc" style="margin-bottom:0;">Only CLIs installed on this system can be connected, isolated, and rotated on quota reset</p>
           </div>
           <div class="row-actions">
             <div class="cwd-bar compact">
@@ -1205,6 +1205,13 @@
               </div>
             </label>
             <label class="toggle-row">
+              <input type="checkbox" id="set-auto-quota-reclaim" checked>
+              <div>
+                <strong>Auto-reclaim preferred Pro/default AGY account on reset</strong>
+                <div class="card-meta">Switches back to your Pro or default Antigravity account automatically once its quota cooldown resets</div>
+              </div>
+            </label>
+            <label class="toggle-row">
               <input type="checkbox" id="set-gate-intro" checked>
               <div>
                 <strong>Play Hell'sGate door opening animation on cold launch</strong>
@@ -1249,6 +1256,7 @@
             <div class="field"><label for="set-ingest-bin">obsidian-ingest path</label><input type="text" id="set-ingest-bin" placeholder="~/.local/bin/obsidian-ingest"></div>
             <div class="field"><label for="set-ingest-env">Legacy ingest env file</label><input type="text" id="set-ingest-env" placeholder="~/.config/obsidian-ingest/env"></div>
             <div class="field"><label for="set-plugin-registry">Custom plugin store registry URL (https://...json)</label><input type="text" id="set-plugin-registry" placeholder="https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"></div>
+            <div class="field"><label for="set-auto-quota-interval">Quota reset check interval (sec, min 30)</label><input type="number" id="set-auto-quota-interval" min="30" max="3600" placeholder="90"></div>
           </div>
         </details>
 
