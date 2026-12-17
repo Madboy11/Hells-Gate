@@ -17,11 +17,11 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | Guide | Covers |
 |---|---|
 | [What Hell'sGate Is](hellsgate.md) | Philosophy, design constraints, and how the local studio surfaces connect |
-| [Study Hub & AI Pathways](study-hub.md) | GATE CS 2027 (338 topics), Drop-Syllabus AI & deterministic builder, two-way Markdown sync, AI Tutor, Quiz/PYQ & Solution Grader |
+| [Study Hub & AI Pathways](study-hub.md) | Clean blank Study Hub start, Drop-Syllabus AI & deterministic builder, two-way Markdown sync, AI Tutor, Quiz/PYQ & Solution Grader |
 | [Agents & Parallel Accounts](agents-and-accounts.md) | Installed-only CLI detection, interactive OAuth/CLI account onboarding, shared skills/MCP sync, shared main chat history & per-launch folder prompt |
 | [External API Keys & Task Routing](api-keys-and-routing.md) | Saving keys in OS keychains (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & mapping all 7 Task Routing Matrix slots |
 | [Knowledge Studio & Live Agent Graph](knowledge-studio.md) | Obsidian & Markdown vaults, Explorer tree, DOM Markdown & `.canvas` viewer, Fullscreen Reader, raw/YouTube clipping & live Agent Activity Graph |
-| [Cross-OS Command Dictionary](command-dictionary.md) | 58+ Linux, macOS, PowerShell & Windows CMD commands across 16 categories, risk levels, Favorites, custom snippets & `hellgate cmd` |
+| [Cross-OS Command & Package Dictionary](command-dictionary.md) | 88+ Linux, macOS, PowerShell & Windows CMD commands across 18 categories, 33 Package Playbooks (`pacman`, `systemd`, `docker`, etc.), Favorites & `hellgate cmd` |
 | [Routine, Habits & Focus Chronometer](routine-and-timers.md) | Weekly timetable (`mon`–`sun`), pinned To-Dos, weekly habits, Time Audit, 60-tick Pomodoro chronometer & optional Linux Ryoku bar sync |
 | [UI, Design System & Interaction Language](ui-ux.md) | Basalt & Threshold Ember tokens, Split-Portal opening reveal, Settings toggles, keyboard shortcuts & responsive containment |
 

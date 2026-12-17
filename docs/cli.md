@@ -142,12 +142,18 @@ hellgate skills install [--target auto|all|agents|gemini|claude|codex|opencode|<
 
 ```bash
 hellgate plugin list
+hellgate plugin store [--refresh] [--json]
+hellgate plugin install <source> [--subdir DIR] [--force] [--json]
+hellgate plugin remove <plugin_id>
 hellgate plugin init <plugin_id> [--dir .] [--name "Display Name"]
 hellgate plugin validate <path> [--no-probe] [--json]
 hellgate plugin enable <plugin_id>
 hellgate plugin disable <plugin_id>
 ```
 
+- `plugin store`: Lists curated & online-refreshed Store packs alongside local installation & trust status.
+- `plugin install`: Safely fetches and validates plugins from Store ID, GitHub `owner/repo` / URL, `.zip` / `.tar.gz`, or local folder before installing (starts disabled until reviewed).
+- `plugin remove`: Uninstalls a plugin folder cleanly and removes its `plugins_state` trust entry.
 - `plugin init`: Scaffolds `hellgate-plugin.json`, `plugin.py`, `commands.json`, `README.md`, and `test_plugin.py`.
 - `plugin validate`: Validates manifest schema & permissions, rejects symlinks/path traversal leaving plugin directory, checks Python AST for sensitive strings/unsafe calls (`eval`, `exec`, `shell=True`, OS credential paths), and executes a `"health"` probe in `python -I`.
 - `plugin enable`: Runs full audit and stores the plugin directory's SHA-256 hash into `plugins_state`. Any subsequent unverified edit on disk flags the plugin `tampered` and blocks execution.

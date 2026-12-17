@@ -1,7 +1,6 @@
-"""SQLite database initialization, seeding, and thread-safe parameterized queries."""
+"""SQLite database initialization, defaults, and thread-safe parameterized queries."""
 from __future__ import annotations
 
-import importlib.resources
 import json
 import sqlite3
 import threading
@@ -236,15 +235,6 @@ CREATE TABLE IF NOT EXISTS meta (
 """
 
 
-def load_builtin_gate_syllabus() -> list[dict]:
-    """Load the bundled GATE CS 2027 338-topic seed JSON cleanly from package data."""
-    raw = importlib.resources.files("hellgate").joinpath("data", "gate_2027_syllabus.json").read_text(encoding="utf-8")
-    data = json.loads(raw)
-    if not isinstance(data, list):
-        raise ValueError("Bundled gate_2027_syllabus.json is malformed.")
-    return data
-
-
 class Database:
     """Thread-safe SQLite store wrapper with initial schema and seed provisioning."""
 
@@ -303,48 +293,4 @@ class Database:
                 conn.execute(
                     "INSERT INTO workspaces (id, name, root_path, kind, is_default) VALUES (?, ?, ?, ?, 1)",
                     ("notes", "Local Notes", str(self.paths.default_notes_dir), "markdown"),
-                )
-
-            # Seed built-in GATE CS 2027 pathway cleanly if missing.
-            exists = conn.execute("SELECT 1 FROM pathways WHERE id = 'gate-cs-2027'").fetchone()
-            if not exists:
-                self._seed_gate_pathway(conn, now)
-
-    def _seed_gate_pathway(self, conn: sqlite3.Connection, now: str) -> None:
-        syllabus = load_builtin_gate_syllabus()
-        conn.execute(
-            """
-            INSERT INTO pathways
-            (id, slug, title, category, target_date, description, is_builtin, workspace_id, source_engine, raw_source, created_at, updated_at)
-            VALUES ('gate-cs-2027', 'gate-cs-2027', 'GATE CS 2027', 'exam', '2027-02-13',
-                    '11-section, 338-topic GATE Computer Science & IT exam syllabus roadmap.',
-                    1, '', 'builtin', '', ?, ?)
-            """,
-            (now, now),
-        )
-        for u_idx, sec in enumerate(syllabus):
-            folder = str(sec.get("folder") or f"unit-{u_idx + 1}")
-            uid = f"gate-cs-2027::{folder}"
-            num = int(sec.get("num") or (u_idx + 1))
-            uname = str(sec.get("name") or f"Section {num}")
-            conn.execute(
-                """
-                INSERT INTO pathway_units (id, pathway_id, num, title, folder, description, sort_order)
-                VALUES (?, 'gate-cs-2027', ?, ?, ?, '', ?)
-                """,
-                (uid, num, uname, folder, u_idx),
-            )
-            for t_idx, topic in enumerate(sec.get("topics") or []):
-                t_title = str(topic).strip()
-                if not t_title:
-                    continue
-                legacy_key = f"{folder}::{t_title}"
-                tid = f"gate-cs-2027::{folder}::{t_idx:03d}"
-                conn.execute(
-                    """
-                    INSERT INTO pathway_topics
-                    (id, unit_id, pathway_id, legacy_key, title, details, done, done_at, sort_order)
-                    VALUES (?, ?, 'gate-cs-2027', ?, ?, '', 0, '', ?)
-                    """,
-                    (tid, uid, legacy_key, t_title, t_idx),
                 )

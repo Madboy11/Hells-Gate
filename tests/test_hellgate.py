@@ -33,11 +33,8 @@ class HellGateTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.td.cleanup()
 
-    def test_builtin_gate_seed_and_legacy_migration(self) -> None:
-        gate = self.app.study.get_pathway("gate-cs-2027")
-        self.assertEqual(gate["totalTopics"], 338)
-        self.assertEqual(len(gate["units"]), 11)
-        self.assertEqual(gate["completedTopics"], 0)
+    def test_clean_initial_seed_and_legacy_migration(self) -> None:
+        self.assertEqual(self.app.study.list_pathways(), [])
 
         legacy = self.paths.legacy_gate_studio_state
         self.assertEqual(legacy.resolve(), (self.root / "legacy-gate-studio").resolve())
@@ -59,13 +56,37 @@ class HellGateTests(unittest.TestCase):
 
         save_settings(self.paths, {"legacyIngestEnv": str(env_file)})
         rep = migrate_gate_studio(self.paths, self.app.db, self.app.workspaces, self.app.keys, obsidian_root=obs)
-        self.assertEqual(rep["importedTopics"], 1)
+        self.assertEqual(rep["importedTopics"], 0)
         self.assertTrue(rep["scheduleCopied"])
         self.assertEqual(len(rep["registeredVaults"]), 5)
         self.assertTrue(rep["importedIngestKey"])
 
-        gate_after = self.app.study.get_pathway("gate-cs-2027")
+        # Legacy pathway progress imports cleanly if an existing pathway row matches legacy_key
+        saved_custom = self.app.study.save_pathway(
+            {
+                "title": "GATE CS 2027",
+                "category": "exam",
+                "units": [
+                    {
+                        "num": 1,
+                        "title": "Engineering Mathematics",
+                        "folder": "02-Engineering-Mathematics",
+                        "topics": [{"title": "Bayes' theorem"}],
+                    }
+                ],
+            }
+        )
+        with self.app.db.connect() as conn:
+            conn.execute(
+                "UPDATE pathway_topics SET legacy_key = '02-Engineering-Mathematics::Bayes'' theorem' WHERE pathway_id = ?",
+                (saved_custom["id"],),
+            )
+        rep2 = migrate_gate_studio(self.paths, self.app.db, self.app.workspaces, self.app.keys, obsidian_root=obs)
+        self.assertEqual(rep2["importedTopics"], 1)
+        gate_after = self.app.study.get_pathway(saved_custom["id"])
         self.assertEqual(gate_after["completedTopics"], 1)
+        self.app.study.delete_pathway(saved_custom["id"])
+        self.assertEqual(self.app.study.list_pathways(), [])
         keys = self.app.keys.list_keys()
         self.assertEqual(keys[0]["maskedPreview"], "AIz...7654")
 
@@ -235,7 +256,14 @@ class HellGateTests(unittest.TestCase):
                 self.assertIn("/static/gate-boot.js", html)
             _, h_res = get_json("/api/health")
             self.assertEqual(h_res["app"], "Hell'sGate")
-            for asset in ("gate-boot.js", "app.js", "styles.css", "favicon.svg"):
+            for asset in (
+                "gate-boot.js",
+                "app.js",
+                "styles.css",
+                "favicon.svg",
+                "fonts/ibm-plex-sans-latin.woff2",
+                "fonts/newsreader-latin.woff2",
+            ):
                 with urllib.request.urlopen(base + "/static/" + asset, timeout=5) as r:
                     self.assertEqual(r.status, 200)
 
@@ -818,6 +846,69 @@ class HellGateTests(unittest.TestCase):
 
         with mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["--root", str(self.root), "skills", "list", "--json"]), 0)
+
+    def test_plugin_store_catalog_zip_install_and_security(self) -> None:
+        import zipfile
+
+        cat = self.app.plugins.list_store_catalog(refresh=False)
+        ids = {it["id"] for it in cat["items"]}
+        for expected in ("hello-hellgate-plugin", "docker-ops-pack", "git-worktree-flow", "hyprland-wayland-pack"):
+            self.assertIn(expected, ids)
+
+        # Install from bundled Store pack cleanly (always starts disabled)
+        installed = self.app.plugins.install_plugin_from_source("docker-ops-pack")
+        self.assertEqual(installed["id"], "docker-ops-pack")
+        self.assertFalse(installed["enabled"])
+        self.assertEqual(installed["trustStatus"], "disabled")
+
+        trusted = self.app.plugins.set_plugin_enabled("docker-ops-pack", True)
+        self.assertEqual(trusted["trustStatus"], "trusted")
+        cmds = self.app.commands.list_commands(plugin_commands=self.app.plugins.collect_contributed_commands())
+        self.assertTrue(any(c["id"] == "docker-ops-ps-clean" for c in cmds["commands"]))
+        widgets = self.app.plugins.collect_widgets({})
+        self.assertTrue(any(w["pluginId"] == "docker-ops-pack" for w in widgets))
+
+        self.app.plugins.remove_plugin("docker-ops-pack")
+        self.assertEqual(self.app.plugins.list_plugins(), [])
+
+        # Install from GitHub-style wrapped .zip archive cleanly
+        zip_path = self.root / "remote-pack.zip"
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.writestr(
+                "Repo-main/hellgate-plugin.json",
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "id": "zip-sample-pack",
+                        "name": "Zip Sample Pack",
+                        "version": "0.1.0",
+                        "author": "Community",
+                        "permissions": ["commands:contribute"],
+                        "entrypoints": {"python": "plugin.py", "commands": "commands.json"},
+                    }
+                ),
+            )
+            zf.writestr("Repo-main/commands.json", json.dumps([{"id": "zip-cmd-1", "title": "Zip ping", "linux": "echo ok", "risk": "safe"}]))
+            zf.writestr(
+                "Repo-main/plugin.py",
+                "import json, sys\nreq=json.loads(sys.stdin.read() or '{}')\nprint(json.dumps({'ok': True, 'commands': []}))\n",
+            )
+
+        zip_inst = self.app.plugins.install_plugin_from_source(str(zip_path))
+        self.assertEqual(zip_inst["id"], "zip-sample-pack")
+        self.assertFalse(zip_inst["enabled"])
+
+        # Reject zip-slip traversal cleanly
+        bad_zip = self.root / "evil-slip.zip"
+        with zipfile.ZipFile(bad_zip, "w") as zf:
+            zf.writestr("../../outside.txt", "pwn")
+        with self.assertRaises(ValueError):
+            self.app.plugins.install_plugin_from_source(str(bad_zip))
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "store", "--json"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "install", "git-worktree-flow", "--json"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "plugin", "remove", "git-worktree-flow"]), 0)
 
 
 if __name__ == "__main__":

@@ -19,12 +19,12 @@ Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chro
 | Tab Hash | Section | Key Backend Module |
 |---|---|---|
 | `#overview` | Command Gate, 60-tick Focus Chronometer, Mastery Horizon chart, Pinned To-Dos, System Agent Pool | `server.py`, `linux_ryoku.py` |
-| `#study` | **GATE CS 2027** (338 topics), **Drop Syllabus** AI & offline pathway builder, Markdown sync, **AI Tutor**, **Quiz/PYQ**, **Solution Grader** | `study.py`, `router.py` |
+| `#study` | Clean out-of-the-box start + **Drop Syllabus** AI & offline pathway builder, Markdown sync, **AI Tutor**, **Quiz/PYQ**, **Solution Grader** | `study.py`, `router.py` |
 | `#routine` | Weekly timetable (`mon`–`sun`), bulk time parser, To-Dos, weekly Habits, Time Audit & backup export/import | `schedule.py` |
 | `#vaults` | **Explorer & Formatted Markdown/Canvas Reader**, raw clipping inbox, YouTube extractor, **Interactive 60fps Knowledge & Agent Graph** | `vaults.py`, `graph.py`, `media.py` |
 | `#commands` | Cross-OS **Command & Package Directory** (88+ Linux/macOS/PowerShell/CMD recipes + 33 interactive multi-stage Package Playbooks, custom snippets, Favorites) | `commands.py` |
 | `#agents` | Installed-only CLI detection (`agy`, `opencode`, `claude`, `codex`, custom CLIs), `+ Add & sign in account`, `Share main history`, `askLaunchDirOnEveryLaunch` folder prompt, External API Key Vault & 7-slot Task Routing Matrix | `platforms.py`, `keys.py`, `secrets.py`, `terminal.py` |
-| `#settings` | Network/browser/terminal settings, 7 interactive toggles, companion binary paths, **Community Plugins SDK** manager, **Bundled Agent Skills**, and **Zero-PII Crash & GitHub Feedback** | `config.py`, `plugins.py`, `skills.py`, `telemetry.py` |
+| `#settings` | Network/browser/terminal toggles, custom store registry, companion binary paths, **Community Plugin Store + `+ Add plugin` installer + SDK**, **Bundled Agent Skills**, and **Zero-PII Crash & GitHub Feedback** | `config.py`, `plugins.py`, `skills.py`, `telemetry.py` |
 
 ---
 
@@ -50,6 +50,9 @@ hellgate key list | add --label L --provider gemini|openai|anthropic|openrouter|
 hellgate study list
 
 hellgate plugin list
+hellgate plugin store [--refresh] [--json]
+hellgate plugin install <source> [--subdir DIR] [--force] [--json]
+hellgate plugin remove <plugin_id>
 hellgate plugin init <plugin_id> [--dir .] [--name "Display Name"]
 hellgate plugin validate <path> [--no-probe] [--json]
 hellgate plugin enable <plugin_id> | disable <plugin_id>

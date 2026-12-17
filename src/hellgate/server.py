@@ -53,6 +53,7 @@ CONTENT_TYPES = {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
     ".webmanifest": "application/manifest+json; charset=utf-8",
     ".json": "application/json; charset=utf-8",
 }
@@ -244,6 +245,7 @@ class HellGateApp:
             "vaultCatalog": catalog["vaultCatalog"],
             "commands": self.commands.list_commands(plugin_commands=plugin_cmds),
             "plugins": self.plugins.list_plugins(),
+            "pluginStore": self.plugins.list_store_catalog(refresh=False, registry_url=str(settings.get("pluginRegistryUrl") or "")),
             "pluginsDir": str(self.paths.plugins_dir),
             "pluginWidgets": plugin_widgets,
             "skills": list_bundled_skills(),
@@ -338,7 +340,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             or "\\" in clean
             or any(seg in (".", "..") or seg.startswith(".") for seg in parts)
             or len(parts) > 2
-            or (len(parts) == 2 and parts[0] != "brand")
+            or (len(parts) == 2 and parts[0] not in ("brand", "fonts"))
         ):
             self._send_json(404, {"error": "Not found"})
             return
@@ -475,10 +477,13 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/plugins":
             plats = self.app.platforms.list_platforms()
             pws = self.app.study.list_pathways()
+            settings = load_settings(self.app.paths)
+            reg_u = str(settings.get("pluginRegistryUrl") or "")
             self._send_json(
                 200,
                 {
                     "plugins": self.app.plugins.list_plugins(),
+                    "pluginStore": self.app.plugins.list_store_catalog(refresh=False, registry_url=reg_u),
                     "pluginsDir": str(self.app.paths.plugins_dir),
                     "widgets": self.app.plugins.collect_widgets(
                         {
@@ -488,6 +493,11 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                     ),
                 },
             )
+            return
+        if path == "/api/plugins/store":
+            refresh = (qs.get("refresh") or ["0"])[0] == "1"
+            reg_u = str((qs.get("registryUrl") or [load_settings(self.app.paths).get("pluginRegistryUrl") or ""])[0] or "")
+            self._send_json(200, {"ok": True, **self.app.plugins.list_store_catalog(refresh=refresh, registry_url=reg_u)})
             return
         if path == "/api/skills":
             self._send_json(200, list_bundled_skills())
@@ -589,7 +599,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/schedule/template":
-            name = "clean_slate" if body.get("name") == "clean_slate" else "gate_sprint"
+            name = "clean_slate" if body.get("name") == "clean_slate" else "study_sprint"
             self.app.schedule.apply_template(name)
             self._send_json(200, {"ok": True, "template": name})
             return
@@ -998,6 +1008,39 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "path": str(created), "plugins": self.app.plugins.list_plugins()})
             return
 
+        if path == "/api/plugins/install":
+            settings = load_settings(self.app.paths)
+            reg_u = str(body.get("registryUrl") or settings.get("pluginRegistryUrl") or "")
+            installed = self.app.plugins.install_plugin_from_source(
+                str(body.get("source") or ""),
+                subdir=str(body.get("subdir") or ""),
+                overwrite=bool(body.get("overwrite", False)),
+                registry_url=reg_u,
+            )
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "plugin": installed,
+                    "plugins": self.app.plugins.list_plugins(),
+                    "pluginStore": self.app.plugins.list_store_catalog(refresh=False, registry_url=reg_u),
+                },
+            )
+            return
+
+        if path == "/api/plugins/remove":
+            self.app.plugins.remove_plugin(str(body.get("pluginId") or ""))
+            reg_u = str(load_settings(self.app.paths).get("pluginRegistryUrl") or "")
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "plugins": self.app.plugins.list_plugins(),
+                    "pluginStore": self.app.plugins.list_store_catalog(refresh=False, registry_url=reg_u),
+                },
+            )
+            return
+
         if path == "/api/skills/install":
             res = install_bundled_skills(
                 target=str(body.get("target") or "auto"),
@@ -1148,7 +1191,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         topics = str(body.get("topics") or "").strip()
         if not topics:
             raise ValueError("Please enter at least one topic.")
-        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        pathway_id = str(body.get("pathwayId") or "general-study").strip()
         unit_title = str(body.get("subject") or "General").strip()
         mode = str(body.get("mode") or "interactive")
         save_note = bool(body.get("saveNote", True))
@@ -1188,7 +1231,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
 
     def _handle_check_solution(self, body: dict[str, Any]) -> None:
         topic = str(body.get("topic") or "Practice Question").strip()
-        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        pathway_id = str(body.get("pathwayId") or "general-study").strip()
         subject = str(body.get("subject") or "General").strip()
         question = str(body.get("question") or "").strip()
         sol_text = str(body.get("solutionText") or "").strip()
@@ -1244,7 +1287,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         topics = str(body.get("topics") or "").strip()
         if not topics:
             raise ValueError("Please enter topic(s) for question generation.")
-        pathway_id = str(body.get("pathwayId") or "gate-cs-2027").strip()
+        pathway_id = str(body.get("pathwayId") or "general-study").strip()
         subject = str(body.get("subject") or "General").strip()
         hard = _safe_int(body.get("hard", 4), 4, minimum=0, maximum=30)
         medium = _safe_int(body.get("medium", 4), 4, minimum=0, maximum=30)

@@ -22,7 +22,7 @@ DAY_NAMES = {
     "sun": "Sunday",
 }
 DEFAULT_CATEGORIES = [
-    {"id": "gate", "label": "GATE Prep", "color": "#f97316"},
+    {"id": "gate", "label": "Exam / Sprint", "color": "#f97316"},
     {"id": "study", "label": "Study Pathway", "color": "#e59f3e"},
     {"id": "work", "label": "Deep Work", "color": "#38bdf8"},
     {"id": "workout", "label": "Workout", "color": "#4ade80"},
@@ -544,12 +544,12 @@ def build_template_schedules(name: str) -> dict[str, Any]:
         return scheds
 
     blocks = [
-        ("07:00 - 09:00", "Core Study Concept Block (Lectures + Notes)", "gate", 120, DAY_KEYS),
-        ("09:30 - 11:30", "PYQ / Problem Drill + Error Log Analysis", "gate", 120, DAY_KEYS),
+        ("07:00 - 09:00", "Core Study Concept Block (Lectures + Notes)", "study", 120, DAY_KEYS),
+        ("09:30 - 11:30", "Problem Drill + Error Log Analysis", "study", 120, DAY_KEYS),
         ("14:00 - 15:30", "Deep Work / Active Project Execution", "work", 90, ["mon", "tue", "wed", "thu", "fri"]),
         ("18:30 - 19:30", "Workout / Walk & Recovery", "workout", 60, DAY_KEYS),
         ("20:30 - 21:30", "Notes Review + Spaced Revision", "study", 60, DAY_KEYS),
-        ("10:00 - 13:00", "Full-Length Mock Test + Audit", "gate", 180, ["sun"]),
+        ("10:00 - 13:00", "Full-Length Practice Assessment + Audit", "gate", 180, ["sun"]),
     ]
     for slot, title, cat, dur, rdays in blocks:
         tid = f"tpl-{uuid.uuid4().hex[:8]}"

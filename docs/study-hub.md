@@ -2,18 +2,18 @@
 
 The **Study Hub** (`#study`, [`src/hellgate/study.py`](../src/hellgate/study.py)) organizes structured learning tracks (`pathways` -> `pathway_units` -> `pathway_topics`) in SQLite alongside built-in AI tutoring, PYQ/quiz generation, solution grading, and optional Markdown roadmap export.
 
-<img src="media/study-hub.png" alt="Hell'sGate Study Hub showing GATE CS 2027 and custom syllabus pathways" width="100%" />
+<img src="media/study-hub.png" alt="Hell'sGate Study Hub showing structured syllabus pathways" width="100%" />
 
 ---
 
-## 1. Built-In GATE CS 2027 Roadmap
+## 1. Clean Start & Interactive Syllabus Onboarding
 
-Hell'sGate seeds the full **GATE CS & IT 2027** curriculum automatically inside SQLite (`gate-cs-2027`, loaded from [`src/hellgate/data/gate_2027_syllabus.json`](../src/hellgate/data/gate_2027_syllabus.json)):
+Fresh installations launch with a completely **clean Study Hub** (zero preloaded personal exam tracks or clutter) so every user curates only their own roadmaps:
 
-- **11 Sections / Units · 338 Topics**
-- Real-time unit completion bars synchronized directly with the **Mastery horizon** chart on **Overview** (clicking any section column jumps directly into that unit).
+- Click **`+ Drop syllabus`** or **`Try sample template`** right from the Study Hub empty state to preview and customize units, chapters, and descriptions in seconds.
+- Real-time unit completion bars synchronize directly with the **Mastery horizon** chart on **Overview** (clicking any section column jumps straight to that unit).
 - Press `/` inside Study Hub to filter units or topics instantly, **Expand all** / **Collapse all** sections, or click **Learn** / **Quiz** right beside any topic.
-- Built-in tracks cannot be accidentally deleted; resetting checks clears progress cleanly via `POST /api/study/pathway/reset`.
+- Manage, reset, or remove pathways cleanly anytime via `POST /api/study/pathway/reset` or `POST /api/study/pathway/delete` (`StudyManager.delete_pathway`).
 
 ---
 

@@ -21,7 +21,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 [![Windows](https://img.shields.io/badge/Windows-0d0d0d?style=for-the-badge&logo=windows&logoColor=white)](docs/installation.md#windows)
 [![SQLite Local-First](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-0d0d0d?style=for-the-badge)](docs/SECURITY.md)
 
-<kbd>[Install](#install)</kbd> &middot; <kbd>[What Hell'sGate is](docs/hellsgate.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[Plugin SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
+<kbd>[Install](#install)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/HellGate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
 
 </div>
 
@@ -29,7 +29,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/media/study-hub.png" alt="Study Hub with GATE CS 2027, custom pathways, and Drop syllabus builder" width="100%" /><br /><sub><b>Study Hub.</b> Built-in GATE CS 2027 (338 topics) plus Drop-Syllabus AI & offline pathway builder, Tutor, Quiz & Grader.</sub></td>
+    <td width="33%"><img src="docs/media/study-hub.png" alt="Study Hub with custom syllabus pathways and Drop syllabus builder" width="100%" /><br /><sub><b>Study Hub.</b> Clean start with <b>Drop Syllabus</b> AI &amp; offline pathway builder, Markdown checklist sync, AI Tutor, Quiz &amp; Grader.</sub></td>
     <td width="33%"><img src="docs/media/agents-keys.png" alt="Agents & Keys managing isolated multi-account pools and quotas" width="100%" /><br /><sub><b>Agents &amp; Keys.</b> Connect installed CLIs, isolate parallel accounts with shared skills, share main history, and route API keys.</sub></td>
     <td width="33%"><img src="docs/media/commands-dict.png" alt="Cross-OS Command & Package Directory comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>Command &amp; Package Directory.</b> 88+ cross-OS &amp; Linux beginner-to-pro commands plus 33 clickable install-to-uninstall package playbooks.</sub></td>
   </tr>
@@ -50,10 +50,10 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 
 - **Zero external PyPI runtime dependencies:** Pure Python `>=3.11` standard library (`ThreadingHTTPServer` + `sqlite3` + `urllib.request`) serving a bundled static HTML/CSS/JS studio. Installs in seconds with `uv`, `pipx`, or `pip`.
 - **Multi-platform agent orchestration without credential leaks:** Detects genuinely installed CLIs (`agy`, `opencode`, `claude`, `codex`, plus custom binaries), creates isolated account profiles that still **share your skills, rules, and MCP configs**, supports **shared main conversation history** across parallel profiles (`agy-cli-manager` integrated), and asks which project folder to target before launching a terminal (`askLaunchDirOnEveryLaunch`, toggleable anytime).
-- **Study Hub & AI Syllabus Engine:** Ships pre-seeded with the complete 11-unit **GATE CS 2027** curriculum (`338` topics) alongside a **Drop Syllabus** builder that turns raw outlines into trackable SQLite + Obsidian Markdown checklists via any routed CLI, External API key, or deterministic local parser.
+- **Study Hub & AI Syllabus Engine:** Starts clean with zero clutter alongside a **Drop Syllabus** builder that turns any pasted outline or syllabus into trackable SQLite + Obsidian Markdown checklists via your routed CLI, External API key, or deterministic local parser, plus interactive onboarding walkthroughs on every tab.
 - **External API Key Vault & Task Routing Matrix:** Stores `Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, and custom OpenAI-compatible keys inside your OS keyring (`secret-tool`, macOS Keychain, Windows DPAPI) or `0600` private storage, returning masked hints only while routing each capability independently.
 - **Knowledge Studio & Live Agent Graph:** Indexes multiple Markdown workspaces / Obsidian Vaults cleanly (`Explorer`, `Formatted` Markdown & `.canvas` viewer, `Fullscreen` reader, YouTube/raw ingestion inbox) plus a real-time force-directed graph tracking running agent processes and touched files.
-- **Cross-OS Command Dictionary & Zero-Trust Plugin SDK:** Built-in Linux / macOS / PowerShell / Windows CMD lookup (`hellgate cmd`), paired with an isolated `python -I` + SHA-256 trust-pinned extension framework (`hellgate plugin`).
+- **Cross-OS Command Dictionary & Community Plugin Store (`#commands`, `#settings`):** Built-in **88+ command dictionary** + **33 clickable package playbooks** (`hellgate cmd`), paired with an in-app **Community Plugin Store**, **`+ Add plugin`** installer (GitHub repo/URL/`.zip`/folder), and `python -I` + SHA-256 trust-pinned extension SDK (`hellgate plugin`).
 
 Read [`docs/hellsgate.md`](docs/hellsgate.md) for the full design philosophy and system overview.
 
@@ -155,7 +155,7 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/installation.md`](docs/installation.md) | Step-by-step installation, service setup, Chromium `--app=`, hotkeys & migration across Linux, macOS, and Windows. |
 | [`docs/structure.md`](docs/structure.md) | Complete source tree map (`src/hellgate/`, `static/`, `tests/`), SQLite tables, and OS storage paths. |
 | [`docs/cli.md`](docs/cli.md) | Every `hellgate` / `hellsgate` subcommand, flag, environment variable, and JSON output format. |
-| [`docs/study-hub.md`](docs/study-hub.md) | Study Pathways, built-in GATE CS 2027, Drop Syllabus AI/offline builder, Markdown sync, Tutor, Quiz & Grader. |
+| [`docs/study-hub.md`](docs/study-hub.md) | Clean start Study Pathways, Drop Syllabus AI/offline builder, Markdown sync, Tutor, Quiz & Grader. |
 | [`docs/agents-and-accounts.md`](docs/agents-and-accounts.md) | Installed-only CLI detection, interactive account auth, shared skills/MCP, shared chat history, and per-launch folder prompt. |
 | [`docs/api-keys-and-routing.md`](docs/api-keys-and-routing.md) | External API Key Vault (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & Task Routing Matrix. |
 | [`docs/knowledge-studio.md`](docs/knowledge-studio.md) | Obsidian & Markdown workspaces, DOM Markdown/Canvas reader, YouTube/raw inbox, and interactive Knowledge & Agent Graph. |
@@ -163,7 +163,8 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/routine-and-timers.md`](docs/routine-and-timers.md) | Weekly routine timetable, To-Dos, weekly Habits, Time Audit, Focus Chronometer & optional Ryoku bar sync. |
 | [`docs/ui-ux.md`](docs/ui-ux.md) | Basalt & Threshold Ember design tokens, Split-Portal opening animation, responsive layout guarantees & shortcuts. |
 | [`docs/BRANDING.md`](docs/BRANDING.md) | Split-Portal vector kit, monochrome stencils, app icons, palette hex tokens & clear-space rules. |
-| [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) | Zero-trust Community Plugin SDK (`v1`), manifest permissions, `python -I` protocol & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/README.md). |
+| [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) | Zero-trust Community Plugin SDK (`v1`), **Plugin Store**, GitHub distribution (`registry/community-plugins.json`) & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/README.md). |
+| [`docs/wiki/Home.md`](docs/wiki/Home.md) | Multi-page **GitHub Wiki** sources (`docs/wiki/` -> synced cleanly to `Madboy11/HellGate/wiki`). |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Full threat & isolation model: loopback HTTP guards, keychains, `realpath` traversal checks & PII scrubbing. |
 | [`docs/development.md`](docs/development.md) | Local dev server workflow, quality gates (`ruff`, `pytest`, `node --check`, Brave UI audit) & adding features cleanly. |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Diagnostics playbook (`doctor`, AGY keyring bypass, active session locks, Windows PATH, anonymized crash reporting). |

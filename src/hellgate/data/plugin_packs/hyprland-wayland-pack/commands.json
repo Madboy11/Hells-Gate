@@ -1,0 +1,41 @@
+[
+  {
+    "id": "hypr-clients-monitors",
+    "category": "Hyprland & Wayland",
+    "title": "Inspect Hyprland live windows, workspaces & monitors",
+    "summary": "Dump exact window classes, special workspaces, scale factors, and VRR states.",
+    "linux": "hyprctl monitors all && hyprctl clients -j | head -n 60",
+    "macos": "# Linux Hyprland only",
+    "windowsPs": "# Linux Hyprland only",
+    "windowsCmd": "REM Linux Hyprland only",
+    "flags": ["monitors all: includes fractional scale and transform info"],
+    "risk": "safe",
+    "tags": ["hyprland", "wayland", "monitors", "windows"]
+  },
+  {
+    "id": "hypr-portal-recover",
+    "category": "Hyprland & Wayland",
+    "title": "Restart XDG Desktop Portal Hyprland cleanly",
+    "summary": "Fix slow app launches, missing screen-share dialogs, or file picker hangs.",
+    "linux": "systemctl --user restart xdg-desktop-portal-hyprland xdg-desktop-portal",
+    "macos": "# Linux Wayland systemd user session only",
+    "windowsPs": "# Linux Wayland only",
+    "windowsCmd": "REM Linux Wayland only",
+    "flags": ["restart xdg-desktop-portal: refreshes screen capture & file dialog DBus handlers"],
+    "risk": "safe",
+    "tags": ["hyprland", "portal", "screenshare", "systemd"]
+  },
+  {
+    "id": "hypr-audio-pipewire",
+    "category": "Hyprland & Wayland",
+    "title": "Reload PipeWire + WirePlumber user audio daemons",
+    "summary": "Recover Bluetooth/HDMI sinks or mic routing without logging out.",
+    "linux": "systemctl --user restart wireplumber pipewire pipewire-pulse",
+    "macos": "# macOS uses CoreAudio: sudo killall coreaudiod",
+    "windowsPs": "Restart-Service Audiosrv",
+    "windowsCmd": "net stop audiosrv && net start audiosrv",
+    "flags": ["wireplumber: restores policy routing & default sink bindings"],
+    "risk": "safe",
+    "tags": ["audio", "pipewire", "wayland", "linux"]
+  }
+]

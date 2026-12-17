@@ -38,12 +38,19 @@ Third-Party Standards, Companion Tools & Design Inspirations
    - `design-taste-frontend`: curated core text & browser verification scripts from
      tasteskill 2.5.1 (omitting bundled media caches to keep packaging lean).
 
-5. Community Extensions
+5. Bundled Self-Hosted Fonts (src/hellgate/static/fonts/)
+   Hell'sGate bundles offline-first WOFF2 webfont subsets served locally from `/static/fonts/`:
+   - IBM Plex Sans (`ibm-plex-sans-latin.woff2`, `ibm-plex-sans-latin-ext.woff2`),
+     licensed under the SIL Open Font License 1.1 (OFL-1.1).
+   - Newsreader (`newsreader-latin.woff2`, `newsreader-latin-ext.woff2`),
+     licensed under the SIL Open Font License 1.1 (OFL-1.1).
+
+6. Community Extensions
    Sample extension under examples/hello-hellgate-plugin/ is provided to demonstrate
    the Hell'sGate Community Plugin SDK v1 manifest and isolated `python -I` protocol.
    Third-party plugins authored with the SDK retain their own declared licenses.
 
-6. Attribution Requirement
+7. Attribution Requirement
    Per LICENSE, any redistribution, fork, derivative distribution, or published theme/tool
    based on Hell'sGate must credit Original Author: MadBoy11 prominently first, keep
    LICENSE and this NOTICE intact, and document all modifications clearly.

@@ -3,17 +3,31 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import importlib.resources
+import io
 import json
 import os
 import re
+import shutil
+import stat
 import subprocess
 import sys
+import tarfile
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
 from .config import AppPaths
 from .db import Database, utc_iso
 
+DEFAULT_PLUGIN_REGISTRY_URL = "https://raw.githubusercontent.com/Madboy11/HellGate/main/registry/community-plugins.json"
+MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
+MAX_ARCHIVE_FILES = 250
+GITHUB_SHORTHAND_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 VALID_PERMISSIONS = (
     "commands:contribute",
@@ -422,6 +436,217 @@ Copy this folder into Hell'sGate's plugin directory (`~/.local/share/hellgate/pl
     return target
 
 
+def _load_builtin_store_registry() -> dict[str, Any]:
+    raw = importlib.resources.files("hellgate").joinpath("data", "plugin_registry.json").read_text(encoding="utf-8")
+    parsed = json.loads(raw)
+    return parsed if isinstance(parsed, dict) else {"schemaVersion": 1, "plugins": []}
+
+
+def _fetch_remote_store_registry(url: str) -> dict[str, Any]:
+    clean_url = (url or "").strip()
+    parsed_u = urllib.parse.urlparse(clean_url)
+    if parsed_u.scheme != "https" or not parsed_u.netloc:
+        raise ValueError("Remote plugin registry URL must use https://")
+    req = urllib.request.Request(clean_url, headers={"Accept": "application/json", "User-Agent": "HellsGate-PluginStore/0.1"})
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        raw = resp.read(1024 * 1024)
+    data = json.loads(raw.decode("utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("plugins"), list):
+        raise ValueError("Remote registry JSON must contain a 'plugins' array.")
+    return data
+
+
+def _copy_traversable_tree(src: Any, dest_dir: Path) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for child in src.iterdir():
+        name = child.name
+        if not name or name.startswith(".") or name == "__pycache__":
+            continue
+        out = dest_dir / name
+        if child.is_dir():
+            _copy_traversable_tree(child, out)
+        else:
+            out.write_bytes(child.read_bytes())
+
+
+def _copy_local_tree_safe(src_dir: Path, dest_dir: Path) -> None:
+    base = src_dir.resolve()
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    count = 0
+    total_bytes = 0
+    for root, dirs, files in os.walk(base, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "__pycache__")
+        rpath = Path(root)
+        for fn in sorted(files):
+            if fn.startswith("."):
+                continue
+            fp = rpath / fn
+            if fp.is_symlink():
+                res = fp.resolve()
+                if res != base and base not in res.parents:
+                    raise ValueError(f"Rejected external symlink inside plugin source: {fp.name}")
+            if not fp.is_file():
+                continue
+            count += 1
+            total_bytes += fp.stat().st_size
+            if count > MAX_ARCHIVE_FILES or total_bytes > MAX_ARCHIVE_BYTES:
+                raise ValueError("Plugin exceeds safe size/file count limit (250 files / 12 MiB).")
+            rel = fp.relative_to(base)
+            target = (dest_dir / rel).resolve()
+            if target != dest_dir.resolve() and dest_dir.resolve() not in target.parents:
+                raise ValueError(f"Path traversal blocked: {rel}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(fp, target)
+
+
+def _safe_rel_member(name: str) -> Path:
+    clean = (name or "").strip().lstrip("./")
+    if not clean or "\\" in clean or clean.startswith("/"):
+        raise ValueError(f"Unsafe archive entry path: {name!r}")
+    p = Path(clean)
+    if p.is_absolute() or ".." in p.parts:
+        raise ValueError(f"Archive path traversal rejected: {name!r}")
+    return p
+
+
+def _extract_zip_safe(raw_bytes: bytes, dest_dir: Path) -> None:
+    dest_root = dest_dir.resolve()
+    total_bytes = 0
+    count = 0
+    with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+        for info in zf.infolist():
+            mode = info.external_attr >> 16
+            if stat.S_ISLNK(mode):
+                raise ValueError(f"Symlink entries in zip archives are blocked: {info.filename}")
+            if info.is_dir():
+                continue
+            rel = _safe_rel_member(info.filename)
+            if any(part.startswith(".") or part == "__pycache__" for part in rel.parts):
+                continue
+            count += 1
+            if count > MAX_ARCHIVE_FILES:
+                raise ValueError("Archive exceeds 250-file plugin limit.")
+            target = (dest_root / rel).resolve()
+            if target != dest_root and dest_root not in target.parents:
+                raise ValueError(f"Zip path escape rejected: {info.filename}")
+            data = zf.read(info)
+            total_bytes += len(data)
+            if total_bytes > MAX_ARCHIVE_BYTES:
+                raise ValueError("Extracted plugin archive exceeds 12 MiB limit.")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+
+
+def _extract_tar_safe(raw_bytes: bytes, dest_dir: Path) -> None:
+    dest_root = dest_dir.resolve()
+    total_bytes = 0
+    count = 0
+    with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:*") as tf:
+        for member in tf.getmembers():
+            if member.issym() or member.islnk() or member.isdev() or member.ischr() or member.isblk() or member.isfifo():
+                raise ValueError(f"Unsafe link/device entry in tar archive: {member.name}")
+            if member.isdir():
+                continue
+            if not member.isfile():
+                continue
+            rel = _safe_rel_member(member.name)
+            if any(part.startswith(".") or part == "__pycache__" for part in rel.parts):
+                continue
+            count += 1
+            if count > MAX_ARCHIVE_FILES:
+                raise ValueError("Archive exceeds 250-file plugin limit.")
+            target = (dest_root / rel).resolve()
+            if target != dest_root and dest_root not in target.parents:
+                raise ValueError(f"Tar path escape rejected: {member.name}")
+            fh = tf.extractfile(member)
+            data = fh.read() if fh is not None else b""
+            total_bytes += len(data)
+            if total_bytes > MAX_ARCHIVE_BYTES:
+                raise ValueError("Extracted plugin archive exceeds 12 MiB limit.")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+
+
+def _locate_plugin_manifest_root(stage_dir: Path, subdir: str = "") -> Path:
+    sub = (subdir or "").strip().strip("/\\")
+    if sub:
+        cand = _resolve_inside(stage_dir, sub)
+        if (cand / "hellgate-plugin.json").is_file():
+            return cand
+        top_dirs = [d for d in stage_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
+        if len(top_dirs) == 1:
+            wrapped = _resolve_inside(top_dirs[0], sub)
+            if (wrapped / "hellgate-plugin.json").is_file():
+                return wrapped
+        raise ValueError(f"No hellgate-plugin.json found inside subdir '{sub}'.")
+
+    if (stage_dir / "hellgate-plugin.json").is_file():
+        return stage_dir
+    top_dirs = [d for d in stage_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
+    if len(top_dirs) == 1 and (top_dirs[0] / "hellgate-plugin.json").is_file():
+        return top_dirs[0]
+    raise ValueError("Source does not contain hellgate-plugin.json at its root (or single top-level directory).")
+
+
+def _download_https_bytes(url: str) -> bytes:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError("Plugin URL downloads must use https://")
+    req = urllib.request.Request(url, headers={"User-Agent": "HellsGate-PluginInstaller/0.1"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = resp.read(MAX_ARCHIVE_BYTES + 1)
+    if len(data) > MAX_ARCHIVE_BYTES:
+        raise ValueError("Remote plugin download exceeds 12 MiB limit.")
+    return data
+
+
+def _extract_github_or_archive(url: str, stage_dir: Path) -> None:
+    clean = url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(clean)
+    low_path = parsed.path.lower()
+    if low_path.endswith(".zip"):
+        _extract_zip_safe(_download_https_bytes(clean), stage_dir)
+        return
+    if low_path.endswith((".tar.gz", ".tgz")):
+        _extract_tar_safe(_download_https_bytes(clean), stage_dir)
+        return
+
+    if parsed.netloc.lower() in ("github.com", "www.github.com"):
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) >= 2:
+            owner, repo = parts[0], parts[1].removesuffix(".git")
+            # Direct GitHub tree URL (e.g. /owner/repo/tree/branch/subdir) is supported too.
+            explicit_branch = parts[3] if len(parts) >= 4 and parts[2] == "tree" else ""
+            branches = [explicit_branch] if explicit_branch else ["main", "master"]
+            for br in branches:
+                archive_url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{br}.zip"
+                try:
+                    _extract_zip_safe(_download_https_bytes(archive_url), stage_dir)
+                    return
+                except Exception:
+                    continue
+            repo_git = f"https://github.com/{owner}/{repo}.git"
+            git_bin = shutil.which("git")
+            if git_bin:
+                proc = subprocess.run(
+                    [git_bin, "clone", "--depth=1", repo_git, str(stage_dir / repo)],
+                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+                    capture_output=True,
+                    text=True,
+                    timeout=25,
+                    check=False,
+                )
+                if proc.returncode == 0 and (stage_dir / repo).is_dir():
+                    return
+            raise ValueError(f"Could not download GitHub repository '{owner}/{repo}' archive or clone.")
+
+    raw = _download_https_bytes(clean)
+    try:
+        _extract_zip_safe(raw, stage_dir)
+    except Exception:
+        _extract_tar_safe(raw, stage_dir)
+
+
 class PluginManager:
     """Manages community plugin discovery, SHA-256 trust pinning, and sandboxed runtime contributions."""
 
@@ -480,6 +705,188 @@ class PluginManager:
                 }
             )
         return items
+
+    def list_store_catalog(self, *, refresh: bool = False, registry_url: str = "") -> dict[str, Any]:
+        """Return curated + optional remote community plugin store catalog annotated with local install state."""
+        reg_url = (registry_url or "").strip() or DEFAULT_PLUGIN_REGISTRY_URL
+        base_reg = _load_builtin_store_registry()
+        entries: dict[str, dict[str, Any]] = {}
+        for item in base_reg.get("plugins") or []:
+            if isinstance(item, dict) and item.get("id"):
+                entries[str(item["id"])] = {**item, "bundled": bool(item.get("bundledPack"))}
+
+        refreshed = False
+        warning = ""
+        cache_key = "plugin_store_remote_cache"
+        if refresh:
+            try:
+                remote = _fetch_remote_store_registry(reg_url)
+                refreshed = True
+                with self.db.connect() as conn:
+                    conn.execute(
+                        "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        (cache_key, json.dumps(remote)),
+                    )
+            except Exception as exc:
+                warning = f"Could not refresh remote registry ({exc}); showing curated offline store."
+
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT value FROM meta WHERE key = ?", (cache_key,)).fetchone()
+        if row and row["value"]:
+            try:
+                cached = json.loads(row["value"])
+                for item in cached.get("plugins") or []:
+                    if isinstance(item, dict) and item.get("id"):
+                        pid = str(item["id"])
+                        merged = {**(entries.get(pid) or {}), **item}
+                        if entries.get(pid, {}).get("bundledPack"):
+                            merged["bundledPack"] = entries[pid]["bundledPack"]
+                            merged["bundled"] = True
+                        entries[pid] = merged
+            except (ValueError, TypeError):
+                pass
+
+        installed_map = {p["id"]: p for p in self.list_plugins()}
+        items_out: list[dict[str, Any]] = []
+        for pid, entry in entries.items():
+            inst = installed_map.get(pid)
+            items_out.append(
+                {
+                    "id": pid,
+                    "name": str(entry.get("name") or pid),
+                    "version": str(entry.get("version") or "0.1.0"),
+                    "author": str(entry.get("author") or "Community"),
+                    "license": str(entry.get("license") or "MIT"),
+                    "category": str(entry.get("category") or "Community"),
+                    "description": str(entry.get("description") or ""),
+                    "permissions": list(entry.get("permissions") or []),
+                    "tags": list(entry.get("tags") or []),
+                    "bundled": bool(entry.get("bundledPack")),
+                    "bundledPack": str(entry.get("bundledPack") or ""),
+                    "sourceUrl": str(entry.get("sourceUrl") or ""),
+                    "subdir": str(entry.get("subdir") or ""),
+                    "repoUrl": str(entry.get("repoUrl") or entry.get("sourceUrl") or ""),
+                    "installed": bool(inst),
+                    "installedVersion": inst["version"] if inst else "",
+                    "trustStatus": inst["trustStatus"] if inst else "not_installed",
+                }
+            )
+        return {
+            "registryName": str(base_reg.get("registryName") or "Hell'sGate Community Plugin Store"),
+            "registryUrl": reg_url,
+            "submitGuideUrl": str(base_reg.get("submitGuideUrl") or ""),
+            "refreshed": refreshed,
+            "warning": warning,
+            "items": items_out,
+        }
+
+    def install_plugin_from_source(
+        self,
+        source: str,
+        *,
+        subdir: str = "",
+        overwrite: bool = False,
+        registry_url: str = "",
+    ) -> dict[str, Any]:
+        """Safely install a plugin from Store ID, GitHub repo/URL, archive (.zip/.tar.gz), or local folder."""
+        src = (source or "").strip()
+        if not src:
+            raise ValueError("Specify a Store plugin ID, GitHub repo URL, owner/repo, or local folder path.")
+
+        sub_override = (subdir or "").strip()
+        self.paths.plugins_dir.mkdir(parents=True, exist_ok=True)
+        catalog = self.list_store_catalog(refresh=False, registry_url=registry_url)
+        store_key = src[6:] if src.startswith("store:") else src
+        store_match = next((it for it in catalog["items"] if it["id"] == store_key), None)
+
+        with tempfile.TemporaryDirectory(prefix="hg-plg-stage-") as td:
+            stage = Path(td)
+            cand_dir: Path | None = None
+
+            if store_match and store_match.get("bundledPack") and not Path(src).expanduser().exists():
+                pack_id = str(store_match["bundledPack"])
+                pack_res = importlib.resources.files("hellgate").joinpath("data", "plugin_packs", pack_id)
+                cand_dir = stage / pack_id
+                _copy_traversable_tree(pack_res, cand_dir)
+            elif store_match and store_match.get("sourceUrl") and src.startswith("store:"):
+                _extract_github_or_archive(str(store_match["sourceUrl"]), stage)
+                cand_dir = _locate_plugin_manifest_root(stage, sub_override or str(store_match.get("subdir") or ""))
+            else:
+                local_path = Path(src).expanduser()
+                if local_path.is_dir():
+                    raw_src = _resolve_inside(local_path, sub_override) if sub_override else local_path.resolve()
+                    _copy_local_tree_safe(raw_src, stage / "copied")
+                    cand_dir = _locate_plugin_manifest_root(stage / "copied", "")
+                elif local_path.is_file():
+                    raw_bytes = local_path.read_bytes()
+                    if len(raw_bytes) > MAX_ARCHIVE_BYTES:
+                        raise ValueError("Local plugin archive exceeds 12 MiB limit.")
+                    low_name = local_path.name.lower()
+                    if low_name.endswith(".zip"):
+                        _extract_zip_safe(raw_bytes, stage)
+                    elif low_name.endswith((".tar.gz", ".tgz")):
+                        _extract_tar_safe(raw_bytes, stage)
+                    else:
+                        raise ValueError("Local archive file must be .zip, .tar.gz, or .tgz.")
+                    cand_dir = _locate_plugin_manifest_root(stage, sub_override)
+                elif GITHUB_SHORTHAND_RE.fullmatch(src):
+                    gh_url = f"https://github.com/{src}"
+                    _extract_github_or_archive(gh_url, stage)
+                    cand_dir = _locate_plugin_manifest_root(stage, sub_override)
+                elif src.startswith("https://"):
+                    # Parse optional `/tree/<branch>/<subdir>` cleanly if no explicit subdir passed.
+                    parsed_u = urllib.parse.urlparse(src)
+                    inferred_sub = sub_override
+                    if not inferred_sub and parsed_u.netloc.lower() in ("github.com", "www.github.com"):
+                        parts = [p for p in parsed_u.path.split("/") if p]
+                        if len(parts) > 4 and parts[2] == "tree":
+                            inferred_sub = "/".join(parts[4:])
+                    _extract_github_or_archive(src, stage)
+                    cand_dir = _locate_plugin_manifest_root(stage, inferred_sub)
+                else:
+                    raise ValueError(
+                        "Unsupported plugin source. Enter a Store ID, owner/repo, https:// URL, .zip/.tar.gz file, or local directory."
+                    )
+
+            val = validate_plugin_dir(cand_dir, run_probe=True)
+            if not val["ok"]:
+                raise ValueError(f"Installed plugin failed SDK security/validation: {'; '.join(val['errors'])}")
+            pid = str(val["manifest"].get("id") or "").strip()
+            if not PLUGIN_ID_RE.fullmatch(pid):
+                raise ValueError(f"Invalid plugin ID inside manifest: {pid!r}")
+
+            dest = (self.paths.plugins_dir / pid).resolve()
+            if dest.parent != self.paths.plugins_dir.resolve():
+                raise ValueError("Invalid target plugin destination.")
+            if dest.exists():
+                if not overwrite:
+                    raise ValueError(f"Plugin '{pid}' is already installed. Remove it first or pass overwrite.")
+                shutil.rmtree(dest)
+            _copy_local_tree_safe(cand_dir, dest)
+
+        # Explicitly reset enabled state so newly installed plugins always require trust review first.
+        with self.db.connect() as conn:
+            conn.execute("DELETE FROM plugins_state WHERE id = ?", (pid,))
+
+        installed_item = next(p for p in self.list_plugins() if p["id"] == pid)
+        return installed_item
+
+    def remove_plugin(self, plugin_id: str) -> None:
+        clean_id = (plugin_id or "").strip()
+        if not PLUGIN_ID_RE.fullmatch(clean_id):
+            raise ValueError(f"Invalid plugin ID: {plugin_id!r}")
+        base = self.paths.plugins_dir.resolve()
+        target = (base / clean_id).resolve()
+        if target.parent != base:
+            raise ValueError("Plugin path escapes plugins directory.")
+        if target.is_symlink():
+            target.unlink()
+        elif target.is_dir():
+            shutil.rmtree(target)
+        elif not target.exists():
+            raise ValueError(f"Plugin '{clean_id}' is not installed.")
+        with self.db.connect() as conn:
+            conn.execute("DELETE FROM plugins_state WHERE id = ?", (clean_id,))
 
     def set_plugin_enabled(self, plugin_id: str, enabled: bool) -> dict[str, Any]:
         clean_id = (plugin_id or "").strip()

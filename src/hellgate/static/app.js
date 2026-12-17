@@ -4,7 +4,7 @@ let STATE = null;
 let SCHED_DATA = null;
 let AGY_DATA = null;
 let SELECTED_DAY = null;
-let ACTIVE_PATHWAY_ID = "gate-cs-2027";
+let ACTIVE_PATHWAY_ID = "";
 let CURRENT_TAB = "overview";
 let PREVIEW_DRAFT = null;
 let CURRENT_PREVIEW = "";
@@ -21,6 +21,8 @@ let CMD_OS = "all";
 let CMD_CAT = "all";
 let CMD_FAVS = false;
 let CMD_VIEW = "commands";
+let PLUGIN_TAB = "store";
+let PLUGIN_STORE_OVERRIDE = null;
 let ACTIVE_PKG_ID = null;
 const EXPANDED_CMDS = new Set();
 let ACCT_MODAL_PLAT = "agy";
@@ -39,7 +41,7 @@ let GRAPH_NODE_ELS = new Map();
 let GRAPH_EDGE_ELS = [];
 let GRAPH_AGENT_FILTER = "all";
 let GRAPH_TF = { tx: 0, ty: 0, scale: 1 };
-const OPEN_UNITS = new Set(["05-Programming-DS"]);
+const OPEN_UNITS = new Set();
 const OPEN_TREE_KEYS = new Set();
 
 const TAB_HEADERS = {
@@ -233,6 +235,7 @@ function initChronoTicks() {
 function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
   CURRENT_TAB = valid;
+  GUIDE_ACTIVE_STEP = 0;
   if (PREVIEW_FS && valid !== "vaults") toggleVaultFullscreen(false);
   if (GRAPH_FS && valid !== "vaults") toggleGraphFullscreen(false);
   if (valid === "vaults" && VAULT_VIEW === "graph") {
@@ -295,6 +298,87 @@ async function setGuideDismissed(tabId, dismiss) {
   renderPageGuide();
 }
 
+const GUIDE_TAB_ORDER = ["overview", "study", "routine", "vaults", "commands", "agents", "settings"];
+const GUIDE_TAB_LABELS = {
+  overview: "Overview",
+  study: "Study Hub",
+  routine: "Routine",
+  vaults: "Notes",
+  commands: "Commands",
+  agents: "Agents",
+  settings: "Settings",
+};
+let GUIDE_ACTIVE_STEP = 0;
+let GUIDE_SPOTLIGHT_TIMER = 0;
+
+function getGuideManualChecks() {
+  try {
+    const raw = localStorage.getItem("hg_guide_checks");
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function toggleGuideStepCheck(tabId, stepIdx) {
+  const map = getGuideManualChecks();
+  const cur = new Set(Array.isArray(map[tabId]) ? map[tabId] : []);
+  if (cur.has(stepIdx)) cur.delete(stepIdx);
+  else cur.add(stepIdx);
+  map[tabId] = [...cur];
+  try {
+    localStorage.setItem("hg_guide_checks", JSON.stringify(map));
+  } catch (e) {}
+  renderPageGuide();
+}
+
+function spotlightTarget(selector, preAction) {
+  if (typeof preAction === "function") preAction();
+  requestAnimationFrame(() => {
+    const target = selector ? document.querySelector(selector) : null;
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.querySelectorAll(".hg-spotlight").forEach(node => node.classList.remove("hg-spotlight"));
+    target.classList.add("hg-spotlight");
+    if (typeof target.focus === "function" && ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target.tagName)) {
+      target.focus({ preventScroll: true });
+    }
+    if (GUIDE_SPOTLIGHT_TIMER) clearTimeout(GUIDE_SPOTLIGHT_TIMER);
+    GUIDE_SPOTLIGHT_TIMER = setTimeout(() => target.classList.remove("hg-spotlight"), 1700);
+  });
+}
+
+function loadSampleSyllabusTemplate() {
+  switchTab("study");
+  showPathwayBuilder(true);
+  const titleEl = document.getElementById("pw-title");
+  const catEl = document.getElementById("pw-cat");
+  const detailsEl = document.getElementById("pw-details");
+  const rawEl = document.getElementById("pw-raw");
+  if (titleEl && !titleEl.value.trim()) titleEl.value = "Distributed Systems & Storage";
+  if (catEl) catEl.value = "engineering";
+  if (detailsEl && !detailsEl.value.trim()) detailsEl.value = "Consensus, replication, WAL storage engines, and fault tolerance";
+  if (rawEl && !rawEl.value.trim()) {
+    rawEl.value = [
+      "Unit 1: Time, Clocks & Consensus",
+      "- Logical & vector clocks: Lamport timestamps and partial ordering",
+      "- Raft consensus: Leader election, term safety & log replication",
+      "- Paxos & viewstamped replication: Quorums and split-vote recovery",
+      "",
+      "Unit 2: Storage Engines & Indexing",
+      "- B-Trees vs LSM-Trees: Compaction, SSTables & write amplification",
+      "- Write-Ahead Logging (WAL): Crash recovery & checkpoints",
+      "",
+      "Unit 3: Partitioning & Fault Tolerance",
+      "- Consistent hashing & virtual nodes",
+      "- Two-phase commit vs Saga orchestration",
+    ].join("\n");
+  }
+  spotlightTarget("#btn-pw-local");
+  showToast("Loaded sample syllabus outline — click Local parse or Generate preview");
+}
+
 function getGuideSpec(tabId) {
   const paths = (STATE && STATE.pathways) || [];
   const plats = (STATE && STATE.platforms) || [];
@@ -305,67 +389,70 @@ function getGuideSpec(tabId) {
   const hasTasks = Boolean(SCHED_DATA && (((SCHED_DATA.scheduledTasks || []).length > 0) || ((SCHED_DATA.todos || []).length > 0)));
   const hasHabits = Boolean(SCHED_DATA && (SCHED_DATA.habits || []).length > 0);
   const topicStarted = paths.some(p => (p.completedTopics || 0) > 0);
+  const hasCustomCmd = Boolean(STATE && STATE.commands && STATE.commands.commands && STATE.commands.commands.some(c => c.source === "custom"));
 
   const specs = {
     overview: {
-      title: "Welcome to Hell'sGate — 3 steps to get running",
+      title: "Welcome to Hell'sGate — interactive command studio",
       steps: [
         {
           num: "01",
           title: "Pick your default agent folder",
-          desc: "Use the Dir bar in System agent pool to choose any project folder before launching AGY or another CLI so sessions never open in an unwanted directory.",
+          desc: "Choose the project folder in System agent pool before launching any CLI so terminals always start inside your active workspace.",
           done: customCwdSet,
           btnLabel: "Browse folder",
-          onClick: () => safeAction(() => openCwdModal()),
+          targetSel: "#ov-cwd-btn",
+          onClick: () => spotlightTarget("#ov-cwd-btn", () => safeAction(() => openCwdModal())),
         },
         {
           num: "02",
-          title: "Verify agents & API keys",
-          desc: "Only installed agent CLIs appear active. Add isolated profiles for parallel accounts or save external API keys in Agents & Keys.",
+          title: "Verify installed CLIs & API keys",
+          desc: "Only CLIs installed on this machine connect cleanly. Inspect parallel profiles or store API keys for Tutor and Pathway Builder.",
           done: connectedCount > 0 || keyCount > 0,
-          btnLabel: "Open Agents & Keys",
-          onClick: () => switchTab("agents"),
+          btnLabel: "Go to Agents",
+          targetSel: "#platforms-grid",
+          onClick: () => spotlightTarget("#platforms-grid", () => switchTab("agents")),
         },
         {
           num: "03",
-          title: "Start a pathway & focus block",
-          desc: "Open Study Hub to follow GATE CS 2027 or drop any custom syllabus outline, then hit Start focus on the chronometer dial.",
-          done: topicStarted || Boolean(STATE && STATE.focus && STATE.focus.minutesToday > 0),
-          btnLabel: "Open Study Hub",
-          onClick: () => switchTab("study"),
+          title: "Drop a syllabus & start focus",
+          desc: "Add your own subject roadmap in Study Hub, or try a sample outline cleanly, then hit Start focus on the chronometer.",
+          done: paths.length > 0 || topicStarted || Boolean(STATE && STATE.focus && STATE.focus.minutesToday > 0),
+          btnLabel: "Try sample syllabus",
+          targetSel: "#pathway-builder-card",
+          onClick: () => loadSampleSyllabusTemplate(),
         },
       ],
     },
     study: {
-      title: "How Study Hub turns outlines into tracked mastery",
+      title: "Turn any subject outline into a tracked mastery roadmap",
       steps: [
         {
           num: "01",
-          title: "Choose or create a syllabus track",
-          desc: "Switch between preloaded tracks (GATE CS 2027) or click Drop syllabus to paste units, chapters, and descriptions for any subject.",
-          done: paths.length > 1 || topicStarted,
-          btnLabel: "Drop syllabus",
-          onClick: () => {
-            showPathwayBuilder(true);
-            const inp = document.getElementById("pw-title");
-            if (inp) inp.focus();
-          },
+          title: "Drop or prefill a syllabus",
+          desc: "Click Drop syllabus or load a sample template to paste any subject's units, chapters, and learning context cleanly.",
+          done: paths.length > 0,
+          btnLabel: "Load sample outline",
+          targetSel: "#pw-raw",
+          onClick: () => loadSampleSyllabusTemplate(),
         },
         {
           num: "02",
-          title: "Parse offline or via AI routing",
-          desc: "Generate instantly with Local structural parser (zero tokens) or route through a connected agent/API key, tweak units in preview, then save.",
-          done: paths.some(p => !p.isBuiltin),
-          btnLabel: "Review Task routing",
-          onClick: () => switchTab("agents"),
+          title: "Parse locally or via AI routing",
+          desc: "Test instant zero-token parsing with Local parse (offline), or structure messy outlines with a connected CLI or API key.",
+          done: paths.length > 0,
+          btnLabel: "Spotlight parser",
+          targetSel: "#btn-pw-local",
+          onClick: () => spotlightTarget("#btn-pw-local", () => showPathwayBuilder(true)),
         },
         {
           num: "03",
-          title: "Check off topics, tutor & test yourself",
-          desc: "Press '/' anywhere on this tab to filter units and chapters, check completed topics, and launch AI Tutor, Quiz/PYQ, or Solution Grader.",
+          title: "Filter chapters, tutor & grade work",
+          desc: "Press '/' to search topics, check completed concepts, and open AI Tutor, Quiz generator, or Solution grader.",
           done: topicStarted,
           btnLabel: "Open AI tutor",
-          onClick: () => selectStudySubtab("tutor"),
+          targetSel: "#tut-topics",
+          onClick: () => spotlightTarget("#tut-topics", () => selectStudySubtab("tutor")),
         },
       ],
     },
@@ -374,36 +461,30 @@ function getGuideSpec(tabId) {
       steps: [
         {
           num: "01",
-          title: "Seed or edit your day schedule",
-          desc: "Pick Mon-Sun above, click Restore GATE Sprint for a sample week, or add custom blocks and bulk lines below.",
+          title: "Seed sprint or add your first block",
+          desc: "Pick Mon-Sun above, click Load study sprint for a balanced starter template, or add your own custom time blocks below.",
           done: hasTasks,
-          btnLabel: "Jump to editor",
-          onClick: () => {
-            const elInp = document.getElementById("rt-title");
-            if (elInp) elInp.focus();
-          },
+          btnLabel: "Spotlight block editor",
+          targetSel: "#rt-title",
+          onClick: () => spotlightTarget("#rt-title"),
         },
         {
           num: "02",
           title: "Pin urgent to-dos & run stopwatch",
-          desc: "Add to-dos with Pin to Overview checked so top priorities stay visible on Command Gate, or log live minutes with Start stopwatch.",
+          desc: "Check Pin to Overview on important to-dos so they stay visible on Command Gate, or track live focus minutes.",
           done: Boolean(SCHED_DATA && (SCHED_DATA.totalLoggedToday || 0) > 0),
-          btnLabel: "Open To-do input",
-          onClick: () => {
-            const td = document.getElementById("td-title");
-            if (td) td.focus();
-          },
+          btnLabel: "Focus To-do box",
+          targetSel: "#td-title",
+          onClick: () => spotlightTarget("#td-title"),
         },
         {
           num: "03",
-          title: "Track weekly habits & export backups",
-          desc: "Check daily habit completion counts toward weekly goals and export portable schedule-store JSON anytime.",
+          title: "Track weekly habits & backups",
+          desc: "Set weekly target counts for repeating habits and export portable schedule-store JSON anytime.",
           done: hasHabits,
-          btnLabel: "Open Habit input",
-          onClick: () => {
-            const hb = document.getElementById("hb-title");
-            if (hb) hb.focus();
-          },
+          btnLabel: "Focus Habit box",
+          targetSel: "#hb-title",
+          onClick: () => spotlightTarget("#hb-title"),
         },
       ],
     },
@@ -413,17 +494,19 @@ function getGuideSpec(tabId) {
         {
           num: "01",
           title: "Register Obsidian or Markdown folders",
-          desc: "Your default folder is ready automatically. Add extra Obsidian vaults or project docs folders below to index them into the explorer.",
+          desc: "Local Notes is ready automatically. Add extra Obsidian vaults or project docs folders below to index them cleanly.",
           done: wsReady,
-          btnLabel: "Explorer & Reader",
-          onClick: () => setVaultView("reader"),
+          btnLabel: "Highlight explorer",
+          targetSel: "#browser-list",
+          onClick: () => spotlightTarget("#browser-list", () => setVaultView("reader")),
         },
         {
           num: "02",
-          title: "Read formatted notes & Fullscreen mode",
-          desc: "Filter by All, Notes, Canvas, Logs, or Drafts, click [[wikilinks]] to hop across vaults, and open Fullscreen with the docked file tree.",
+          title: "Read notes cleanly & toggle Fullscreen",
+          desc: "Filter Notes, Canvas, Logs, or Drafts, click [[wikilinks]] to hop files, or open Fullscreen with the docked sidebar.",
           done: Boolean(CURRENT_PREVIEW),
           btnLabel: "Toggle Fullscreen",
+          targetSel: "#btn-preview-fullscreen",
           onClick: () => {
             setVaultView("reader");
             toggleVaultFullscreen(true);
@@ -431,11 +514,52 @@ function getGuideSpec(tabId) {
         },
         {
           num: "03",
-          title: "Inspect Graph & Live Agent Activity",
-          desc: "Switch to Graph & Agent Activity to map note links and see which running or recent agent (AGY, OpenCode) touched which files and when.",
+          title: "Inspect interactive Graph & Agent pulse",
+          desc: "Switch to Graph & Agent Activity, drag nodes cleanly, or filter live CLI processes to inspect file touches.",
           done: VAULT_VIEW === "graph" || Boolean(GRAPH_DATA),
           btnLabel: "Open Graph view",
-          onClick: () => setVaultView("graph"),
+          targetSel: "#graph-side-card",
+          onClick: () => spotlightTarget("#graph-side-card", () => setVaultView("graph")),
+        },
+      ],
+    },
+    commands: {
+      title: "Master Linux, macOS, Windows commands & Package Playbooks",
+      steps: [
+        {
+          num: "01",
+          title: "Compare shells or explore 33 package suites",
+          desc: "Switch between Linux, macOS, PowerShell, Win CMD, or open Packages & tools to inspect full install-to-uninstall playbooks.",
+          done: CMD_OS !== "all" || CMD_VIEW === "packages",
+          btnLabel: "Open Package Playbooks",
+          targetSel: "#pkg-cards-grid",
+          onClick: () => spotlightTarget("#pkg-cards-grid", () => {
+            document.querySelector('#cmd-view-seg [data-cmdview="packages"]')?.click();
+          }),
+        },
+        {
+          num: "02",
+          title: "Press '/' for instant fuzzy search",
+          desc: "Search commands, flags, or tasks across 18 categories, expand Examples & tips inline, and star personal favorites.",
+          done: CMD_FAVS,
+          btnLabel: "Spotlight search",
+          targetSel: "#cmd-search",
+          onClick: () => spotlightTarget("#cmd-search", () => {
+            document.querySelector('#cmd-view-seg [data-cmdview="commands"]')?.click();
+          }),
+        },
+        {
+          num: "03",
+          title: "Save personal snippets or community packs",
+          desc: "Click Add command for custom shell macros, or install verified command packs in Settings -> Community Plugins SDK.",
+          done: hasCustomCmd,
+          btnLabel: "Open Add command",
+          targetSel: "#cmd-add-title",
+          onClick: () => spotlightTarget("#cmd-add-title", () => {
+            document.querySelector('#cmd-view-seg [data-cmdview="commands"]')?.click();
+            const card = document.getElementById("cmd-add-card");
+            if (card) card.style.display = "block";
+          }),
         },
       ],
     },
@@ -444,91 +568,88 @@ function getGuideSpec(tabId) {
       steps: [
         {
           num: "01",
-          title: "Set your working directory before launch",
-          desc: "Pick a folder from the Dir dropdown or click Browse in the header before clicking Launch or Run parallel so agents start inside that project.",
+          title: "Set working directory before launch",
+          desc: "Pick a folder from Dir or enable Ask every time so Launch / Run parallel always opens terminals inside the right project.",
           done: customCwdSet,
           btnLabel: "Choose launch folder",
-          onClick: () => safeAction(() => openCwdModal()),
+          targetSel: "#agent-cwd-btn",
+          onClick: () => spotlightTarget("#agent-cwd-btn", () => safeAction(() => openCwdModal())),
         },
         {
           num: "02",
           title: "Connect CLIs & sign in parallel accounts",
-          desc: "Use Add & sign in to launch isolated OAuth/CLI sign-in (with file keyring isolation), import your active login cleanly, and sync quotas automatically.",
+          desc: "Click + Add & sign in for browser OAuth with isolated token storage, or Import active login while keeping skills shared.",
           done: connectedCount > 0,
-          btnLabel: "Refresh AGY quotas",
-          onClick: () => safeAction(() => loadAgy(true)),
+          btnLabel: "Spotlight platform pool",
+          targetSel: "#platforms-grid",
+          onClick: () => spotlightTarget("#platforms-grid"),
         },
         {
           num: "03",
           title: "Store API keys & configure task routing",
-          desc: "Save Gemini, OpenAI, Anthropic, or OpenRouter keys cleanly in your OS keychain (never leaked in UI) and map workflow slots below.",
+          desc: "Save Gemini, OpenAI, Anthropic, or OpenRouter keys inside your OS keychain and map study or ingest workflow slots below.",
           done: keyCount > 0,
-          btnLabel: "Add API key",
-          onClick: () => {
-            const kl = document.getElementById("ek-label");
-            if (kl) kl.focus();
-          },
-        },
-      ],
-    },
-    commands: {
-      title: "Find any Linux, macOS, or Windows command in seconds",
-      steps: [
-        {
-          num: "01",
-          title: "Filter by your target OS shell",
-          desc: "Switch between All OS, Linux, macOS, PowerShell, and Win CMD to compare exact side-by-side syntax and flag differences.",
-          done: CMD_OS !== "all",
-        },
-        {
-          num: "02",
-          title: "Press '/' for instant fuzzy search",
-          desc: "Search tasks, tools, flags, or error workflows across categories, check Elevated/Destructive warnings before copying, and star favorites.",
-          done: CMD_FAVS,
-          btnLabel: "Focus search",
-          onClick: () => document.getElementById("cmd-search")?.focus(),
-        },
-        {
-          num: "03",
-          title: "Save personal snippets or community packs",
-          desc: "Click Add command for personal commands, or install verified community command packs inside Settings -> Community Plugins SDK.",
-          done: Boolean(STATE && STATE.commands && STATE.commands.commands && STATE.commands.commands.some(c => c.source === "custom")),
-          btnLabel: "Add custom command",
-          onClick: () => {
-            const card = document.getElementById("cmd-add-card");
-            if (card) card.style.display = "block";
-            document.getElementById("cmd-add-title")?.focus();
-          },
+          btnLabel: "Focus API key form",
+          targetSel: "#ek-label",
+          onClick: () => spotlightTarget("#ek-label"),
         },
       ],
     },
     settings: {
-      title: "Configure launcher, community plugin security & GitHub support",
+      title: "Configure runtime toggles, bundled skills & plugin sandbox",
       steps: [
         {
           num: "01",
-          title: "Keep loopback binding on 127.0.0.1",
-          desc: "Local-only binding enforces origin and CSRF guards. Change bind port only if 8765 conflicts with another local app.",
+          title: "Customize launcher & loopback settings",
+          desc: "Keep loopback binding on 127.0.0.1, toggle per-launch folder prompts, cold-launch portal animation, or Markdown sync.",
           done: Boolean(STATE && STATE.settings && STATE.settings.host === "127.0.0.1"),
+          btnLabel: "Spotlight toggles",
+          targetSel: ".settings-toggle-grid",
+          onClick: () => spotlightTarget(".settings-toggle-grid"),
         },
         {
           num: "02",
-          title: "Review plugins before trusting SHA-256 hashes",
-          desc: "Community plugins stay disabled until validated and pinned. Tampered files are blocked cleanly with zero access to your secret vault.",
-          done: Boolean(STATE && (STATE.plugins || []).some(p => p.enabled)),
+          title: "Sync bundled AI agent skills",
+          desc: "Install Hell'sGate, Hyprland rice, Wayland rice, Unslop, Self-Learning, and Pipeline skills to ~/.agents, Gemini, or OpenCode.",
+          done: Boolean(STATE && STATE.skills && STATE.skills.total > 0),
+          btnLabel: "Spotlight skills",
+          targetSel: "#skills-card",
+          onClick: () => spotlightTarget("#skills-card"),
         },
         {
           num: "03",
-          title: "Preview sanitized crash logs & send feedback",
-          desc: "All local crash reports strip usernames, home directories, emails, and keys before you ever preview or open an issue on GitHub.",
+          title: "Pin plugins & send zero-PII feedback",
+          desc: "Review SHA-256 hashes before enabling community plugins and preview anonymized crash diagnostics before filing on GitHub.",
           done: Boolean(STATE && STATE.settings && STATE.settings.crashCollectionEnabled !== false),
-          btnLabel: "Open Feedback",
-          onClick: () => document.getElementById("fb-title")?.focus(),
+          btnLabel: "Focus Feedback",
+          targetSel: "#fb-title",
+          onClick: () => spotlightTarget("#fb-title"),
         },
       ],
     },
   };
   return specs[tabId] || specs.overview;
+}
+
+function getAllGuideTotals() {
+  const manual = getGuideManualChecks();
+  let doneCount = 0;
+  let totalCount = 0;
+  const perTab = {};
+  GUIDE_TAB_ORDER.forEach(tid => {
+    const spec = getGuideSpec(tid);
+    const checked = new Set(Array.isArray(manual[tid]) ? manual[tid] : []);
+    let tabDone = 0;
+    spec.steps.forEach((s, idx) => {
+      totalCount += 1;
+      if (s.done || checked.has(idx)) {
+        tabDone += 1;
+        doneCount += 1;
+      }
+    });
+    perTab[tid] = { done: tabDone, total: spec.steps.length };
+  });
+  return { doneCount, totalCount, perTab };
 }
 
 function renderPageGuide() {
@@ -554,41 +675,172 @@ function renderPageGuide() {
   host.style.display = "block";
   clearNode(host);
   const spec = getGuideSpec(CURRENT_TAB);
+  const manual = getGuideManualChecks();
+  const manualSet = new Set(Array.isArray(manual[CURRENT_TAB]) ? manual[CURRENT_TAB] : []);
+  const totals = getAllGuideTotals();
+  if (GUIDE_ACTIVE_STEP >= spec.steps.length || GUIDE_ACTIVE_STEP < 0) GUIDE_ACTIVE_STEP = 0;
+  const pageDone = totals.perTab[CURRENT_TAB]?.done || 0;
+  const pageTotal = spec.steps.length;
+  const pagePct = pageTotal ? Math.round((pageDone / pageTotal) * 100) : 0;
 
   const head = el("div", { className: "gs-head" }, [
     el("div", { className: "gs-title-wrap" }, [
-      el("span", { className: "gs-kicker", textContent: "Get started" }),
+      el("span", { className: "gs-kicker", textContent: "Interactive guide" }),
       el("h2", { className: "gs-title", textContent: spec.title }),
+      el("span", { className: "pill ok", textContent: `${totals.doneCount}/${totals.totalCount} workspace ready` }),
     ]),
-    el("button", {
-      type: "button",
-      className: "btn sm",
-      textContent: "Dismiss",
-      onClick: () => safeAction(() => setGuideDismissed(CURRENT_TAB, true)),
-    }),
+    el("div", { className: "row-actions" }, [
+      el("span", { className: "count-mono", textContent: `${pageDone}/${pageTotal} on tab` }),
+      el("button", {
+        type: "button",
+        className: "btn sm",
+        textContent: "Dismiss",
+        onClick: () => safeAction(() => setGuideDismissed(CURRENT_TAB, true)),
+      }),
+    ]),
   ]);
 
-  const grid = el("div", { className: "gs-grid" });
-  spec.steps.forEach(s => {
-    grid.appendChild(
-      el("div", { className: "gs-step" }, [
-        el("div", { className: "gs-step-top" }, [
-          el("span", { className: "gs-step-num", textContent: `Step ${s.num}` }),
-          s.done ? el("span", { className: "pill ok", textContent: "Ready" }) : el("span", { className: "pill", textContent: "Next" }),
-        ]),
-        el("div", { className: "gs-step-title", textContent: s.title }),
-        el("p", { className: "gs-step-desc", textContent: s.desc }),
-        s.btnLabel && s.onClick
-          ? el("div", { className: "gs-step-foot" }, [
-              el("button", { type: "button", className: "btn sm", textContent: s.btnLabel, onClick: s.onClick }),
-            ])
-          : null,
+  const progLine = el("div", { className: "gs-progress-line" }, [
+    el("div", { className: "gs-progress-fill", style: `width:${pagePct}%` }),
+  ]);
+
+  const roomsBar = el("div", { className: "gs-rooms", role: "navigation", "aria-label": "Workspace interactive tour sections" });
+  GUIDE_TAB_ORDER.forEach(tid => {
+    const info = totals.perTab[tid] || { done: 0, total: 3 };
+    const isHere = tid === CURRENT_TAB;
+    const isAllDone = info.done >= info.total;
+    roomsBar.appendChild(
+      el("button", {
+        type: "button",
+        className: `gs-room-pill ${isHere ? "active" : ""} ${isAllDone ? "done" : ""}`,
+        onClick: () => safeAction(async () => {
+          const dSet = new Set(getDismissedGuides());
+          if (dSet.has(tid)) {
+            dSet.delete(tid);
+            const res = await apiPost("/api/settings", { dismissedGuides: [...dSet] });
+            if (res && res.settings && STATE) STATE.settings = res.settings;
+          }
+          switchTab(tid);
+        }),
+      }, [
+        el("span", { textContent: GUIDE_TAB_LABELS[tid] }),
+        el("span", { className: "count-mono", textContent: `${info.done}/${info.total}` }),
       ])
     );
   });
 
+  const grid = el("div", { className: "gs-grid" });
+  spec.steps.forEach((s, idx) => {
+    const isChecked = s.done || manualSet.has(idx);
+    const isActive = idx === GUIDE_ACTIVE_STEP;
+    const stepEl = el("div", {
+      className: `gs-step ${isActive ? "is-active" : ""} ${isChecked ? "is-done" : ""}`,
+      tabIndex: 0,
+      onClick: () => {
+        GUIDE_ACTIVE_STEP = idx;
+        renderPageGuide();
+      },
+      onKeydown: ev => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          GUIDE_ACTIVE_STEP = idx;
+          renderPageGuide();
+        }
+      },
+    }, [
+      el("div", { className: "gs-step-top" }, [
+        el("span", { className: "gs-step-num", textContent: `Step ${s.num}` }),
+        el("button", {
+          type: "button",
+          className: `gs-check-btn ${isChecked ? "on" : ""}`,
+          textContent: s.done ? "Auto-ready" : (manualSet.has(idx) ? "Done ✓" : "Mark done"),
+          disabled: s.done,
+          onClick: ev => {
+            ev.stopPropagation();
+            toggleGuideStepCheck(CURRENT_TAB, idx);
+          },
+        }),
+      ]),
+      el("div", { className: "gs-step-title", textContent: s.title }),
+      el("p", { className: "gs-step-desc", textContent: s.desc }),
+      el("div", { className: "gs-step-foot" }, [
+        s.btnLabel && s.onClick
+          ? el("button", {
+              type: "button",
+              className: `btn sm ${isActive ? "accent" : ""}`,
+              textContent: s.btnLabel,
+              onClick: ev => {
+                ev.stopPropagation();
+                GUIDE_ACTIVE_STEP = idx;
+                s.onClick();
+              },
+            })
+          : null,
+      ]),
+    ]);
+    grid.appendChild(stepEl);
+  });
+
+  const curStep = spec.steps[GUIDE_ACTIVE_STEP];
+  const tabIdx = GUIDE_TAB_ORDER.indexOf(CURRENT_TAB);
+  const nextTabId = tabIdx >= 0 && tabIdx + 1 < GUIDE_TAB_ORDER.length ? GUIDE_TAB_ORDER[tabIdx + 1] : null;
+  const isLastStepOnTab = GUIDE_ACTIVE_STEP >= spec.steps.length - 1;
+
+  const tourBar = el("div", { className: "gs-tour-bar" }, [
+    el("span", { className: "sub", textContent: `Active walkthrough: Step ${curStep.num} — ${curStep.title}` }),
+    el("div", { className: "row-actions" }, [
+      el("button", {
+        type: "button",
+        className: "btn sm",
+        textContent: "Prev",
+        disabled: GUIDE_ACTIVE_STEP === 0 && tabIdx <= 0,
+        onClick: () => {
+          if (GUIDE_ACTIVE_STEP > 0) {
+            GUIDE_ACTIVE_STEP -= 1;
+            renderPageGuide();
+          } else if (tabIdx > 0) {
+            switchTab(GUIDE_TAB_ORDER[tabIdx - 1]);
+          }
+        },
+      }),
+      curStep.onClick
+        ? el("button", {
+            type: "button",
+            className: "btn sm primary",
+            textContent: "Highlight target",
+            onClick: () => curStep.onClick(),
+          })
+        : null,
+      el("button", {
+        type: "button",
+        className: "btn sm",
+        textContent: isLastStepOnTab ? (nextTabId ? `Next room: ${GUIDE_TAB_LABELS[nextTabId]} ->` : "Finish tour") : "Next step ->",
+        onClick: () => safeAction(async () => {
+          if (!isLastStepOnTab) {
+            GUIDE_ACTIVE_STEP += 1;
+            renderPageGuide();
+          } else if (nextTabId) {
+            const dSet = new Set(getDismissedGuides());
+            if (dSet.has(nextTabId)) {
+              dSet.delete(nextTabId);
+              const res = await apiPost("/api/settings", { dismissedGuides: [...dSet] });
+              if (res && res.settings && STATE) STATE.settings = res.settings;
+            }
+            switchTab(nextTabId);
+          } else {
+            await setGuideDismissed(CURRENT_TAB, true);
+            showToast("Workspace interactive tour complete");
+          }
+        }),
+      }),
+    ]),
+  ]);
+
   host.appendChild(head);
+  host.appendChild(progLine);
+  host.appendChild(roomsBar);
   host.appendChild(grid);
+  host.appendChild(tourBar);
 }
 
 function selectStudySubtab(subName) {
@@ -1162,26 +1414,101 @@ function renderStudyTab() {
   populateEngineSelects();
   const chips = document.getElementById("study-pathway-chips");
   clearNode(chips);
-  (STATE.pathways || []).forEach(p => {
+  const pathways = STATE.pathways || [];
+  if (pathways.length === 0) {
+    chips.appendChild(el("span", { className: "sub", textContent: "No pathways yet — drop any subject syllabus or load a sample template." }));
     chips.appendChild(
       el("button", {
         type: "button",
-        className: `chip ${p.id === ACTIVE_PATHWAY_ID ? "active" : ""}`,
-        textContent: `${p.title} (${p.coveragePct}%)`,
-        onClick: () => { ACTIVE_PATHWAY_ID = p.id; renderStudyTab(); },
+        className: "btn sm",
+        textContent: "Fill sample syllabus",
+        onClick: () => loadSampleSyllabusTemplate(),
       })
     );
-  });
+  } else {
+    pathways.forEach(p => {
+      chips.appendChild(
+        el("button", {
+          type: "button",
+          className: `chip ${p.id === ACTIVE_PATHWAY_ID ? "active" : ""}`,
+          textContent: `${p.title} (${p.coveragePct}%)`,
+          onClick: () => { ACTIVE_PATHWAY_ID = p.id; renderStudyTab(); },
+        })
+      );
+    });
+  }
   renderActivePathway();
 }
 
 function renderActivePathway() {
   const pw = activePathway();
-  if (!pw) return;
+  const expBtn = document.getElementById("btn-syl-expand");
+  const colBtn = document.getElementById("btn-syl-collapse");
+  const rstBtn = document.getElementById("btn-reset-pathway");
+  const delBtn = document.getElementById("btn-del-pathway");
+  const progBox = document.querySelector("#studysub-checklist .syl-progress-big");
+  const searchWrap = document.getElementById("syl-search")?.closest(".search-field");
+  const host = document.getElementById("syl-sections");
+
+  if (!pw) {
+    document.getElementById("active-pw-title").textContent = "Clean workspace — zero hardcoded syllabus";
+    document.getElementById("active-pw-desc").textContent = "Drop your own course outline, certification guide, or reading plan above to track chapters in SQLite & Markdown.";
+    if (expBtn) expBtn.style.display = "none";
+    if (colBtn) colBtn.style.display = "none";
+    if (rstBtn) rstBtn.style.display = "none";
+    if (delBtn) delBtn.style.display = "none";
+    if (progBox) progBox.style.display = "none";
+    if (searchWrap) searchWrap.style.display = "none";
+
+    ["tut-subj", "pyq-subj", "chk-subj"].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      clearNode(sel);
+      sel.appendChild(el("option", { value: "General", textContent: "General / custom topic" }));
+    });
+
+    if (host) {
+      clearNode(host);
+      host.appendChild(
+        el("div", { className: "study-empty-state" }, [
+          el("h3", { textContent: "Start your first learning pathway" }),
+          el("p", {
+            className: "sub",
+            textContent: "Paste units, chapters, and goals into Drop syllabus to structure them offline or with your connected AI CLI / API key.",
+          }),
+          el("div", { className: "row-actions" }, [
+            el("button", {
+              type: "button",
+              className: "btn accent",
+              textContent: "Drop syllabus",
+              onClick: () => {
+                showPathwayBuilder(true);
+                document.getElementById("pw-title")?.focus();
+              },
+            }),
+            el("button", {
+              type: "button",
+              className: "btn",
+              textContent: "Try sample template",
+              onClick: () => loadSampleSyllabusTemplate(),
+            }),
+          ]),
+        ])
+      );
+    }
+    return;
+  }
+
+  if (expBtn) expBtn.style.display = "inline-flex";
+  if (colBtn) colBtn.style.display = "inline-flex";
+  if (rstBtn) rstBtn.style.display = "inline-flex";
+  if (delBtn) delBtn.style.display = "inline-flex";
+  if (progBox) progBox.style.display = "block";
+  if (searchWrap) searchWrap.style.display = "flex";
+
   document.getElementById("active-pw-title").textContent = pw.title;
   document.getElementById("active-pw-desc").textContent =
     (pw.description || "").replace(/\.$/, "") + (pw.targetDate ? ` · Target ${pw.targetDate}` : "");
-  document.getElementById("btn-del-pathway").style.display = pw.isBuiltin ? "none" : "inline-flex";
   document.getElementById("syl-summary").textContent = `${pw.completedTopics} / ${pw.totalTopics} topics completed`;
   document.getElementById("syl-rem").textContent = `${pw.remainingTopics} remaining`;
   document.getElementById("syl-pct").textContent = `${pw.coveragePct}%`;
@@ -1197,7 +1524,7 @@ function renderActivePathway() {
   });
 
   const q = (document.getElementById("syl-search").value || "").trim().toLowerCase();
-  const host = document.getElementById("syl-sections");
+  if (!host) return;
   clearNode(host);
 
   units.forEach(u => {
@@ -4054,69 +4381,198 @@ function renderSettingsTab() {
   setVal("set-transcribe-bin", s.localTranscribeBin);
   setVal("set-ingest-bin", s.obsidianIngestBin);
   setVal("set-ingest-env", s.legacyIngestEnv);
+  setVal("set-plugin-registry", s.pluginRegistryUrl);
 
   try {
     localStorage.setItem("hg_gate_intro", s.gateIntroEnabled !== false ? "1" : "0");
   } catch (e) {}
 }
 
+function setPluginTab(tabName) {
+  PLUGIN_TAB = ["store", "inst", "sdk"].includes(tabName) ? tabName : "store";
+  const tabs = { store: "btn-plg-tab-store", inst: "btn-plg-tab-inst", sdk: "btn-plg-tab-sdk" };
+  const views = { store: "plg-view-store", inst: "plg-view-inst", sdk: "plg-view-sdk" };
+  Object.entries(tabs).forEach(([k, id]) => {
+    const b = document.getElementById(id);
+    const active = k === PLUGIN_TAB;
+    if (b) {
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    }
+  });
+  Object.entries(views).forEach(([k, id]) => {
+    const v = document.getElementById(id);
+    if (v) v.style.display = k === PLUGIN_TAB ? "block" : "none";
+  });
+}
+
+function openAddPluginModal(prefillSource = "") {
+  const m = document.getElementById("plg-modal");
+  if (!m) return;
+  const srcInp = document.getElementById("plg-install-src");
+  const subInp = document.getElementById("plg-install-subdir");
+  const ovChk = document.getElementById("plg-install-overwrite");
+  const st = document.getElementById("plg-modal-status");
+  if (srcInp && prefillSource) srcInp.value = prefillSource;
+  if (subInp && !prefillSource) subInp.value = "";
+  if (ovChk) ovChk.checked = false;
+  if (st) st.textContent = "Zero secrets shared with plugins";
+  m.style.display = "flex";
+  setTimeout(() => srcInp?.focus(), 40);
+}
+
+function closeAddPluginModal() {
+  const m = document.getElementById("plg-modal");
+  if (m) m.style.display = "none";
+}
+
 function renderPluginsSection() {
   const list = document.getElementById("plugins-list");
+  const storeGrid = document.getElementById("plg-store-grid");
   const dirLbl = document.getElementById("plugins-dir-label");
   if (!list || !STATE) return;
   if (dirLbl) dirLbl.textContent = `Plugins folder: ${STATE.pluginsDir || ""}`;
-  clearNode(list);
+
   const plugins = STATE.plugins || [];
+  const storeCat = PLUGIN_STORE_OVERRIDE || STATE.pluginStore || { items: [] };
+  const storeItems = storeCat.items || [];
+
+  const instBtn = document.getElementById("btn-plg-tab-inst");
+  const storeBtn = document.getElementById("btn-plg-tab-store");
+  if (instBtn) instBtn.textContent = `Installed (${plugins.length})`;
+  if (storeBtn) storeBtn.textContent = `Plugin store (${storeItems.length})`;
+  setPluginTab(PLUGIN_TAB);
+
+  clearNode(list);
   if (plugins.length === 0) {
-    list.appendChild(el("div", { className: "sub", textContent: "No community plugins installed yet — copy verified plugins into the folder above or scaffold one below" }));
+    list.appendChild(
+      el("div", { className: "row-actions", style: "padding:8px 0;" }, [
+        el("span", { className: "sub", textContent: "No community plugins installed yet — browse Plugin store or click + Add plugin." }),
+        el("button", { type: "button", className: "btn sm", textContent: "Browse Plugin store", onClick: () => setPluginTab("store") }),
+      ])
+    );
+  } else {
+    plugins.forEach(pl => {
+      const trustCls = pl.trustStatus === "trusted" ? "ok" : (pl.trustStatus === "tampered" || pl.trustStatus === "invalid" ? "warn" : "");
+      list.appendChild(
+        el("div", { className: `plugin-row ${pl.trustStatus === "tampered" ? "is-tampered" : ""}` }, [
+          el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+            el("div", null, [
+              el("strong", { textContent: `${pl.name} (${pl.id})` }),
+              el("span", { className: "count-mono", style: "margin-left:8px;", textContent: `v${pl.version} · ${pl.author}` }),
+              pl.description ? el("div", { className: "sub", style: "margin-top:4px;", textContent: pl.description }) : null,
+            ]),
+            el("div", { className: "row-actions" }, [
+              el("span", { className: `pill ${trustCls}`, textContent: pl.trustStatus }),
+              el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: "Validate",
+                onClick: () => safeAction(async () => {
+                  const res = await apiPost("/api/plugins/validate", { pluginId: pl.id });
+                  if (res.ok) showToast(`Plugin '${pl.id}' passed schema, AST & sandbox checks`);
+                  else showToast(`Validation failed: ${(res.report && res.report.errors || []).join("; ")}`);
+                  await refreshState();
+                }),
+              }),
+              el("button", {
+                type: "button",
+                className: `btn sm ${pl.enabled ? "danger" : "accent"}`,
+                textContent: pl.enabled ? "Disable" : "Trust & enable",
+                onClick: () => safeAction(async () => {
+                  if (!pl.enabled) {
+                    const ok = confirm(`Enable '${pl.name}' (${pl.id})?\nPermissions: ${(pl.permissions || []).join(", ") || "none"}\nSHA-256: ${(pl.currentHash || "").slice(0, 16)}`);
+                    if (!ok) return;
+                  }
+                  await apiPost("/api/plugins/toggle", { pluginId: pl.id, enabled: !pl.enabled });
+                  showToast(`${pl.id} ${!pl.enabled ? "trusted & enabled" : "disabled"}`);
+                  await refreshState();
+                }),
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm danger",
+                textContent: "Remove",
+                onClick: () => safeAction(async () => {
+                  if (!confirm(`Uninstall plugin '${pl.name}' (${pl.id})?`)) return;
+                  await apiPost("/api/plugins/remove", { pluginId: pl.id });
+                  showToast(`Removed '${pl.id}'`);
+                  await refreshState();
+                }),
+              }),
+            ]),
+          ]),
+          el("div", { className: "chips" }, [
+            el("span", { className: "count-mono", textContent: `sha256:${(pl.currentHash || "").slice(0, 14)}` }),
+            ...(pl.permissions || []).map(prm => el("span", { className: "pill", textContent: prm })),
+          ]),
+          (pl.errors && pl.errors.length > 0)
+            ? el("div", { className: "cmd-warn-note", textContent: pl.errors.join(" | ") })
+            : null,
+        ])
+      );
+    });
+  }
+
+  if (!storeGrid) return;
+  clearNode(storeGrid);
+  const q = (document.getElementById("plg-store-search")?.value || "").trim().toLowerCase();
+  const filteredStore = q
+    ? storeItems.filter(it =>
+        `${it.id} ${it.name} ${it.category} ${it.author} ${it.description} ${(it.tags || []).join(" ")}`.toLowerCase().includes(q)
+      )
+    : storeItems;
+  if (filteredStore.length === 0) {
+    storeGrid.appendChild(el("div", { className: "sub", textContent: "No store plugins matched that filter" }));
     return;
   }
-  plugins.forEach(pl => {
-    const trustCls = pl.trustStatus === "trusted" ? "ok" : (pl.trustStatus === "tampered" || pl.trustStatus === "invalid" ? "warn" : "");
-    list.appendChild(
-      el("div", { className: `plugin-row ${pl.trustStatus === "tampered" ? "is-tampered" : ""}` }, [
-        el("div", { className: "card-head", style: "margin-bottom:0;" }, [
+  filteredStore.forEach(item => {
+    const repoLink = item.repoUrl && String(item.repoUrl).startsWith("https://")
+      ? el("a", { className: "btn sm", href: item.repoUrl, target: "_blank", rel: "noopener noreferrer", textContent: "Docs / Source" })
+      : null;
+    const statusBadge = item.installed
+      ? el("span", { className: `pill ${item.trustStatus === "trusted" ? "ok" : ""}`, textContent: `Installed (${item.trustStatus})` })
+      : el("span", { className: "pill", textContent: item.bundled ? "Verified starter" : "Community URL" });
+
+    storeGrid.appendChild(
+      el("div", { className: "store-item" }, [
+        el("div", { className: "store-item-head" }, [
           el("div", null, [
-            el("strong", { textContent: `${pl.name} (${pl.id})` }),
-            el("span", { className: "count-mono", style: "margin-left:8px;", textContent: `v${pl.version} · ${pl.author}` }),
-            pl.description ? el("div", { className: "sub", style: "margin-top:4px;", textContent: pl.description }) : null,
+            el("div", { className: "chips", style: "margin-bottom:4px;" }, [
+              el("span", { className: "pill", textContent: item.category || "Community" }),
+              statusBadge,
+            ]),
+            el("strong", { textContent: item.name }),
+            el("span", { className: "count-mono", style: "margin-left:8px;", textContent: `v${item.version} · ${item.author}` }),
           ]),
+        ]),
+        el("p", { className: "sub", style: "margin:0;line-height:1.45;", textContent: item.description }),
+        el("div", { className: "store-item-foot" }, [
+          el("div", { className: "chips" }, (item.permissions || []).map(p => el("span", { className: "pill", textContent: p }))),
           el("div", { className: "row-actions" }, [
-            el("span", { className: `pill ${trustCls}`, textContent: pl.trustStatus }),
-            el("button", {
-              type: "button",
-              className: "btn sm",
-              textContent: "Validate",
-              onClick: () => safeAction(async () => {
-                const res = await apiPost("/api/plugins/validate", { pluginId: pl.id });
-                if (res.ok) showToast(`Plugin '${pl.id}' passed schema, AST & sandbox checks`);
-                else showToast(`Validation failed: ${(res.report && res.report.errors || []).join("; ")}`);
-                await refreshState();
-              }),
-            }),
-            el("button", {
-              type: "button",
-              className: `btn sm ${pl.enabled ? "danger" : "accent"}`,
-              textContent: pl.enabled ? "Disable" : "Trust & enable",
-              onClick: () => safeAction(async () => {
-                if (!pl.enabled) {
-                  const ok = confirm(`Enable '${pl.name}' (${pl.id})?\nPermissions: ${(pl.permissions || []).join(", ") || "none"}\nSHA-256: ${(pl.currentHash || "").slice(0, 16)}`);
-                  if (!ok) return;
-                }
-                await apiPost("/api/plugins/toggle", { pluginId: pl.id, enabled: !pl.enabled });
-                showToast(`${pl.id} ${!pl.enabled ? "trusted & enabled" : "disabled"}`);
-                await refreshState();
-              }),
-            }),
+            repoLink,
+            item.installed
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm",
+                  textContent: "Manage",
+                  onClick: () => setPluginTab("inst"),
+                })
+              : el("button", {
+                  type: "button",
+                  className: "btn sm accent",
+                  textContent: "Install",
+                  onClick: () => safeAction(async () => {
+                    const src = item.bundled ? item.id : `store:${item.id}`;
+                    const res = await apiPost("/api/plugins/install", { source: src });
+                    if (res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
+                    PLUGIN_TAB = "inst";
+                    showToast(`Installed '${item.name}' — review permissions & click Trust & enable`);
+                    await refreshState();
+                  }),
+                }),
           ]),
         ]),
-        el("div", { className: "chips" }, [
-          el("span", { className: "count-mono", textContent: `sha256:${(pl.currentHash || "").slice(0, 14)}` }),
-          ...(pl.permissions || []).map(prm => el("span", { className: "pill", textContent: prm })),
-        ]),
-        (pl.errors && pl.errors.length > 0)
-          ? el("div", { className: "cmd-warn-note", textContent: pl.errors.join(" | ") })
-          : null,
       ])
     );
   });
@@ -4339,9 +4795,9 @@ function wireStaticListeners() {
   }));
   document.getElementById("btn-del-pathway").addEventListener("click", () => safeAction(async () => {
     const pw = activePathway();
-    if (!pw || pw.isBuiltin || !confirm(`Delete pathway "${pw.title}"?`)) return;
+    if (!pw || !confirm(`Delete pathway "${pw.title}"?`)) return;
     await apiPost("/api/study/pathway/delete", { pathwayId: pw.id });
-    ACTIVE_PATHWAY_ID = "gate-cs-2027";
+    ACTIVE_PATHWAY_ID = "";
     showToast("Pathway deleted");
     await refreshState();
   }));
@@ -4366,7 +4822,7 @@ function wireStaticListeners() {
   const doTutor = mode => safeAction(async () => {
     const pw = activePathway();
     await apiPost("/api/tutor", {
-      pathwayId: pw ? pw.id : "gate-cs-2027",
+      pathwayId: pw ? pw.id : "general-study",
       subject: document.getElementById("tut-subj").value,
       topics: document.getElementById("tut-topics").value.trim(),
       engine: document.getElementById("tut-engine").value,
@@ -4384,7 +4840,7 @@ function wireStaticListeners() {
   const doPyq = mode => safeAction(async () => {
     const pw = activePathway();
     await apiPost("/api/generate-pyq", {
-      pathwayId: pw ? pw.id : "gate-cs-2027",
+      pathwayId: pw ? pw.id : "general-study",
       subject: document.getElementById("pyq-subj").value,
       topics: document.getElementById("pyq-topics").value.trim(),
       hard: Number(document.getElementById("pyq-hard").value || 0),
@@ -4413,7 +4869,7 @@ function wireStaticListeners() {
       });
     }
     await apiPost("/api/check-solution", {
-      pathwayId: pw ? pw.id : "gate-cs-2027",
+      pathwayId: pw ? pw.id : "general-study",
       subject: document.getElementById("chk-subj").value,
       topic: document.getElementById("chk-topic").value.trim(),
       question: document.getElementById("chk-question").value.trim(),
@@ -4429,7 +4885,7 @@ function wireStaticListeners() {
   document.getElementById("btn-chk-interactive").addEventListener("click", () => doChecker("interactive"));
   document.getElementById("btn-chk-bg").addEventListener("click", () => doChecker("background"));
 
-  document.getElementById("btn-rt-sprint").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/template", { name: "gate_sprint" }); await loadSchedule(); }));
+  document.getElementById("btn-rt-sprint").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/template", { name: "study_sprint" }); await loadSchedule(); }));
   document.getElementById("btn-rt-clean").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/template", { name: "clean_slate" }); await loadSchedule(); }));
   document.getElementById("btn-rt-parkall").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/day", { day: SCHED_DATA.selectedDay, action: "parkAll" }); await loadSchedule(); }));
   document.getElementById("btn-rt-restoreall").addEventListener("click", () => safeAction(async () => { await apiPost("/api/schedule/day", { day: SCHED_DATA.selectedDay, action: "restoreAll" }); await loadSchedule(); }));
@@ -4770,9 +5226,11 @@ function wireStaticListeners() {
     const tBin = document.getElementById("set-transcribe-bin")?.value.trim();
     const iBin = document.getElementById("set-ingest-bin")?.value.trim();
     const iEnv = document.getElementById("set-ingest-env")?.value.trim();
+    const pReg = document.getElementById("set-plugin-registry")?.value.trim();
     if (tBin) payload.localTranscribeBin = tBin;
     if (iBin) payload.obsidianIngestBin = iBin;
     if (iEnv) payload.legacyIngestEnv = iEnv;
+    if (pReg !== undefined) payload.pluginRegistryUrl = pReg;
 
     await apiPost("/api/settings", payload);
     try {
@@ -4887,7 +5345,41 @@ function wireStaticListeners() {
     await refreshState();
   }));
 
-  // Plugin SDK listeners
+  // Plugin SDK, Store & Add Modal listeners
+  document.getElementById("btn-plg-tab-store")?.addEventListener("click", () => setPluginTab("store"));
+  document.getElementById("btn-plg-tab-inst")?.addEventListener("click", () => setPluginTab("inst"));
+  document.getElementById("btn-plg-tab-sdk")?.addEventListener("click", () => setPluginTab("sdk"));
+  document.getElementById("btn-plg-add")?.addEventListener("click", () => openAddPluginModal());
+  document.getElementById("btn-plg-close")?.addEventListener("click", closeAddPluginModal);
+  document.getElementById("plg-modal")?.addEventListener("click", ev => {
+    if (ev.target && ev.target.id === "plg-modal") closeAddPluginModal();
+  });
+  document.getElementById("plg-store-search")?.addEventListener("input", renderPluginsSection);
+  document.getElementById("btn-plg-store-refresh")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiGet("/api/plugins/store?refresh=1");
+    PLUGIN_STORE_OVERRIDE = res;
+    if (STATE) STATE.pluginStore = res;
+    renderPluginsSection();
+    showToast(res.warning ? res.warning : `Refreshed store catalog (${(res.items || []).length} plugins)`);
+  }));
+  document.getElementById("btn-plg-install-submit")?.addEventListener("click", () => safeAction(async () => {
+    const src = document.getElementById("plg-install-src").value.trim();
+    const sub = document.getElementById("plg-install-subdir").value.trim();
+    const ow = Boolean(document.getElementById("plg-install-overwrite").checked);
+    const st = document.getElementById("plg-modal-status");
+    if (st) st.textContent = "Validating & sandbox-probing...";
+    try {
+      const res = await apiPost("/api/plugins/install", { source: src, subdir: sub, overwrite: ow });
+      if (res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
+      closeAddPluginModal();
+      PLUGIN_TAB = "inst";
+      showToast(`Installed '${res.plugin.id}' — review & click Trust & enable`);
+      await refreshState();
+    } catch (err) {
+      if (st) st.textContent = String(err.message || err);
+      throw err;
+    }
+  }));
   document.getElementById("btn-plg-init")?.addEventListener("click", () => safeAction(async () => {
     const res = await apiPost("/api/plugins/init", {
       pluginId: document.getElementById("plg-init-id").value.trim(),
@@ -4896,6 +5388,7 @@ function wireStaticListeners() {
     });
     document.getElementById("plg-init-id").value = "";
     document.getElementById("plg-init-name").value = "";
+    PLUGIN_TAB = "inst";
     showToast(`Scaffolded starter plugin at ${res.path}`);
     await refreshState();
   }));
@@ -4978,7 +5471,11 @@ function wireStaticListeners() {
       const cwdMod = document.getElementById("cwd-modal");
       const acctMod = document.getElementById("acct-modal");
       const pkgMod = document.getElementById("pkg-modal");
-      if (pkgMod && pkgMod.style.display !== "none") {
+      const plgMod = document.getElementById("plg-modal");
+      if (plgMod && plgMod.style.display !== "none") {
+        ev.preventDefault();
+        closeAddPluginModal();
+      } else if (pkgMod && pkgMod.style.display !== "none") {
         ev.preventDefault();
         closePkgModal();
       } else if (acctMod && acctMod.style.display !== "none") {

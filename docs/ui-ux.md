@@ -1,16 +1,17 @@
 # UI, Design System & Interaction Language
 
-Hell'sGate's frontend is crafted with pure, zero-bundler HTML/CSS/JS under [`src/hellgate/static/`](../src/hellgate/static/) following strict **unslop** design principles: warm Basalt neutrals, Chalk Bone ink typography, a single Threshold Ember signal accent, tabular alignment, and keyboard-first responsiveness.
+Hell'sGate's frontend is crafted with pure, zero-bundler HTML/CSS/JS under [`src/hellgate/static/`](../src/hellgate/static/) refined through **Impeccable** and **unslop** design standards: self-hosted editorial typography (`Newsreader` + `IBM Plex Sans`), warm Basalt neutrals, Chalk Bone ink, a single Threshold Ember signal accent, flat hairline-divided layout cards, tabular alignment, and keyboard-first responsiveness.
 
 ---
 
-## 1. Visual Hierarchy & Color System
+## 1. Visual Hierarchy, Typography & Color System
 
 Full token and logo specs live in [`docs/BRANDING.md`](BRANDING.md). Summary:
 
+- **Self-Hosted Editorial & UI Typography (`src/hellgate/static/fonts/`):** Served locally with zero external CDN requests — `--display: "Newsreader"` (`400`/`500`) for balanced display headlines, `--sans: "IBM Plex Sans"` (`400`/`600`) for body copy & high-legibility controls, and `--mono: "JetBrains Mono"` / local monospace fallbacks (`font-variant-numeric: tabular-nums`) for telemetry, paths, and quotas.
 - **Obsidian & Basalt Surfaces:** `#0C0B0B` sidebar rail (`--bg-deep`), `#121010` canvas (`--bg`), `#191716` elevated cards (`--surface`), `#23201E` interactive inputs/hover states (`--surface-2`).
 - **High-Contrast Text & Single Accent:** `#EFEAE4` Chalk Bone (`--text`), `#BDB5AD` secondary text (`--text-2`), `#EA622C` Threshold Ember (`--accent`), `#F3885C` AA-accessible Ember eyebrow text (`--accent-text`), `#48B884` / `#6CD09E` Jade success, `#DF6159` / `#F2948E` Crimson danger/cooldown.
-- **No AI Slop:** Zero pulsing gradient borders, zero blurred glowing blobs, zero emoji labels in UI chrome, zero `innerHTML` HTML-string assembly on user notes or plugin widgets.
+- **Craft Floor & Zero AI Slop:** Zero pulsing gradient borders, zero blurred glowing blobs, zero side-stripe callouts, zero cards-inside-cards (using clean hairline dividers instead), minimum `11px` functional UI text, balanced headings (`text-wrap: balance`), and zero `innerHTML` HTML-string assembly on user notes or plugin widgets.
 
 ---
 
@@ -34,9 +35,9 @@ Opening a fresh Hell'sGate window plays the three-act **Split-Portal** reveal (~
 
 ---
 
-## 4. Onboarding Guides & Settings Toggles
+## 4. Interactive Guided Tour & Settings Toggles
 
-- **Per-Page Get Started Guides (`dismissedGuides`):** Every dashboard section (`overview`, `study`, `routine`, `vaults`, `commands`, `agents`, `settings`) offers a 3-step contextual guide with readiness pills and direct quick-action buttons. Dismiss individual guides or toggle them globally from the header **`Guide` / `Get started`** button or **Settings -> Show all page guides / Hide all page guides**.
+- **Interactive Walkthrough & Target Spotlighting (`renderPageGuide`, `spotlightTarget`):** Every dashboard room (`Overview`, `Study Hub`, `Routine`, `Notes`, `Commands`, `Agents`, `Settings`) provides an interactive 3-step onboarding walkthrough with live setup progress bars (`N/21 workspace ready`), clickable cross-room tour pills, manual **`Mark done`** step checks alongside auto-detected readiness, **`Prev` / `Next ->` / `Highlight target`** spotlight rings on live UI controls, and 1-click **`Fill sample syllabus`** template loading. Toggle per page cleanly from the header **`Guide` / `Get started`** button or **Settings -> Show all page guides / Hide all page guides**.
 - **Runtime Toggles (`settings.json`):** Prompt for launch directory on every terminal launch (`askLaunchDirOnEveryLaunch`), share main AGY conversation history (`shareAgentHistory`), cold-launch gate intro (`gateIntroEnabled`), Study Markdown sync (`syncPathwaysToMarkdown`), Obsidian deep-links (`obsidianMode`), remember active tab (`rememberLastTab` via `localStorage.hg_last_tab`), and local anonymized crash capture (`crashCollectionEnabled`).
 
 ---

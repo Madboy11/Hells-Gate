@@ -1,0 +1,48 @@
+name: Sync Wiki
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/wiki/**"
+      - ".github/workflows/wiki-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wiki:
+    name: Push docs/wiki to GitHub Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Sync docs/wiki/*.md to GitHub Wiki git remote
+        shell: bash
+        run: |
+          set -euo pipefail
+          WIKI_REMOTE="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git"
+          TMP_DIR="$(mktemp -d)"
+
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote "$WIKI_REMOTE" >/dev/null 2>&1; then
+            echo "::notice::GitHub Wiki git repository is not initialized yet. Visit https://github.com/${{ github.repository }}/wiki and click 'Create the first page' once, then re-run this workflow."
+            exit 0
+          fi
+
+          git clone "$WIKI_REMOTE" "$TMP_DIR/wiki"
+          rm -f "$TMP_DIR/wiki/"*.md
+          cp docs/wiki/*.md "$TMP_DIR/wiki/"
+          cd "$TMP_DIR/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git add -A
+            git commit -m "docs(wiki): sync wiki pages from main (${GITHUB_SHA::7})"
+            git push origin HEAD
+          else
+            echo "Wiki pages are already up to date."
+          fi

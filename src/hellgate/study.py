@@ -1,4 +1,4 @@
-"""Study Pathways engine: GATE CS 2027 seed, AI Drop-Syllabus Pathway Builder, Tutor, Quiz & Checker."""
+"""Study Pathways engine: Drop-Syllabus AI & offline Pathway Builder, Tutor, Quiz & Checker."""
 from __future__ import annotations
 
 import json
@@ -90,7 +90,7 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
 
 
 class StudyManager:
-    """Manages study pathways (GATE + user-dropped custom pathways), progress, and AI workflows."""
+    """Manages study pathways, topic progress, Markdown sync, and AI study workflows."""
 
     def __init__(self, db: Database, router: TaskRouter) -> None:
         self.db = db
@@ -200,11 +200,9 @@ class StudyManager:
 
     def delete_pathway(self, pathway_id: str) -> None:
         with self.db.connect() as conn:
-            row = conn.execute("SELECT is_builtin FROM pathways WHERE id = ?", (pathway_id,)).fetchone()
+            row = conn.execute("SELECT id FROM pathways WHERE id = ?", (pathway_id,)).fetchone()
             if not row:
                 raise ValueError(f"Pathway not found: {pathway_id}")
-            if row["is_builtin"]:
-                raise ValueError("Built-in GATE CS 2027 pathway cannot be deleted (use Reset Progress instead).")
             conn.execute("DELETE FROM pathways WHERE id = ?", (pathway_id,))
 
     def generate_structured_draft(

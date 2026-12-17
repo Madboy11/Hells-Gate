@@ -126,9 +126,19 @@ def build_parser() -> argparse.ArgumentParser:
     sk_inst.add_argument("--force", action="store_true", help="Overwrite existing matching skill folders")
     sk_inst.add_argument("--json", action="store_true")
 
-    s_plg = sub.add_parser("plugin", help="Community Plugin SDK: init, validate, enable/disable, list")
+    s_plg = sub.add_parser("plugin", help="Community Plugin SDK: store, install, init, validate, enable/disable, list")
     plg_sub = s_plg.add_subparsers(dest="plugin_cmd", required=True)
     plg_sub.add_parser("list", help="List installed community plugins and trust hashes")
+    plg_store = plg_sub.add_parser("store", help="Browse available Community Plugin Store entries")
+    plg_store.add_argument("--refresh", action="store_true", help="Fetch remote GitHub plugin registry updates")
+    plg_store.add_argument("--json", action="store_true")
+    plg_inst = plg_sub.add_parser("install", help="Install a plugin from Store ID, owner/repo, HTTPS archive, or local path")
+    plg_inst.add_argument("source", help="Store plugin ID, GitHub URL, owner/repo, .zip/.tar.gz URL, or local directory")
+    plg_inst.add_argument("--subdir", default="", help="Optional subfolder inside repo or archive")
+    plg_inst.add_argument("--force", action="store_true", help="Overwrite if plugin ID is already installed")
+    plg_inst.add_argument("--json", action="store_true")
+    plg_rm = plg_sub.add_parser("remove", help="Uninstall a community plugin cleanly")
+    plg_rm.add_argument("plugin_id")
     plg_init = plg_sub.add_parser("init", help="Scaffold a new community plugin starter project")
     plg_init.add_argument("plugin_id")
     plg_init.add_argument("--dir", default=".")
@@ -396,6 +406,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Plugins directory: {app.paths.plugins_dir}")
             for pl in app.plugins.list_plugins():
                 print(f"{pl['id']:<28} {pl['trustStatus']:<10} enabled={pl['enabled']} perms={','.join(pl['permissions'])}")
+            return 0
+        if args.plugin_cmd == "store":
+            cat = app.plugins.list_store_catalog(refresh=bool(args.refresh), registry_url=str(load_settings(app.paths).get("pluginRegistryUrl") or ""))
+            if args.json:
+                print(json.dumps(cat, indent=2))
+                return 0
+            print(f"{cat['registryName']} ({len(cat['items'])} plugins)")
+            if cat.get("warning"):
+                print(f"Note: {cat['warning']}")
+            for it in cat["items"]:
+                st = f"installed:{it['trustStatus']}" if it["installed"] else ("bundled" if it["bundled"] else "remote")
+                print(f"  {it['id']:<24} v{it['version']:<7} [{st}]  {it['name']} — {it['description']}")
+            return 0
+        if args.plugin_cmd == "install":
+            reg_u = str(load_settings(app.paths).get("pluginRegistryUrl") or "")
+            pl = app.plugins.install_plugin_from_source(args.source, subdir=args.subdir, overwrite=bool(args.force), registry_url=reg_u)
+            if args.json:
+                print(json.dumps(pl, indent=2))
+                return 0
+            print(f"Installed '{pl['id']}' v{pl['version']} (status={pl['trustStatus']}, sha256={pl['currentHash'][:16]})")
+            print(f"Review permissions ({', '.join(pl['permissions']) or 'none'}), then run: hellgate plugin enable {pl['id']}")
+            return 0
+        if args.plugin_cmd == "remove":
+            app.plugins.remove_plugin(args.plugin_id)
+            print(f"Removed plugin '{args.plugin_id}'")
             return 0
         if args.plugin_cmd == "init":
             created = scaffold_plugin(Path(args.dir), args.plugin_id, name=args.name)

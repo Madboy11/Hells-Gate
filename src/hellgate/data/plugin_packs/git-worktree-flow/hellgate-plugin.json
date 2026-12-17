@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "git-worktree-flow",
+  "name": "Git Worktree & PR Flow",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hell'sGate Community",
+  "license": "MIT",
+  "description": "Parallel git worktree helpers, reflog rescue commands, PR review checkout, and branch hygiene overview widget.",
+  "permissions": ["commands:contribute", "ui:widget"],
+  "entrypoints": {
+    "python": "plugin.py",
+    "commands": "commands.json"
+  }
+}

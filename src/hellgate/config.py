@@ -145,6 +145,7 @@ def default_settings() -> dict[str, Any]:
         "launchCwd": "",
         "recentLaunchCwds": [],
         "dismissedGuides": [],
+        "pluginRegistryUrl": "",
         "localTranscribeBin": str(Path.home() / ".local" / "bin" / "local-transcribe"),
         "obsidianIngestBin": str(Path.home() / ".local" / "bin" / "obsidian-ingest"),
         "legacyIngestEnv": str(Path.home() / ".config" / "obsidian-ingest" / "env"),
@@ -210,6 +211,11 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
         elif k in ("crashCollectionEnabled", "shareAgentHistory", "askLaunchDirOnEveryLaunch", "gateIntroEnabled", "rememberLastTab", "syncPathwaysToMarkdown", "obsidianMode"):
             cur[k] = bool(v)
+        elif k == "pluginRegistryUrl":
+            u = str(v or "").strip()
+            if u and not u.startswith("https://"):
+                raise ValueError("Custom plugin registry URL must start with https://")
+            cur[k] = u
         else:
             cur[k] = v
     atomic_write_text(paths.settings_path, json.dumps(cur, indent=2) + "\n")

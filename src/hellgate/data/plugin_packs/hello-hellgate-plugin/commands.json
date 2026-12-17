@@ -1,0 +1,15 @@
+[
+  {
+    "id": "hello-hellgate-doctor",
+    "category": "Hello Hell'sGate",
+    "title": "Quick workspace status check",
+    "summary": "Check Git status and current directory disk usage safely.",
+    "linux": "git status -sb && df -h .",
+    "macos": "git status -sb && df -h .",
+    "windowsPs": "git status -sb; Get-PSDrive -PSProvider FileSystem",
+    "windowsCmd": "git status -sb",
+    "flags": ["-sb: compact branch tracking status"],
+    "risk": "safe",
+    "tags": ["hello-hellgate-plugin", "sample", "status"]
+  }
+]

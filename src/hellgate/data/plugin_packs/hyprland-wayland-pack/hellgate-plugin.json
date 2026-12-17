@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "hyprland-wayland-pack",
+  "name": "Hyprland & Wayland Rice Kit",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hell'sGate Community",
+  "license": "MIT",
+  "description": "Hyprland compositor live clients/monitors diagnostics, XDG portal reload, PipeWire recovery, and bar status card.",
+  "permissions": ["commands:contribute", "ui:widget"],
+  "entrypoints": {
+    "python": "plugin.py",
+    "commands": "commands.json"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "docker-ops-pack",
+  "name": "Docker & Compose Ops Pack",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hell'sGate Community",
+  "license": "MIT",
+  "description": "Cross-OS Docker & Compose cleanup, live log tailing, volume inspection, and sandboxed readiness widget.",
+  "permissions": ["commands:contribute", "ui:widget"],
+  "entrypoints": {
+    "python": "plugin.py",
+    "commands": "commands.json"
+  }
+}

@@ -24,8 +24,11 @@ HellGate/
 │   ├── ISSUE_TEMPLATE/            # bug_report.yml, feature_request.yml, config.yml
 │   └── workflows/
 │       ├── ci.yml                 # 6-target OS × Python matrix (Ubuntu/macOS/Windows × 3.11/3.12)
-│       └── docs-sync.yml          # Automated Markdown relative link & media validator
-├── docs/                          # Full 0-to-100% guides + docs/media/ showcase screenshots
+│       ├── docs-sync.yml          # Automated Markdown relative link & media validator
+│       └── wiki-sync.yml          # Syncs docs/wiki/*.md to GitHub Wiki on push
+├── docs/                          # Full 0-to-100% guides, docs/wiki/ pages & docs/media/ screenshots
+├── registry/
+│   └── community-plugins.json     # Public Community Plugin Store index (GitHub PR submissions)
 ├── examples/
 │   └── hello-hellgate-plugin/     # Working reference plugin implementing Community Plugin SDK v1
 ├── references/                    # Pinned contracts (HTTP/SQLite, OS spec, Agent CLIs, LLM HTTP APIs)
@@ -42,7 +45,7 @@ HellGate/
 |---|---|
 | `cli.py` | CLI entry point exposing `hellgate` & `hellsgate` (`serve`, `open`, `toggle`, `doctor`, `install-service`, `uninstall-service`, `migrate`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) |
 | `config.py` | OS-native `AppPaths` (`resolve_paths`), `--root` and env var overrides (`HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_CACHE_DIR`, `HELLGATE_HOST`, `HELLGATE_PORT`), atomic writes & validated `settings.json` (`default_settings`) |
-| `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS`, `DEFAULT_TASK_ROUTES`, built-in GATE CS 2027 seeding |
+| `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS` & `DEFAULT_TASK_ROUTES` defaults |
 | `server.py` | Loopback `ThreadingHTTPServer`, CORS & `Origin` / `Sec-Fetch-Site` mutation protection, CSP/security headers, background `JobRunner`, JSON endpoints & bundled static delivery |
 | `service.py` | Cross-platform user daemon installer (`systemd --user` on Linux, `LaunchAgent` on macOS, Scheduled Task via `pythonw.exe` on Windows) |
 | `webapp.py` | Chromium/Brave/Chrome/Edge `--app=` launcher and single-instance `toggle_webapp()` (Hyprland `special:hellsgate` minimize/restore + cross-OS window detection) |
@@ -53,7 +56,7 @@ HellGate/
 
 | File | Responsibility |
 |---|---|
-| `study.py` | Study Pathways engine: `parse_outline_text` offline parser, AI Drop-Syllabus structuring/save, GATE CS 2027 & custom pathways, topic progress toggles, Markdown sync, AI Tutor, Quiz/PYQ & Solution Grader |
+| `study.py` | Study Pathways engine: `parse_outline_text` offline parser, AI Drop-Syllabus structuring/save, custom learning tracks, topic progress toggles, Markdown sync, AI Tutor, Quiz/PYQ & Solution Grader |
 | `platforms.py` | Installed-only CLI detection (`find_binary`), platform connect/disconnect/binary override, isolated profile creation/deletion with skill & MCP linking (`sync_platform_profile_assets`), `agy-cli-manager` quota/cooldown telemetry, interactive OAuth/CLI auth (`run_account_auth_blocking`), `toggle_shared_history()`, and terminal launch execution |
 | `keys.py` | External API Key registry & direct HTTPS LLM callers (`gemini`, `openai`, `anthropic`, `openrouter`, `openai-compatible`), provider connection test, and Task Routing Matrix persistence |
 | `router.py` | Resolves any of the 7 Task Routing Matrix slots (`resolve_target`) into either a connected CLI execution (`execute_text` / `launch_interactive`) or an External API key HTTP call |
@@ -63,18 +66,18 @@ HellGate/
 | `graph.py` | `build_knowledge_and_agent_graph()`: parses `[[wikilinks]]`, Markdown links, and Canvas connections; correlates live running agent PIDs, AGY brain transcripts, OpenCode sessions, Obsidian daily logs, and `agent_sessions` launches |
 | `commands.py` | `CommandDictionaryManager`: 88+ built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), **33 clickable install-to-uninstall package playbooks** (`data/packages_directory.json`), custom commands, favorites & plugin packs |
 | `skills.py` | Bundled AI Agent Skills registry (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) & cross-agent installer (`~/.agents/skills`, etc.) |
-| `plugins.py` | Zero-trust Community Plugin SDK (`PluginManager`): manifest validation, AST security scanner, SHA-256 tamper pinning, isolated `python -I` subprocess runner (`5s` timeout), and starter scaffolder (`scaffold_plugin`) |
+| `plugins.py` | Zero-trust Community Plugin SDK & Store (`PluginManager`): curated Store registry, safe HTTPS/archive/GitHub/local installer, AST security scanner, SHA-256 tamper pinning, isolated `python -I` runner (`5s` timeout), and starter scaffolder |
 | `telemetry.py` | Privacy-first `CrashReporter`: deterministic regex & local user scrubbing (`sanitize_text`), anonymous environment summary (`build_anonymous_diagnostics`), SQLite local crash log, GitHub Issue URL/Markdown bundler & optional `gh` submission |
 | `media.py` | YouTube URL canonicalization and transcript extraction pipeline (`yt-dlp` VTT -> `local-transcribe` -> opt-in AI routing fallback) |
 | `migrate.py` | Idempotent importer (`migrate_gate_studio`) bringing legacy `gate-studio` progress/schedules and default Obsidian vaults cleanly into Hell'sGate |
 
 ### Bundled Package Assets (`src/hellgate/`)
 
-- **`data/gate_2027_syllabus.json`** — Complete 11-section, 338-topic GATE CS & IT 2027 curriculum seed.
 - **`data/commands_dictionary.json`** — 88 structured cross-OS & Linux beginner-to-pro shell commands across 18 categories.
 - **`data/packages_directory.json`** — 33 clickable multi-stage Package & Tool Playbooks (`pacman`, `yay`, `apt`, `dnf`, `flatpak`, `systemd`, `hyprland`, `niri`, `kitty`, `git`, `docker`, `ufw`, etc.).
+- **`data/plugin_registry.json` & `data/plugin_packs/*/`** — Curated Store catalog & 4 starter/community packs (`hello-hellgate-plugin`, `docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`).
 - **`skills/`** — 7 bundled AI skills (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) installed cleanly into detected agent directories.
-- **`static/index.html`, `styles.css`, `app.js`, `gate-boot.js`** — Bundled single-page web studio (`importlib.resources` zipimport-safe).
+- **`static/index.html`, `styles.css`, `app.js`, `gate-boot.js`** — Bundled single-page web studio (`importlib.resources` zipimport-safe) + self-hosted `IBM Plex Sans` & `Newsreader` fonts (`static/fonts/`).
 - **`static/brand/`** — Master Split-Portal SVG logos, monochrome stencils, `favicon.ico`, PNG icons (`192px`/`512px`/`apple-touch-icon`), and `site.webmanifest`.
 
 ---
@@ -85,7 +88,7 @@ All tables use parameterized queries inside `Database.connect()` (`src/hellgate/
 
 | Table | Purpose |
 |---|---|
-| `pathways` | Top-level study tracks (`gate-cs-2027` builtin + user custom tracks) |
+| `pathways` | Top-level study tracks dropped or imported by the user |
 | `pathway_units` | Numbered sections/units belonging to a pathway (`ON DELETE CASCADE`) |
 | `pathway_topics` | Individual syllabus items with `done`, `done_at`, `details`, and legacy keys |
 | `platforms` | Configured built-in (`agy`, `opencode`, `claude`, `codex`) and custom agent CLIs (`connected`, `binary_path`, args templates) |

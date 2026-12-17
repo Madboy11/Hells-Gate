@@ -1,0 +1,41 @@
+[
+  {
+    "id": "git-wt-parallel-add",
+    "category": "Git & Worktrees",
+    "title": "Create isolated sibling git worktree for a feature branch",
+    "summary": "Check out another branch in a separate directory so multiple agents can work in parallel cleanly.",
+    "linux": "git worktree add ../wt-feature -b feat/my-change main",
+    "macos": "git worktree add ../wt-feature -b feat/my-change main",
+    "windowsPs": "git worktree add ../wt-feature -b feat/my-change main",
+    "windowsCmd": "git worktree add ../wt-feature -b feat/my-change main",
+    "flags": ["-b: create a new branch anchored at main"],
+    "risk": "safe",
+    "tags": ["git", "worktree", "parallel", "agents"]
+  },
+  {
+    "id": "git-wt-reflog-rescue",
+    "category": "Git & Worktrees",
+    "title": "Inspect local Git reflog before recovering lost commits",
+    "summary": "List recent HEAD & branch state hashes when a rebase or reset went wrong.",
+    "linux": "git reflog -n 20 --date=iso",
+    "macos": "git reflog -n 20 --date=iso",
+    "windowsPs": "git reflog -n 20 --date=iso",
+    "windowsCmd": "git reflog -n 20 --date=iso",
+    "flags": ["--date=iso: exact timestamps for recent commits/resets"],
+    "risk": "safe",
+    "tags": ["git", "reflog", "recovery", "rebase"]
+  },
+  {
+    "id": "git-wt-pr-checkout",
+    "category": "Git & Worktrees",
+    "title": "Check out a GitHub Pull Request & inspect CI status",
+    "summary": "Switch cleanly to any PR branch via gh CLI and watch checks.",
+    "linux": "gh pr checkout <number> && gh pr checks",
+    "macos": "gh pr checkout <number> && gh pr checks",
+    "windowsPs": "gh pr checkout <number>; gh pr checks",
+    "windowsCmd": "gh pr checkout <number> && gh pr checks",
+    "flags": ["gh pr checks: monitor CI status directly from terminal"],
+    "risk": "safe",
+    "tags": ["git", "gh", "pr", "review"]
+  }
+]

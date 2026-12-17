@@ -92,12 +92,17 @@ gh release create v0.2.0 dist/*.whl dist/*.tar.gz \
 
 ---
 
-## 5. Documentation & GitHub Pages (Optional)
+## 5. GitHub Wiki & Pages
 
-All primary documentation already lives cleanly in Markdown on GitHub:
+All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pushed to `https://github.com/Madboy11/HellGate/wiki` by [`.github/workflows/wiki-sync.yml`](../.github/workflows/wiki-sync.yml) on commits to `main`:
+
+1. Visit **<https://github.com/Madboy11/HellGate/wiki>** once on GitHub and click **Create the first page** -> **Save Page** (GitHub keeps `.wiki.git` uninitialized until that initial empty commit exists).
+2. Run **Actions -> Sync Wiki -> Run workflow** (or push any update to `docs/wiki/`), and GitHub automatically syncs `Home.md`, `_Sidebar.md`, `Getting-Started-and-Install.md`, `Docs-and-Architecture.md`, `Plugin-Development-Kit.md`, `Plugin-Store-and-Distribution.md`, and `Community-Plugins-Directory.md`.
+
+All primary documentation also lives cleanly in Markdown on `main`:
 - [`README.md`](../README.md) — Install commands, overview, architecture & CLI reference
 - [`docs/BRANDING.md`](BRANDING.md) — Core Split-Portal mark, palette HEX codes & variants
-- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, `hellgate plugin init|validate`, & subprocess protocol
+- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, Store distribution, `hellgate plugin install|init|validate`
 - [`docs/SECURITY.md`](SECURITY.md) — Loopback CORS/CSRF, keychain secrets, SHA-256 pinning, & zero-PII scrubbing
 - [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/) — Runnable starter plugin
 
@@ -105,7 +110,7 @@ To host docs on a dedicated website via **GitHub Pages** (**Settings -> Pages ->
 
 ---
 
-## 6. Community Plugin & Licensing Policy
+## 6. Community Plugin Store & Licensing Policy
 
 - **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/HellGate`)** first with the full license preserved.
-- **Community Plugins:** Recommend authors publish their plugins as separate repositories (`hellgate-plugin-<name>`) following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), passing `hellgate plugin validate .`, and releasing clean archives so Hell'sGate users can inspect & trust their SHA-256 fingerprint before enabling.
+- **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) so all Hell'sGate users see it inside **Settings -> Plugin store** or install cleanly via **+ Add plugin** / `hellgate plugin install owner/repo`.

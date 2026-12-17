@@ -6,11 +6,11 @@ Hell'sGate evolves deliberately: zero bloated runtime dependencies, strict loopb
 
 - Cross-platform zero-dependency Python `>=3.11` server (`ThreadingHTTPServer` + SQLite + `pyproject.toml`)
 - Basalt & Threshold Ember visual system + Split-Portal logo kit + ~`2.86s` `--cinematic` opening gate
-- Study Hub with **GATE CS 2027** (`338` topics) + Drop-Syllabus AI & offline parser + Markdown sync + AI Tutor/Quiz/Grader
+- Study Hub with clean blank start + Drop-Syllabus AI & offline parser + sample template + Markdown sync + AI Tutor/Quiz/Grader
 - Multi-platform installed-only CLI pool (`agy`, `opencode`, `claude`, `codex`, custom CLIs) + isolated accounts + shared skills/MCP + shared main chat history + per-launch destination prompt
 - OS Keychain + `0600` External API Key Vault & 7-slot Task Routing Matrix
 - Knowledge Studio Markdown/Canvas Reader + Live Agent Activity Graph & Pulse Timeline
-- 58-entry Linux/macOS/Windows Command Dictionary + Zero-Trust Community Plugin SDK (`v1`) + Anonymized GitHub Feedback
+- 88-entry Linux/macOS/Windows Command Dictionary + 33 Package Playbooks + Zero-Trust Community Plugin SDK (`v1`) + Bundled AI Skills + Anonymized GitHub Feedback
 
 ---
 

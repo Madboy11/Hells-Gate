@@ -21,7 +21,7 @@ Hell'sGate puts all of those surfaces behind **one fast loopback web studio (`12
 
 ## Core Goals
 
-- **Reproducible out of the box:** `pip install .` / `uv tool install .` followed by `hellgate serve` starts immediately on an empty home directory with GATE CS 2027 pre-seeded, zero external services required.
+- **Clean, reproducible out of the box:** `pip install .` / `uv tool install .` followed by `hellgate serve` starts immediately on a blank home directory with zero hardcoded personal study tracks and an interactive step-by-step workspace walkthrough, requiring zero external services.
 - **Account isolation without amnesiac CLIs:** Creating parallel agent profiles gives each account separate OAuth/credential storage while automatically sharing your `~/.agents` / `~/.gemini/config` skills, rules, and MCP configs — plus opt-in **Share main history** so every parallel `agy` session shares conversations cleanly.
 - **Transparent AI routing:** Every AI action (**Study Pathway Builder**, **Tutor**, **Quiz/PYQ**, **Solution Grader**, **Raw Note Ingestion**, **YouTube Fallback**, **Quick Agent Launch**) routes explicitly through the **Task Routing Matrix** to whichever installed agent CLI or OS-keychain External API Key you choose.
 - **Zero unrequested data exfiltration:** Nothing leaves your machine automatically. Even GitHub crash/bug reporting shows the exact username/path/secret-scrubbed Markdown payload before letting you click **Open on GitHub** or `gh issue create`.

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "docker-ops-ps-clean",
+    "category": "Docker & Compose",
+    "title": "Compact running container table with ports",
+    "summary": "Show container names, status, image tags, and published ports cleanly.",
+    "linux": "docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+    "macos": "docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+    "windowsPs": "docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+    "windowsCmd": "docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Ports}}\"",
+    "flags": ["--format: Go template output avoiding wide wrapped columns"],
+    "risk": "safe",
+    "tags": ["docker", "containers", "ps", "ports"]
+  },
+  {
+    "id": "docker-ops-compose-logs",
+    "category": "Docker & Compose",
+    "title": "Tail Compose service logs cleanly",
+    "summary": "Follow recent logs with timestamps for one or all Compose services.",
+    "linux": "docker compose logs -f --tail=120",
+    "macos": "docker compose logs -f --tail=120",
+    "windowsPs": "docker compose logs -f --tail=120",
+    "windowsCmd": "docker compose logs -f --tail=120",
+    "flags": ["--tail=120: avoid dumping gigabytes of historical stdout"],
+    "risk": "safe",
+    "tags": ["docker", "compose", "logs"]
+  },
+  {
+    "id": "docker-ops-prune-safe",
+    "category": "Docker & Compose",
+    "title": "Prune dangling build cache & stopped containers",
+    "summary": "Reclaim disk from exited containers and unused build layers without touching named volumes.",
+    "linux": "docker system df && docker container prune && docker builder prune",
+    "macos": "docker system df && docker container prune && docker builder prune",
+    "windowsPs": "docker system df; docker container prune; docker builder prune",
+    "windowsCmd": "docker system df && docker container prune",
+    "flags": ["system df: check reclaimable space before pruning"],
+    "risk": "caution",
+    "tags": ["docker", "cleanup", "disk", "builder"]
+  }
+]

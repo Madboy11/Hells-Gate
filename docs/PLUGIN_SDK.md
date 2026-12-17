@@ -87,3 +87,13 @@ python -I plugin.py   (with PYTHONNOUSERSITE=1, stripped environment, 5s timeout
 2. **SHA-256 Digest Pinning:** Enabling a plugin records the SHA-256 digest of every file inside its folder. Any silent edit on disk marks the plugin `tampered` and blocks execution until the user re-reviews and re-enables it.
 3. **XSS-Safe Declarative UI:** Plugins return structured JSON (`stats` and `items`) rather than raw HTML, scripts, or inline `<style>` tags.
 4. **Data Storage:** Persist plugin cache solely inside `os.environ["HELLGATE_PLUGIN_DATA"]`.
+
+---
+
+## 5. Community Plugin Store & Internet Distribution
+
+Hell'sGate lets users discover and install plugins cleanly with zero centralized package servers:
+
+1. **In-App Community Plugin Store (`Settings -> Plugin store`):** Ships curated packs (`hello-hellgate-plugin`, `docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`) backed by [`registry/community-plugins.json`](../registry/community-plugins.json) and supports **Refresh online catalog** + custom `https://` team registry URLs.
+2. **`+ Add plugin` Button & CLI Installer (`hellgate plugin install <source>`):** Accepts `owner/repo`, GitHub repository/tree URLs, `.zip`/`.tar.gz` archives, Store IDs, or local folders—extracting safely into staging and running full AST & `python -I` health validation **before** saving (always starting disabled until the user inspects permissions & clicks **Trust & enable**).
+3. **Publishing Your Plugin for Everyone:** Push your validated plugin repository cleanly to GitHub with topic **`hellgate-plugin`**, and open a PR appending your metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) cleanly so it appears in every user's Store! Full publishing walkthrough in [`docs/wiki/Plugin-Store-and-Distribution.md`](wiki/Plugin-Store-and-Distribution.md).
