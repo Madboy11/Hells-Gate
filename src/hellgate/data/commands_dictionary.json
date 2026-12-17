@@ -275,7 +275,8 @@
       "select-string",
       "findstr",
       "search text"
-    ]
+    ],
+    "pkgRef": "pkg-ripgrep-fd"
   },
   {
     "id": "text-sed-replace",
@@ -319,7 +320,8 @@
       "parse",
       "api output",
       "pretty print"
-    ]
+    ],
+    "pkgRef": "pkg-jq"
   },
   {
     "id": "text-diff",
@@ -504,7 +506,8 @@
       "ram",
       "tasklist",
       "get-process"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "proc-kill",
@@ -528,7 +531,8 @@
       "stop-process",
       "sigkill",
       "pid"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "proc-monitor-tui",
@@ -551,7 +555,8 @@
       "monitor",
       "cpu",
       "activity monitor"
-    ]
+    ],
+    "pkgRef": "pkg-btop"
   },
   {
     "id": "proc-services",
@@ -574,7 +579,8 @@
       "sc",
       "daemon",
       "background service"
-    ]
+    ],
+    "pkgRef": "pkg-systemd"
   },
   {
     "id": "proc-open-files",
@@ -597,7 +603,8 @@
       "file busy",
       "open files",
       "handle"
-    ]
+    ],
+    "pkgRef": "pkg-lsof"
   },
   {
     "id": "proc-bg-nohup",
@@ -644,7 +651,8 @@
       "listen",
       "socket",
       "8765"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "net-http-curl",
@@ -669,7 +677,8 @@
       "post",
       "invoke-restmethod",
       "rest"
-    ]
+    ],
+    "pkgRef": "pkg-curl"
   },
   {
     "id": "net-ip-interfaces",
@@ -692,7 +701,8 @@
       "gateway",
       "route",
       "nic"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "net-dns-lookup",
@@ -714,7 +724,8 @@
       "nslookup",
       "resolve-dnsname",
       "flushdns"
-    ]
+    ],
+    "pkgRef": "pkg-bind"
   },
   {
     "id": "net-ping-trace",
@@ -737,7 +748,8 @@
       "test-netconnection",
       "port check",
       "latency"
-    ]
+    ],
+    "pkgRef": "pkg-iputils"
   },
   {
     "id": "net-firewall",
@@ -760,7 +772,8 @@
       "nft",
       "pfctl",
       "netsh"
-    ]
+    ],
+    "pkgRef": "pkg-ufw"
   },
   {
     "id": "disk-df",
@@ -828,7 +841,8 @@
       "get-disk",
       "uuid",
       "partitions"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "arch-tar",
@@ -900,7 +914,8 @@
       "mirror",
       "scp",
       "backup"
-    ]
+    ],
+    "pkgRef": "pkg-rsync"
   },
   {
     "id": "pkg-os",
@@ -949,7 +964,8 @@
       "venv",
       "python",
       "virtualenv"
-    ]
+    ],
+    "pkgRef": "pkg-uv"
   },
   {
     "id": "pkg-node",
@@ -971,7 +987,8 @@
       "node",
       "audit",
       "lockfile"
-    ]
+    ],
+    "pkgRef": "pkg-nodejs"
   },
   {
     "id": "git-daily",
@@ -994,7 +1011,8 @@
       "log",
       "history",
       "branches"
-    ]
+    ],
+    "pkgRef": "pkg-git"
   },
   {
     "id": "git-stash-recover",
@@ -1017,7 +1035,8 @@
       "undo",
       "recover",
       "cherry-pick"
-    ]
+    ],
+    "pkgRef": "pkg-git"
   },
   {
     "id": "git-gh-ci",
@@ -1040,7 +1059,8 @@
       "actions",
       "issues",
       "pr"
-    ]
+    ],
+    "pkgRef": "pkg-gh"
   },
   {
     "id": "docker-ops",
@@ -1064,7 +1084,8 @@
       "compose",
       "logs",
       "exec"
-    ]
+    ],
+    "pkgRef": "pkg-docker"
   },
   {
     "id": "docker-prune",
@@ -1085,7 +1106,8 @@
       "cleanup",
       "images",
       "disk"
-    ]
+    ],
+    "pkgRef": "pkg-docker"
   },
   {
     "id": "ssh-keygen",
@@ -1107,7 +1129,8 @@
       "ed25519",
       "public key",
       "authorized_keys"
-    ]
+    ],
+    "pkgRef": "pkg-openssh"
   },
   {
     "id": "ssh-tunnel",
@@ -1130,7 +1153,8 @@
       "port forward",
       "socks",
       "proxy"
-    ]
+    ],
+    "pkgRef": "pkg-openssh"
   },
   {
     "id": "sys-info",
@@ -1178,7 +1202,8 @@
       "get-winevent",
       "logs",
       "crash logs"
-    ]
+    ],
+    "pkgRef": "pkg-systemd"
   },
   {
     "id": "env-which-path",
@@ -1245,7 +1270,8 @@
       "launchd",
       "schtasks",
       "startup"
-    ]
+    ],
+    "pkgRef": "pkg-cron-timers"
   },
   {
     "id": "sec-hash",
@@ -1268,7 +1294,8 @@
       "certutil",
       "shasum",
       "verify download"
-    ]
+    ],
+    "pkgRef": "pkg-openssl-gpg"
   },
   {
     "id": "sec-tls-cert",
@@ -1715,7 +1742,8 @@
       "listen",
       "pid",
       "netstat"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "lin-curl-probe",
@@ -1744,7 +1772,8 @@
       "health",
       "headers",
       "8765"
-    ]
+    ],
+    "pkgRef": "pkg-curl"
   },
   {
     "id": "lin-disk-du-df",
@@ -2082,7 +2111,7 @@
     ],
     "risk": "elevated",
     "warning": "Always pass nofail in /etc/fstab for external USB drives so unplugging them never halts boot.",
-    "pkgRef": "pkg-smartctl",
+    "pkgRef": "pkg-util-linux",
     "tags": [
       "mount",
       "umount",
@@ -3819,7 +3848,8 @@
     ],
     "examples": [
       "uname -r && uname -m"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "sys-hostnamectl",
@@ -3976,7 +4006,8 @@
     ],
     "examples": [
       "lsusb -t"
-    ]
+    ],
+    "pkgRef": "pkg-usbutils"
   },
   {
     "id": "sys-lspci",
@@ -4003,7 +4034,8 @@
     ],
     "examples": [
       "lspci -nnk"
-    ]
+    ],
+    "pkgRef": "pkg-pciutils"
   },
   {
     "id": "sys-dmesg",
@@ -4031,7 +4063,8 @@
     ],
     "examples": [
       "sudo dmesg -wT"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "sys-fastfetch",
@@ -4056,7 +4089,8 @@
     ],
     "examples": [
       "fastfetch --logo none"
-    ]
+    ],
+    "pkgRef": "pkg-fastfetch"
   },
   {
     "id": "sys-sensors",
@@ -4082,7 +4116,8 @@
     ],
     "examples": [
       "sensors -j | jq ."
-    ]
+    ],
+    "pkgRef": "pkg-lm-sensors"
   },
   {
     "id": "dsk-lsblk",
@@ -4109,7 +4144,7 @@
     "examples": [
       "lsblk -f"
     ],
-    "pkgRef": "pkg-smartctl"
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "dsk-blkid",
@@ -4133,7 +4168,8 @@
     ],
     "examples": [
       "sudo blkid -o list"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "dsk-df",
@@ -4213,7 +4249,8 @@
     "examples": [
       "ncdu -x ~",
       "sudo ncdu -x /var"
-    ]
+    ],
+    "pkgRef": "pkg-ncdu"
   },
   {
     "id": "dsk-mount",
@@ -4266,7 +4303,8 @@
     ],
     "examples": [
       "sudo umount /mnt/usb"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "dsk-fstrim",
@@ -4291,7 +4329,8 @@
     ],
     "examples": [
       "sudo fstrim -av"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "dsk-smartctl",
@@ -4344,7 +4383,8 @@
     ],
     "examples": [
       "ps -ef --forest | head -n 40"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "prc-top",
@@ -4368,7 +4408,8 @@
     ],
     "examples": [
       "top -b -n 1 | head -n 20  # batch snapshot for logs"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "prc-htop",
@@ -4396,7 +4437,8 @@
     ],
     "examples": [
       "htop -u \"$USER\""
-    ]
+    ],
+    "pkgRef": "pkg-htop"
   },
   {
     "id": "prc-btop",
@@ -4421,7 +4463,8 @@
     ],
     "examples": [
       "btop"
-    ]
+    ],
+    "pkgRef": "pkg-btop"
   },
   {
     "id": "prc-pgrep",
@@ -4447,7 +4490,8 @@
     ],
     "examples": [
       "pgrep -af hellgate"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "prc-pkill",
@@ -4474,7 +4518,8 @@
     ],
     "examples": [
       "pkill -USR1 waybar"
-    ]
+    ],
+    "pkgRef": "pkg-procps-ng"
   },
   {
     "id": "prc-kill",
@@ -4529,7 +4574,8 @@
     ],
     "examples": [
       "killall -SIGUSR2 waybar"
-    ]
+    ],
+    "pkgRef": "pkg-psmisc"
   },
   {
     "id": "prc-nohup",
@@ -4611,7 +4657,8 @@
     ],
     "examples": [
       "lsof -nP -iTCP -sTCP:LISTEN"
-    ]
+    ],
+    "pkgRef": "pkg-lsof"
   },
   {
     "id": "prc-tmux",
@@ -4782,7 +4829,8 @@
     "examples": [
       "ip -br -c a",
       "ip route get 1.1.1.1"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "net-ss",
@@ -4811,7 +4859,8 @@
     ],
     "examples": [
       "ss -tulpn | grep ':8765'"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "net-ping",
@@ -4837,7 +4886,8 @@
     ],
     "examples": [
       "ping -c 5 github.com"
-    ]
+    ],
+    "pkgRef": "pkg-iputils"
   },
   {
     "id": "net-traceroute",
@@ -4863,7 +4913,8 @@
     ],
     "examples": [
       "traceroute -n 1.1.1.1"
-    ]
+    ],
+    "pkgRef": "pkg-traceroute"
   },
   {
     "id": "net-mtr",
@@ -4890,7 +4941,8 @@
     ],
     "examples": [
       "mtr -rwzbc 20 1.1.1.1"
-    ]
+    ],
+    "pkgRef": "pkg-mtr"
   },
   {
     "id": "net-dig",
@@ -4918,7 +4970,8 @@
     "examples": [
       "dig MX gmail.com +short",
       "dig TXT example.com +short"
-    ]
+    ],
+    "pkgRef": "pkg-bind"
   },
   {
     "id": "net-nslookup",
@@ -4942,7 +4995,8 @@
     ],
     "examples": [
       "nslookup github.com 1.1.1.1"
-    ]
+    ],
+    "pkgRef": "pkg-bind"
   },
   {
     "id": "net-curl",
@@ -4972,7 +5026,8 @@
     "examples": [
       "curl -sSi http://127.0.0.1:8765/api/health",
       "curl -sS -X POST -H 'Content-Type: application/json' -d '{\"ping\":1}' http://127.0.0.1:8765/api/echo"
-    ]
+    ],
+    "pkgRef": "pkg-curl"
   },
   {
     "id": "net-wget",
@@ -4998,7 +5053,8 @@
     ],
     "examples": [
       "wget -c -O archive.tar.gz https://example.com/archive.tar.gz"
-    ]
+    ],
+    "pkgRef": "pkg-wget"
   },
   {
     "id": "net-nmcli",
@@ -5325,7 +5381,8 @@
     ],
     "examples": [
       "tar -I 'zstd -T0' -cf backup.tar.zst ./data"
-    ]
+    ],
+    "pkgRef": "pkg-p7zip-zstd"
   },
   {
     "id": "sec-sha256sum",
@@ -5351,7 +5408,8 @@
     ],
     "examples": [
       "sha256sum -c SHA256SUMS.txt"
-    ]
+    ],
+    "pkgRef": "pkg-openssl-gpg"
   },
   {
     "id": "sec-gpg",
@@ -5657,7 +5715,8 @@
     ],
     "examples": [
       "python3 -m venv .venv && source .venv/bin/activate && python -m pip install -e ."
-    ]
+    ],
+    "pkgRef": "pkg-python"
   },
   {
     "id": "dev-uv",
@@ -5740,7 +5799,8 @@
     ],
     "examples": [
       "sqlite3 -readonly hellgate.db '.schema'"
-    ]
+    ],
+    "pkgRef": "pkg-sqlite3"
   },
   {
     "id": "dev-python-http",
@@ -5765,7 +5825,8 @@
     ],
     "examples": [
       "python3 -m http.server 8080 --bind 127.0.0.1 -d ./dist"
-    ]
+    ],
+    "pkgRef": "pkg-python"
   },
   {
     "id": "desk-clipboard",
@@ -5790,7 +5851,8 @@
     ],
     "examples": [
       "cat ~/.ssh/id_ed25519.pub | wl-copy"
-    ]
+    ],
+    "pkgRef": "pkg-wl-clipboard"
   },
   {
     "id": "desk-screenshot",
@@ -5816,7 +5878,8 @@
     ],
     "examples": [
       "grim -g \"$(slurp)\" ~/Pictures/shot.png"
-    ]
+    ],
+    "pkgRef": "pkg-grim-slurp"
   },
   {
     "id": "wl-hyprctl",
@@ -5923,7 +5986,7 @@
     "examples": [
       "grim -o DP-1 ~/Pictures/monitor.png"
     ],
-    "pkgRef": "pkg-hyprland"
+    "pkgRef": "pkg-grim-slurp"
   },
   {
     "id": "wl-waybar",
@@ -6174,7 +6237,8 @@
     "examples": [
       "brew bundle dump --describe --force",
       "brew outdated"
-    ]
+    ],
+    "pkgRef": "pkg-homebrew"
   },
   {
     "id": "pm-winget",
@@ -6201,7 +6265,8 @@
     ],
     "examples": [
       "winget upgrade --all --include-unknown"
-    ]
+    ],
+    "pkgRef": "pkg-winget"
   },
   {
     "id": "cnt-podman",
@@ -6383,7 +6448,8 @@
     ],
     "examples": [
       "yq -o=json '.' config.yaml | jq ."
-    ]
+    ],
+    "pkgRef": "pkg-yq"
   },
   {
     "id": "txt-iconv-crlf",
@@ -6458,7 +6524,8 @@
     ],
     "examples": [
       "source ~/.bashrc && echo \"$PATH\""
-    ]
+    ],
+    "pkgRef": "pkg-zsh"
   },
   {
     "id": "perm-su",
@@ -6581,7 +6648,8 @@
     ],
     "examples": [
       "modinfo amdgpu | head -n 25"
-    ]
+    ],
+    "pkgRef": "pkg-util-linux"
   },
   {
     "id": "prc-pstree",
@@ -6607,7 +6675,8 @@
     ],
     "examples": [
       "pstree -ps $$"
-    ]
+    ],
+    "pkgRef": "pkg-psmisc"
   },
   {
     "id": "prc-nice-renice",
@@ -6660,7 +6729,8 @@
     ],
     "examples": [
       "strace -e trace=openat <binary> 2>&1 | grep -i enoent"
-    ]
+    ],
+    "pkgRef": "pkg-strace"
   },
   {
     "id": "net-nc",
@@ -6687,7 +6757,8 @@
     ],
     "examples": [
       "nc -zv 127.0.0.1 8765"
-    ]
+    ],
+    "pkgRef": "pkg-netcat"
   },
   {
     "id": "net-arp-neigh",
@@ -6712,7 +6783,8 @@
     ],
     "examples": [
       "ip neigh show | grep -v FAILED"
-    ]
+    ],
+    "pkgRef": "pkg-iproute2"
   },
   {
     "id": "net-resolvectl",
@@ -6894,7 +6966,8 @@
     ],
     "examples": [
       "PYTHONPATH=src pytest -q --lf"
-    ]
+    ],
+    "pkgRef": "pkg-python"
   },
   {
     "id": "dev-ruff",
@@ -6919,7 +6992,8 @@
     ],
     "examples": [
       "uvx ruff check --fix src tests"
-    ]
+    ],
+    "pkgRef": "pkg-uv"
   },
   {
     "id": "wl-rofi-wofi",
@@ -6946,7 +7020,7 @@
     "examples": [
       "fuzzel --dmenu < choices.txt"
     ],
-    "pkgRef": "pkg-hyprland"
+    "pkgRef": "pkg-rofi"
   },
   {
     "id": "wl-fc-list",
@@ -7149,7 +7223,8 @@
     ],
     "examples": [
       "curl -sS -X POST -H 'Content-Type: application/json' -d @req.json http://127.0.0.1:8765/api/commands/favorite"
-    ]
+    ],
+    "pkgRef": "pkg-curl"
   },
   {
     "id": "env-shell-shortcuts",

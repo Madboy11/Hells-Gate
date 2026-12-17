@@ -12,6 +12,9 @@ from typing import Any
 from .db import Database, utc_iso
 
 VALID_RISKS = ("safe", "elevated", "destructive")
+INSTALL_COMMAND_KEYS = ("arch", "aur", "debian", "fedora", "flatpak", "macos", "windows")
+CANONICAL_STAGES = ("Install", "Setup", "Daily", "Debug", "Clean", "Uninstall")
+_STAGE_ALIASES = {stage.lower(): stage for stage in CANONICAL_STAGES}
 
 
 def _detect_host_os_key() -> str:
@@ -28,6 +31,36 @@ def _has_real_cmd(value: str) -> bool:
     if not s:
         return False
     return not (s.startswith("#") or re.match(r"^rem(?:\s|$)", s, re.IGNORECASE))
+
+
+def _normalize_install_commands(raw: Any) -> dict[str, str]:
+    src = raw if isinstance(raw, dict) else {}
+    return {key: str(src.get(key) or "").strip() for key in INSTALL_COMMAND_KEYS}
+
+
+def _pick_host_install_cmd(install_cmds: dict[str, str], host_os: str) -> str:
+    if host_os == "macos":
+        return install_cmds.get("macos", "")
+    if host_os == "windowsPs":
+        return install_cmds.get("windows", "")
+    if shutil.which("pacman"):
+        order: tuple[str, ...] = ("arch", "aur", "flatpak")
+    elif shutil.which("apt-get") or shutil.which("apt"):
+        order = ("debian", "flatpak")
+    elif shutil.which("dnf"):
+        order = ("fedora", "flatpak")
+    else:
+        order = ("arch", "aur", "debian", "fedora", "flatpak")
+    for key in order:
+        val = install_cmds.get(key, "")
+        if val:
+            return val
+    return ""
+
+
+def _normalize_stage_name(raw_stage: str) -> str:
+    clean = re.sub(r"^\d+\.\s*", "", (raw_stage or "").strip())
+    return _STAGE_ALIASES.get(clean.lower(), clean)
 
 
 def load_builtin_commands() -> list[dict[str, Any]]:
@@ -69,12 +102,15 @@ def load_builtin_packages() -> list[dict[str, Any]]:
     data = json.loads(raw)
     if not isinstance(data, list):
         raise ValueError("Bundled packages_directory.json must be a JSON array.")
+    host_os = _detect_host_os_key()
     out: list[dict[str, Any]] = []
     for pkg in data:
         if not isinstance(pkg, dict) or not pkg.get("id") or not pkg.get("name"):
             continue
         bins = [str(b).strip() for b in (pkg.get("binaries") or []) if str(b).strip()]
         detected_bin = next((b for b in bins if shutil.which(b)), "")
+        install_cmds = _normalize_install_commands(pkg.get("installCommands"))
+        host_install = _pick_host_install_cmd(install_cmds, host_os)
         stages_out: list[dict[str, Any]] = []
         cmd_count = 0
         for st in pkg.get("stages") or []:
@@ -94,7 +130,7 @@ def load_builtin_packages() -> list[dict[str, Any]]:
                 )
                 cmd_count += 1
             if items_out:
-                stages_out.append({"stage": str(st["stage"]), "items": items_out})
+                stages_out.append({"stage": _normalize_stage_name(str(st["stage"])), "items": items_out})
         out.append(
             {
                 "id": str(pkg["id"]),
@@ -104,6 +140,8 @@ def load_builtin_packages() -> list[dict[str, Any]]:
                 "binaries": bins,
                 "installed": bool(detected_bin),
                 "detectedBinary": detected_bin,
+                "installCommands": install_cmds,
+                "hostInstallCmd": host_install,
                 "configPaths": [str(c) for c in (pkg.get("configPaths") or []) if str(c).strip()],
                 "tags": [str(t).lower() for t in (pkg.get("tags") or []) if str(t).strip()],
                 "tips": [str(tp) for tp in (pkg.get("tips") or []) if str(tp).strip()],
@@ -259,6 +297,8 @@ class CommandDictionaryManager:
                     " ".join(pk["tags"]),
                     " ".join(pk["configPaths"]),
                     " ".join(pk["tips"]),
+                    pk.get("hostInstallCmd", ""),
+                    " ".join(v for v in (pk.get("installCommands") or {}).values() if v),
                 ]
                 for st in pk["stages"]:
                     hay_parts.append(st["stage"])

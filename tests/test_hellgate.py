@@ -735,6 +735,109 @@ class HellGateTests(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_packages_directory_normalization_and_cli_lookup(self) -> None:
+        from hellgate.commands import (
+            CANONICAL_STAGES,
+            INSTALL_COMMAND_KEYS,
+            load_builtin_commands,
+            load_builtin_packages,
+        )
+
+        pkgs = load_builtin_packages()
+        self.assertGreaterEqual(len(pkgs), 110)
+        by_id = {p["id"]: p for p in pkgs}
+        self.assertEqual(len(by_id), len(pkgs))
+
+        required_pkgs = {
+            "pkg-usbutils": "lsusb",
+            "pkg-pciutils": "lspci",
+            "pkg-lshw": "lshw",
+            "pkg-smartctl": "smartctl",
+            "pkg-lm-sensors": "sensors",
+            "pkg-strace": "strace",
+            "pkg-lsof": "lsof",
+            "pkg-nmap": "nmap",
+            "pkg-bind": "dig",
+            "pkg-iproute2": "ss",
+            "pkg-firefox": "firefox",
+            "pkg-obsidian": "obsidian",
+            "pkg-homebrew": "brew",
+            "pkg-winget": "winget",
+        }
+        for pid, expected_bin in required_pkgs.items():
+            self.assertIn(pid, by_id, f"Missing expected package {pid}")
+            self.assertIn(expected_bin, by_id[pid]["binaries"], f"{pid} missing binary {expected_bin}")
+
+        for p in pkgs:
+            self.assertEqual(tuple(p["installCommands"].keys()), INSTALL_COMMAND_KEYS)
+            self.assertTrue(any(p["installCommands"].values()), f"{p['id']} missing installCommands")
+            self.assertEqual([st["stage"] for st in p["stages"]], list(CANONICAL_STAGES))
+
+        # Every command pkgRef must resolve cleanly to a real package ID
+        for cmd_entry in load_builtin_commands():
+            if cmd_entry.get("pkgRef"):
+                self.assertIn(cmd_entry["pkgRef"], by_id, f"Broken pkgRef in {cmd_entry['id']}")
+
+        # Mocked OS platforms + Linux package manager detection populate hostInstallCmd accurately
+        with mock.patch("hellgate.commands.platform.system", return_value="Linux"), \
+             mock.patch("hellgate.commands.shutil.which", side_effect=lambda b: f"/usr/bin/{b}" if b in ("pacman", "lsusb", "lspci") else None):
+            lin_arch = {p["id"]: p for p in load_builtin_packages()}
+        self.assertEqual(lin_arch["pkg-usbutils"]["hostInstallCmd"], "sudo pacman -S usbutils")
+        self.assertTrue(lin_arch["pkg-usbutils"]["installed"])
+        self.assertEqual(lin_arch["pkg-usbutils"]["detectedBinary"], "lsusb")
+        self.assertTrue(lin_arch["pkg-pciutils"]["installed"])
+        self.assertEqual(lin_arch["pkg-pciutils"]["detectedBinary"], "lspci")
+        self.assertFalse(lin_arch["pkg-nmap"]["installed"])
+
+        with mock.patch("hellgate.commands.platform.system", return_value="Linux"), \
+             mock.patch("hellgate.commands.shutil.which", side_effect=lambda b: f"/usr/bin/{b}" if b == "apt-get" else None):
+            lin_deb = {p["id"]: p for p in load_builtin_packages()}
+        self.assertEqual(lin_deb["pkg-usbutils"]["hostInstallCmd"], "sudo apt install -y usbutils")
+        self.assertEqual(lin_deb["pkg-nmap"]["hostInstallCmd"], "sudo apt install -y nmap")
+
+        with mock.patch("hellgate.commands.platform.system", return_value="Linux"), \
+             mock.patch("hellgate.commands.shutil.which", side_effect=lambda b: f"/usr/bin/{b}" if b == "dnf" else None):
+            lin_fed = {p["id"]: p for p in load_builtin_packages()}
+        self.assertEqual(lin_fed["pkg-usbutils"]["hostInstallCmd"], "sudo dnf install -y usbutils")
+
+        with mock.patch("hellgate.commands.platform.system", return_value="Darwin"), \
+             mock.patch("hellgate.commands.shutil.which", return_value=None):
+            mac_pkgs = {p["id"]: p for p in load_builtin_packages()}
+        self.assertEqual(mac_pkgs["pkg-nmap"]["hostInstallCmd"], "brew install nmap")
+        self.assertEqual(mac_pkgs["pkg-usbutils"]["hostInstallCmd"], "")
+        self.assertIn("curl -fsSL", mac_pkgs["pkg-homebrew"]["hostInstallCmd"])
+
+        with mock.patch("hellgate.commands.platform.system", return_value="Windows"), \
+             mock.patch("hellgate.commands.shutil.which", return_value=None):
+            win_pkgs = {p["id"]: p for p in load_builtin_packages()}
+        self.assertEqual(win_pkgs["pkg-nmap"]["hostInstallCmd"], "winget install Insecure.Nmap")
+        self.assertEqual(win_pkgs["pkg-usbutils"]["hostInstallCmd"], "")
+        self.assertIn("DesktopAppInstaller", win_pkgs["pkg-winget"]["hostInstallCmd"])
+
+        # CLI `cmd --packages` and `cmd --pkg` resolution (by package name and by binary name)
+        buf_list = io.StringIO()
+        with mock.patch("sys.stdout", buf_list):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--packages"]), 0)
+        self.assertIn("pkg-usbutils", buf_list.getvalue())
+
+        buf_usb = io.StringIO()
+        with mock.patch("hellgate.commands.platform.system", return_value="Linux"), \
+             mock.patch("hellgate.commands.shutil.which", side_effect=lambda b: "/usr/bin/pacman" if b == "pacman" else None), \
+             mock.patch("sys.stdout", buf_usb):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "usbutils"]), 0)
+        usb_out = buf_usb.getvalue()
+        self.assertIn("usbutils", usb_out)
+        self.assertIn("lsusb -t", usb_out)
+        self.assertIn("sudo pacman -S usbutils", usb_out)
+
+        buf_bin = io.StringIO()
+        with mock.patch("sys.stdout", buf_bin):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "lsusb"]), 0)
+        self.assertIn("usbutils", buf_bin.getvalue())
+
+        with mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "missing-pkg-xyz"]), 1)
+
     def test_privacy_telemetry_scrubbing_and_feedback_bundle(self) -> None:
         from hellgate.telemetry import sanitize_text
 

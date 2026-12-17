@@ -341,19 +341,43 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if getattr(args, "pkg", ""):
             qpk = str(args.pkg).strip().lower()
-            match = next(
-                (
-                    pk
-                    for pk in res.get("packages", [])
-                    if pk["id"].lower() == qpk or pk["name"].lower() == qpk or qpk in pk["id"].lower() or qpk in pk["name"].lower()
-                ),
-                None,
+            all_pkgs = res.get("packages", [])
+            match = (
+                next(
+                    (
+                        pk
+                        for pk in all_pkgs
+                        if pk["id"].lower() in (qpk, f"pkg-{qpk}") or pk["name"].lower() == qpk
+                    ),
+                    None,
+                )
+                or next(
+                    (pk for pk in all_pkgs if qpk in [b.lower() for b in pk.get("binaries", [])]),
+                    None,
+                )
+                or next(
+                    (
+                        pk
+                        for pk in all_pkgs
+                        if qpk in pk["id"].lower()
+                        or qpk in pk["name"].lower()
+                        or any(qpk in b.lower() for b in pk.get("binaries", []))
+                    ),
+                    None,
+                )
             )
             if not match:
                 print(f"Package '{args.pkg}' not found. Run 'hellgate cmd --packages' to list available suites.", file=sys.stderr)
                 return 1
-            print(f"{match['name']} [{match['category']}] ({'installed' if match['installed'] else 'not detected'})")
+            bin_note = f" [{match['detectedBinary']}]" if match.get("detectedBinary") else ""
+            print(f"{match['name']} [{match['category']}] ({'installed' + bin_note if match['installed'] else 'not detected'})")
             print(f"{match['summary']}")
+            if match.get("hostInstallCmd"):
+                print(f"Host install ({res.get('hostOs', 'linux')}): {match['hostInstallCmd']}")
+            ic = match.get("installCommands") or {}
+            ic_parts = [f"{k}: {v}" for k, v in ic.items() if v]
+            if ic_parts:
+                print(f"Install commands: {' | '.join(ic_parts)}")
             if match["configPaths"]:
                 print(f"Config paths: {', '.join(match['configPaths'])}")
             print()
@@ -371,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Matched {len(pkgs)}/{res.get('totalPackages', len(pkgs))} package playbook(s):\n")
             for pk in pkgs:
                 st_str = "installed" if pk["installed"] else "not detected"
-                print(f"{pk['id']:<20} {pk['name']:<32} [{st_str}] ({pk['commandCount']} cmds) — {pk['category']}")
+                print(f"{pk['id']:<24} {pk['name']:<38} [{st_str:<12}] ({pk['commandCount']:>2} cmds) | {pk['category']}")
             return 0
         active_os = str(res.get("osFilter") or (res["hostOs"] if args.os_filter == "auto" else args.os_filter))
         os_labels = [
