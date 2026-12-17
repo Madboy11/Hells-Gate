@@ -7,13 +7,14 @@ import json
 import platform
 import sys
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 from .commands import _has_real_cmd
 from .config import load_settings, resolve_paths
 from .migrate import migrate_gate_studio
 from .plugins import scaffold_plugin, validate_plugin_dir
-from .service import install_service, uninstall_service
+from .service import ensure_service_running, install_service, uninstall_service
 from .skills import install_bundled_skills, list_bundled_skills
 from .terminal import detect_terminal
 from .webapp import find_chromium_browser, open_webapp, toggle_webapp
@@ -63,9 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
     s_open = sub.add_parser("open", help="Open Hell'sGate in standalone Chromium/Brave/Edge webapp mode")
     s_open.add_argument("--tab", default="", help="Initial tab hash (e.g. study, agents, overview)")
     s_open.add_argument("--toggle", action="store_true", help="Minimize if currently open, else reopen/focus")
+    s_open.add_argument("--no-auto-start", action="store_true", help="Do not auto-install or start the background daemon before opening")
 
     s_tog = sub.add_parser("toggle", help="Toggle Hell'sGate webapp window (minimize when open, reopen on repeat press)")
     s_tog.add_argument("--tab", default="", help="Initial tab hash if launching for the first time")
+    s_tog.add_argument("--no-auto-start", action="store_true", help="Do not auto-install or start the background daemon before toggling")
 
     s_doc = sub.add_parser("doctor", help="Inspect OS paths, installed CLIs, browser, terminal, and DB")
     s_doc.add_argument("--json", action="store_true")
@@ -190,6 +193,24 @@ def _client_host(bind_host: str) -> str:
     return "127.0.0.1" if bind_host in ("0.0.0.0", "::", "") else bind_host
 
 
+def _ensure_cli_daemon(args: argparse.Namespace, settings: dict[str, Any]) -> tuple[str, int]:
+    bind_host = str(settings["host"])
+    bind_port = int(settings["port"])
+    if not getattr(args, "no_auto_start", False):
+        status = ensure_service_running(
+            bind_host,
+            bind_port,
+            root=args.root,
+            allow_install_service=args.root is None,
+        )
+        if not status.get("ok"):
+            print(
+                f"Warning: Hell'sGate server at http://{_client_host(bind_host)}:{bind_port}/ did not respond yet.",
+                file=sys.stderr,
+            )
+    return _client_host(bind_host), bind_port
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -209,16 +230,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if cmd == "toggle" or (cmd == "open" and getattr(args, "toggle", False)):
         settings = load_settings(paths)
+        client_host, bind_port = _ensure_cli_daemon(args, settings)
         hash_part = f"#{args.tab.lstrip('#')}" if getattr(args, "tab", "") else ""
-        url = f"http://{_client_host(str(settings['host']))}:{settings['port']}/{hash_part}"
+        url = f"http://{client_host}:{bind_port}/{hash_part}"
         result = toggle_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
         print(f"Toggled {url}: {result}")
         return 0
 
     if cmd == "open":
         settings = load_settings(paths)
+        client_host, bind_port = _ensure_cli_daemon(args, settings)
         hash_part = f"#{args.tab.lstrip('#')}" if args.tab else ""
-        url = f"http://{_client_host(str(settings['host']))}:{settings['port']}/{hash_part}"
+        url = f"http://{client_host}:{bind_port}/{hash_part}"
         launcher = open_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
         print(f"Opened {url} via {launcher}")
         return 0

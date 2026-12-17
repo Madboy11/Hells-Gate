@@ -71,27 +71,30 @@
       <div class="hero-copy">
         <h1 class="hero-title">Local command studio, without cloud lock-in</h1>
         <p class="hero-lead">
-          Hell'sGate runs on pure Python 3.11+ at 127.0.0.1:8765 with zero runtime dependencies. Unify 276 OS-filtered commands, 144 package playbooks, study pathways, multi-account CLI pools, Obsidian vaults, and SHA-256 plugins on Linux, macOS, and Windows.
+          Hell'sGate runs locally at 127.0.0.1:8765 on pure Python 3.11+ with zero runtime dependencies — missing Python 3.11+, uv, and background daemon setup are handled automatically. Unify 276 OS-filtered commands, 144 package playbooks, study pathways, multi-account CLI pools, Obsidian vaults, and SHA-256 plugins.
         </p>
 
-        <div class="install-box" id="hero-install-box">
-          <div class="install-head">
-            <div class="install-tabs" role="tablist" aria-label="Install method">
-              <button type="button" class="seg-btn" role="tab" aria-selected="true" data-install="uv" id="tab-install-uv">uv</button>
-              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="pip" id="tab-install-pip">pip</button>
-              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="git" id="tab-install-git">git</button>
+        <div id="install">
+          <div class="install-box" id="hero-install-box">
+            <div class="install-head">
+              <div class="install-tabs" role="tablist" aria-label="Install method">
+                <button type="button" class="seg-btn" role="tab" aria-selected="true" data-install="auto" id="tab-install-auto">One-line (Auto)</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="uv" id="tab-install-uv">uv</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="pip" id="tab-install-pip">pip</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="windows" id="tab-install-windows">Windows (PS)</button>
+              </div>
+              <span class="install-meta" id="hero-install-meta">Auto-installs uv, Python 3.12 (if &lt; 3.11), PATH &amp; daemon</span>
             </div>
-            <span class="install-meta">Python &gt;= 3.11 (Linux, macOS, Windows)</span>
-          </div>
 
-          <div class="install-cmd-row">
-            <code class="install-code" id="hero-install-cmd">uv tool install git+https://github.com/Madboy11/Hells-Gate.git</code>
-            <button type="button" class="btn btn-sm" id="btn-copy-install">
-              <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
-              <span>Copy</span>
-            </button>
+            <div class="install-cmd-row">
+              <code class="install-code" id="hero-install-cmd">curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash</code>
+              <button type="button" class="btn btn-sm" id="btn-copy-install">
+                <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <div class="copy-feedback" id="install-copy-status" aria-live="polite"></div>
           </div>
-          <div class="copy-feedback" id="install-copy-status" aria-live="polite"></div>
         </div>
 
         <div class="hero-actions">

@@ -6,6 +6,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -481,9 +483,11 @@ class HellGateTests(unittest.TestCase):
             self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", launch_cooldown=5.0), "debounced")
             m_open.assert_called_once()
 
-        with mock.patch.object(cli, "toggle_webapp", return_value="minimized") as m_tog, \
+        with mock.patch.object(cli, "ensure_service_running", return_value={"ok": True, "status": "already-running", "method": "existing"}) as m_ens, \
+             mock.patch.object(cli, "toggle_webapp", return_value="minimized") as m_tog, \
              mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
+            m_ens.assert_called_once()
             m_tog.assert_called_once()
 
         # Verify Linux scope isolation & interactive recovery wrapper keep profile env off host GUI
@@ -1928,6 +1932,156 @@ class HellGateTests(unittest.TestCase):
                 if not candidate.exists():
                     broken.append((str(md.relative_to(root)), target))
         self.assertEqual(broken, [])
+
+    def test_one_command_installers_and_cli_auto_start_daemon(self) -> None:
+        from hellgate import service as hg_service
+
+        root = Path(__file__).resolve().parents[1]
+        sh_script = root / "scripts" / "install.sh"
+        ps_script = root / "scripts" / "install.ps1"
+        self.assertTrue(sh_script.is_file())
+        self.assertTrue(ps_script.is_file())
+        if os.name != "nt":
+            self.assertTrue(os.access(sh_script, os.X_OK), "scripts/install.sh must be executable")
+        if shutil.which("bash"):
+            chk = subprocess.run(["bash", "-n", str(sh_script)], capture_output=True, text=True, check=False)
+            self.assertEqual(chk.returncode, 0, f"bash -n failed: {chk.stderr}")
+
+        sh_txt = sh_script.read_text(encoding="utf-8")
+        for marker in (
+            "--from",
+            "--with-agy-manager",
+            "--no-agy-manager",
+            "--no-open",
+            "--no-service",
+            "--host",
+            "--port",
+            "https://astral.sh/uv/install.sh",
+            "uv python install 3.12",
+            "uv tool install --force",
+            "install-service",
+            "skills install",
+            "/api/health",
+            "archive/refs/heads/main.tar.gz",
+        ):
+            self.assertIn(marker, sh_txt)
+
+        ps_txt = ps_script.read_text(encoding="utf-8")
+        for marker in (
+            "param(",
+            "[string]$From",
+            "[switch]$WithAgyManager",
+            "[switch]$NoAgyManager",
+            "[switch]$NoOpen",
+            "[switch]$NoService",
+            "[string]$BindHost",
+            "[int]$Port",
+            "https://astral.sh/uv/install.ps1",
+            "python install 3.12",
+            "tool install --force",
+            "SetEnvironmentVariable",
+            "install-service",
+            "skills install",
+            "/api/health",
+            "Expand-Archive",
+        ):
+            self.assertIn(marker, ps_txt)
+
+        # is_service_healthy handles 200 OK, mismatched apps, and connection errors
+        class _FakeResp:
+            def __init__(self, status: int, body: dict[str, object]) -> None:
+                self.status = status
+                self._raw = json.dumps(body).encode("utf-8")
+
+            def read(self) -> bytes:
+                return self._raw
+
+            def __enter__(self) -> _FakeResp:
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        with mock.patch.object(hg_service.urllib.request, "urlopen", return_value=_FakeResp(200, {"ok": True, "app": "Hell'sGate"})):
+            self.assertTrue(hg_service.is_service_healthy("0.0.0.0", 8765))
+        with mock.patch.object(hg_service.urllib.request, "urlopen", return_value=_FakeResp(200, {"ok": True, "app": "Other"})):
+            self.assertFalse(hg_service.is_service_healthy("127.0.0.1", 8765))
+        with mock.patch.object(hg_service.urllib.request, "urlopen", side_effect=OSError("refused")):
+            self.assertFalse(hg_service.is_service_healthy("127.0.0.1", 8765))
+
+        # 1) Already healthy -> skips install_service & detached spawn
+        with mock.patch.object(hg_service, "is_service_healthy", return_value=True), \
+             mock.patch.object(hg_service, "install_service") as m_inst, \
+             mock.patch.object(hg_service, "_spawn_detached_server") as m_det:
+            res = hg_service.ensure_service_running("127.0.0.1", 8765)
+            self.assertEqual(res["status"], "already-running")
+            m_inst.assert_not_called()
+            m_det.assert_not_called()
+
+        # 2) Unreachable -> runs install_service & polls health cleanly
+        with mock.patch.object(hg_service, "is_service_healthy", side_effect=[False, True]), \
+             mock.patch.object(hg_service, "install_service", return_value="ok") as m_inst, \
+             mock.patch.object(hg_service, "_spawn_detached_server") as m_det:
+            res = hg_service.ensure_service_running("127.0.0.1", 8765, timeout=2.0)
+            self.assertEqual(res, {"ok": True, "status": "started", "method": "service"})
+            m_inst.assert_called_once_with(host="127.0.0.1", port=8765)
+            m_det.assert_not_called()
+
+        # 3) Headless/D-Bus failure -> falls back to detached background server (POSIX start_new_session & Windows DETACHED_PROCESS)
+        with mock.patch.object(hg_service, "is_service_healthy", side_effect=[False, True]), \
+             mock.patch.object(hg_service, "install_service", side_effect=RuntimeError("no systemd dbus")), \
+             mock.patch.object(hg_service.subprocess, "Popen") as m_popen, \
+             mock.patch.object(hg_service, "_is_windows", return_value=False):
+            res = hg_service.ensure_service_running("127.0.0.1", 8765, timeout=2.0)
+            self.assertEqual(res, {"ok": True, "status": "started", "method": "detached"})
+            self.assertTrue(m_popen.call_args.kwargs.get("start_new_session"))
+
+        with mock.patch.object(hg_service.subprocess, "Popen") as m_popen, \
+             mock.patch.object(hg_service, "_is_windows", return_value=True):
+            hg_service._spawn_detached_server("127.0.0.1", 8799, root=str(self.root))
+            flags = m_popen.call_args.kwargs.get("creationflags", 0)
+            self.assertTrue(flags & getattr(hg_service.subprocess, "DETACHED_PROCESS", 0x00000008))
+            self.assertIn("--root", m_popen.call_args[0][0])
+
+        # 4) Custom --root never calls install_service (protects personal service/DB)
+        with mock.patch.object(hg_service, "is_service_healthy", side_effect=[False, True]), \
+             mock.patch.object(hg_service, "install_service") as m_inst, \
+             mock.patch.object(hg_service, "_spawn_detached_server") as m_det:
+            res = hg_service.ensure_service_running("127.0.0.1", 8765, root=str(self.root), timeout=2.0)
+            self.assertEqual(res["method"], "detached")
+            m_inst.assert_not_called()
+            m_det.assert_called_once_with("127.0.0.1", 8765, root=str(self.root))
+
+        # 5) hellgate open & toggle invoke ensure_service_running cleanly unless --no-auto-start
+        with mock.patch.object(cli, "ensure_service_running", return_value={"ok": True}) as m_ens, \
+             mock.patch.object(cli, "open_webapp", return_value="brave") as m_open, \
+             mock.patch.object(cli, "toggle_webapp", return_value="reopened") as m_tog, \
+             mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["open"]), 0)
+            m_ens.assert_called_once_with("127.0.0.1", 8765, root=None, allow_install_service=True)
+            m_open.assert_called_once()
+
+            m_ens.reset_mock()
+            self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
+            m_ens.assert_called_once_with("127.0.0.1", 8765, root=str(self.root), allow_install_service=False)
+            m_tog.assert_called_once()
+
+            m_ens.reset_mock()
+            self.assertEqual(cli.main(["--root", str(self.root), "open", "--no-auto-start"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "toggle", "--no-auto-start"]), 0)
+            m_ens.assert_not_called()
+
+        # 6) Website install tabs & docs advertise 1-command auto-setup cleanly
+        web_html = (root / "website" / "index.html").read_text(encoding="utf-8")
+        web_js = (root / "website" / "app.js").read_text(encoding="utf-8")
+        for label in ("One-line (Auto)", "Windows (PS)", "scripts/install.sh"):
+            self.assertIn(label, web_html)
+        for js_marker in ("scripts/install.sh", "scripts/install.ps1"):
+            self.assertIn(js_marker, web_js)
+        for doc_rel in ("README.md", "docs/installation.md", "docs/wiki/Home.md", "docs/wiki/Getting-Started-and-Install.md", "src/hellgate/skills/hellsgate/SKILL.md"):
+            doc_txt = (root / doc_rel).read_text(encoding="utf-8")
+            self.assertIn("scripts/install.sh", doc_txt, f"Missing install.sh in {doc_rel}")
+            self.assertIn("scripts/install.ps1", doc_txt, f"Missing install.ps1 in {doc_rel}")
 
 
 if __name__ == "__main__":

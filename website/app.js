@@ -2,9 +2,17 @@
 
 (function () {
   const INSTALL_SNIPPETS = {
-    uv: "uv tool install git+https://github.com/Madboy11/Hells-Gate.git",
-    pip: "python3 -m pip install git+https://github.com/Madboy11/Hells-Gate.git",
-    git: "git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3 -m pip install .",
+    auto: "curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash",
+    uv: "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
+    pip: "python3 -m pip install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
+    windows: "irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex",
+  };
+
+  const INSTALL_META = {
+    auto: "Auto-installs uv, Python 3.12 (if < 3.11), PATH & daemon",
+    uv: "Manual uv install · hellgate open auto-starts daemon",
+    pip: "Manual pip install · hellgate open auto-starts daemon",
+    windows: "PowerShell 5.1+/7+ · auto-installs uv, Python 3.12 & task",
   };
 
   const SHOWCASE_VIEWS = {
@@ -115,20 +123,24 @@
       label: "Quickstart & OS Setup",
       title: "Quickstart and Cross-Platform OS Setup",
       summary:
-        "Install Hell'sGate on Linux, macOS, or Windows using pure Python 3.11+ with zero third-party runtime packages, then register the loopback background daemon.",
+        "Install Hell'sGate in 1 command on Linux, macOS, or Windows — missing uv, Python 3.11+, PATH entries, and the background daemon are handled automatically.",
       sections: [
         {
-          heading: "1. Install CLI and verify environment",
+          heading: "1. 1-Command Auto-Setup or Manual CLI",
           paragraphs: [
-            "Both hellgate and hellsgate run the identical entry point. Use --root <dir> before any subcommand to isolate configuration, SQLite storage, profiles, and plugins cleanly.",
+            "The zero-dependency installers (scripts/install.sh and scripts/install.ps1) automatically install uv, provision managed Python 3.12 if host Python is missing or < 3.11, update PATH, register the OS service, wait for /api/health, sync the 7 bundled skills, and open the dashboard. Even on manual uv/pip installs, hellgate open and hellgate toggle auto-start the background daemon automatically.",
           ],
           code: {
-            label: "Terminal",
+            label: "1-Command Bootstrap & Manual CLI",
             text: [
-              "uv tool install git+https://github.com/Madboy11/Hells-Gate.git",
-              "hellgate doctor --json",
-              "hellgate install-service",
-              "hellgate open",
+              "# Linux & macOS (auto-installs uv, Python 3.12, PATH, skills & daemon)",
+              "curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash",
+              "",
+              "# Windows PowerShell 5.1+ / 7+",
+              "irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex",
+              "",
+              "# Or manual uv/pip install (hellgate open auto-starts the daemon)",
+              "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
             ].join("\n"),
           },
         },
@@ -374,7 +386,7 @@
   ];
 
   const state = {
-    installMode: "uv",
+    installMode: "auto",
     shotId: "overview",
     docTopicId: "quickstart",
     storeSearch: "",
@@ -538,6 +550,7 @@
   function setupInstallBox() {
     const tabsWrap = document.querySelector(".install-tabs");
     const codeEl = document.getElementById("hero-install-cmd");
+    const metaEl = document.getElementById("hero-install-meta");
     const copyBtn = document.getElementById("btn-copy-install");
     const statusEl = document.getElementById("install-copy-status");
     if (!tabsWrap || !codeEl || !copyBtn) {
@@ -550,6 +563,9 @@
       }
       state.installMode = mode;
       codeEl.textContent = INSTALL_SNIPPETS[mode];
+      if (metaEl && INSTALL_META[mode]) {
+        metaEl.textContent = INSTALL_META[mode];
+      }
       tabsWrap.querySelectorAll("[data-install]").forEach(function (btn) {
         btn.setAttribute("aria-selected", btn.dataset.install === mode ? "true" : "false");
       });

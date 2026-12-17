@@ -1,19 +1,48 @@
 # Installation & Cross-Platform Setup
 
-Complete step-by-step instructions to install, run, toggle, upgrade, and remove Hell'sGate on **Linux**, **macOS**, and **Windows**.
+Complete instructions to bootstrap, configure, upgrade, and remove Hell'sGate on **Linux**, **macOS**, and **Windows**.
 
-## Prerequisites
+## 1-Command Auto-Setup (Recommended)
+
+New users and fresh OS user accounts do **not** need to pre-install Python `>= 3.11`, `uv`, or `git`, nor run a second command to register the daemon. The cross-platform installers handle everything automatically:
+
+- **Linux & macOS (`scripts/install.sh`):**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash
+  ```
+- **Windows PowerShell 5.1+ / 7+ (`scripts/install.ps1`):**
+  ```powershell
+  irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
+  ```
+
+### What the Bootstrapper Automates
+1. **Installs `uv`** automatically if missing (`astral.sh/uv/install.sh` or `install.ps1`).
+2. **Installs managed Python `3.12`** via `uv python install 3.12` whenever system Python is missing or `< 3.11` (zero `sudo` required).
+3. **Configures `PATH`** cleanly in `~/.profile` / `~/.bashrc` / `~/.zshrc` / `~/.config/fish/config.fish` (or Windows User `PATH`) so `hellgate` and `hellsgate` work in new shells immediately.
+4. **Installs `hellgate`** cleanly via `uv tool install --force` (with automatic GitHub archive fallback via `curl`/PowerShell if `git` isn't installed), plus `agy-cli-manager` if `agy` is detected or `--with-agy-manager` (`-WithAgyManager`) is passed.
+5. **Registers & starts the OS daemon** (`hellgate install-service`), waits for `GET /api/health` -> HTTP `200`, syncs all 7 bundled AI skills (`hellgate skills install`), checks optional OS extras (`secret-tool`, Chromium/Brave/Chrome/Edge), and opens the dashboard (`--no-open` / `-NoOpen` to skip).
+
+**Installer options (`scripts/install.sh` / `scripts/install.ps1`):**
+- `--from <source>` / `-From <source>`: install from a local repo checkout, `.whl`, `.tar.gz`, or git URL (auto-detects `.` if run inside a repo folder).
+- `--with-agy-manager` / `--no-agy-manager` (`-WithAgyManager` / `-NoAgyManager`)
+- `--no-service` / `-NoService`, `--no-open` / `-NoOpen`, `--host <addr>` / `-BindHost <addr>`, `--port <port>` / `-Port <port>`
+
+---
+
+## Manual Prerequisites (When Not Using the Auto-Installer)
 
 - **Python 3.11 or newer** (`python3 --version` on Linux/macOS, `python --version` on Windows)
 - **Git** (`git --version`)
 - *Optional (recommended):* [`uv`](https://docs.astral.sh/uv/) or [`pipx`](https://pipx.pypa.io/) for isolated global CLI installation
 - *Optional (recommended):* Chromium-based browser (**Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge**) for frameless `--app=` webapp windows (falls back automatically to your default OS browser if missing)
 
-> **Installing from a Private Repo or Airgapped Machine:** While `Madboy11/Hells-Gate` is private on GitHub, either configure SSH keys / GitHub HTTPS credentials or build a portable wheel on an authorized machine (`python -m build`) and install `dist/hellgate-0.1.0-py3-none-any.whl`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
+> **Installing from a Private Repo or Airgapped Machine:** While `Madboy11/Hells-Gate` is private on GitHub, either configure SSH keys / GitHub HTTPS credentials or build a portable wheel on an authorized machine (`python -m build`) and install `dist/hellgate-0.1.0-py3-none-any.whl` via `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl` or `uv tool install`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
 
 ---
 
-## Package Installation (All OSes)
+## Manual Package Installation (All OSes)
+
+*(Note: Even when installed manually via `uv`, `pipx`, or `pip`, running **`hellgate open`** or **`hellgate toggle`** automatically starts the background daemon if it isn't running yet!)*
 
 ### Using `uv` (Recommended)
 

@@ -31,13 +31,15 @@ Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chro
 
 ## 2. Core CLI Reference (`hellgate` / `hellsgate`)
 
+1-command zero-dependency bootstrap installers (`scripts/install.sh` on Linux/macOS, `scripts/install.ps1` on Windows) auto-install `uv`, managed Python `3.12` (when `< 3.11`), user `PATH`, `hellgate`, optional `agy-cli-manager`, the background service, and bundled skills. Even for manual `uv`/`pip` installs, `hellgate open` and `hellgate toggle` automatically install/start the daemon if `/api/health` is unreachable (`--no-auto-start` skips).
+
 Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, profiles, and plugins cleanly.
 
 ```bash
-hellgate doctor [--json]                        # Verify Python, DB, browser, terminal, CLIs, keys & skills
+hellgate doctor [--json]                        # Verify Python, DB, browser, terminal, CLIs & skills
 hellgate install-service [--host 127.0.0.1 --port 8765]  # Install background daemon + sync bundled AI skills
-hellgate open [--tab plugins]                   # Open standalone frameless webapp window
-hellgate toggle [--tab ...]                     # Minimize active webapp or reopen cleanly (ideal Alt+Space bind)
+hellgate open [--tab plugins] [--no-auto-start] # Auto-start daemon if needed & open standalone webapp window
+hellgate toggle [--tab ...] [--no-auto-start]   # Auto-start daemon if needed, minimize active webapp or reopen cleanly
 
 hellgate agent list | connect <id> | disconnect <id>
 hellgate agent add <platform> <acct> [--email E] [--no-login] [--no-browser]

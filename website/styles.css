@@ -375,8 +375,10 @@ section[id] {
 
 .install-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
   background: var(--bg-deep);
   padding: 4px;
   border-radius: 8px;
@@ -426,10 +428,12 @@ section[id] {
   min-width: 0;
   font-family: var(--mono);
   font-size: 12.5px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 2px;
 }
 
 .btn {

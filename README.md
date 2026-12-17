@@ -72,48 +72,42 @@ Read [`docs/hellsgate.md`](docs/hellsgate.md) for the full design philosophy and
 
 ## Install
 
-> **Private or Offline Sharing:** While `Madboy11/Hells-Gate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`). See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
+### 1-Command Auto-Setup (Recommended — Linux, macOS, Windows)
 
-### Option A: `uv` (Recommended — Linux, macOS, Windows)
+No pre-installed `uv`, Python `3.11+`, or second service command required — the bootstrapper automatically installs **`uv`**, provisions managed **Python 3.12** (if host Python is missing or `< 3.11`), configures your `PATH`, installs `hellgate`, starts the persistent background daemon (`GET /api/health` -> `200`), syncs the 7 bundled AI skills, and opens the dashboard:
+
+**Linux & macOS:**
 
 ```bash
-# Public HTTPS or authenticated GitHub HTTPS
+curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash
+```
+
+**Windows (PowerShell 5.1+ / 7+):**
+
+```powershell
+irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
+```
+
+*(Running inside a local clone? Run `./scripts/install.sh` or `.\scripts\install.ps1` directly — it auto-detects `.` cleanly. Supports `--from <wheel|path|url>`, `--with-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.)*
+
+> **Private or Offline Sharing:** While `Madboy11/Hells-Gate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`) passed via `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl`. See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
+
+### Manual Package Install (`uv`, `pipx`, or `pip`)
+
+```bash
+# uv (Linux, macOS, Windows)
 uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 
-# Over SSH
+# Over SSH or offline wheel
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
-
-# From an offline wheel
 uv tool install hellgate-0.1.0-py3-none-any.whl
-```
 
-### Option B: `pipx` or `git clone + pip`
-
-```bash
-# pipx (Linux, macOS, Windows)
+# pipx or source clone
 pipx install git+https://github.com/Madboy11/Hells-Gate.git
-
-# Or source clone
-git clone https://github.com/Madboy11/Hells-Gate.git
-cd Hells-Gate
-python3 -m pip install .
+git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3 -m pip install .
 ```
 
-### First-Run Setup
-
-```bash
-# 1. Inspect OS paths, detected browser, terminal emulator, and installed agent CLIs
-hellgate doctor
-
-# 2. Install and start the persistent background daemon (binds 127.0.0.1:8765)
-hellgate install-service
-
-# 3. Launch the standalone frameless webapp window
-hellgate open
-
-# Or bind hellgate toggle cleanly to a global OS shortcut (minimizes when visible, reopens when pressed again)
-hellgate toggle
-```
+Manual installs don't need a separate service step either: **`hellgate open`** and **`hellgate toggle`** automatically detect when the background server isn't reachable, install/start the daemon for your user, wait for `/api/health`, and open the standalone frameless webapp window (`hellgate doctor` verifies OS paths anytime).
 
 *(Both `hellgate` and `hellsgate` invoke the exact same CLI entry point.)*
 

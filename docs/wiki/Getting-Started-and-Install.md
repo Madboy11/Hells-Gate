@@ -4,16 +4,32 @@ Hell'sGate (`hellgate` / `hellsgate`) runs purely on **Python `>=3.11`** — no 
 
 ---
 
-## 1. Prerequisites
+## 1. 1-Command Auto-Setup (Recommended)
 
-- **Python `3.11+`:** `python3 --version` (Linux/macOS) or `python --version` (Windows)
-- **Git:** `git --version`
-- *Recommended:* [`uv`](https://docs.astral.sh/uv/) or `pipx` for clean isolated CLI installation
-- *Recommended:* **Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge** for frameless `--app=` desktop windows (falls back to your default OS browser if absent)
+Never worry about missing Python `>= 3.11`, `uv`, `git`, `PATH`, or remembering to start a separate daemon:
+
+```bash
+# Linux & macOS (auto-installs uv, Python 3.12 if <3.11, PATH, skills, daemon & opens studio)
+curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash
+```
+
+```powershell
+# Windows 10 & 11 PowerShell 5.1+ / 7+
+irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
+```
+
+From a local repo checkout or offline wheel: `./scripts/install.sh` (or `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl`). Supports `--with-agy-manager`, `--no-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.
 
 ---
 
-## 2. Package Installation (All OSes)
+## 2. Manual Installation & Prerequisites
+
+If installing manually instead of using `scripts/install.sh` / `scripts/install.ps1`:
+
+- **Python `3.11+`:** `python3 --version` (Linux/macOS) or `python --version` (Windows)
+- **Git:** `git --version` (or install from a `.whl` / tarball)
+- *Recommended:* [`uv`](https://docs.astral.sh/uv/) or `pipx` for clean isolated CLI installation
+- *Recommended:* **Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge** for frameless `--app=` desktop windows (falls back to your default OS browser if absent)
 
 ```bash
 # Recommended: uv
@@ -36,6 +52,8 @@ Verify your environment immediately:
 hellgate doctor
 hellgate doctor --json
 ```
+
+*(Note: Manual `uv`/`pip`/`pipx` users don't even have to remember `install-service` — `hellgate open` and `hellgate toggle` automatically install and start the user background daemon if `/api/health` is unreachable!)*
 
 ---
 

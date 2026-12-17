@@ -4,6 +4,17 @@
 
 ---
 
+## 1-Command Auto-Setup (Zero Manual Prerequisites)
+
+Fresh machines and new user accounts can install **`uv`**, managed **Python 3.12** (whenever host Python `< 3.11`), user `PATH`, `hellgate`, bundled AI skills, and the running OS background daemon in **one command**:
+
+- **Linux & macOS:** `curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash`
+- **Windows (PowerShell):** `irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex`
+
+*(Even if installed manually via `uv`/`pip`/`pipx`, running `hellgate open` or `hellgate toggle` auto-starts the background daemon transparently if not yet running.)*
+
+---
+
 ## Workspace Map (All 8 Studio Rooms)
 
 Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) and **Foundry** (tools, agents, and extensibility) at `http://127.0.0.1:8765/`:

@@ -45,10 +45,11 @@ hellgate serve [--host 127.0.0.1] [--port 8765] [--open]
 ### `hellgate open` & `hellgate toggle`
 
 ```bash
-hellgate open [--tab overview|study|routine|vaults|commands|agents|plugins|settings] [--toggle]
-hellgate toggle [--tab ...]
+hellgate open [--tab overview|study|routine|vaults|commands|agents|plugins|settings] [--toggle] [--no-auto-start]
+hellgate toggle [--tab ...] [--no-auto-start]
 ```
 
+- Automatically verifies `/api/health` (`is_service_healthy`); if unreachable, installs/starts the user background daemon (`ensure_service_running`, falling back to a detached process in headless/container sessions or custom `--root` runs) so fresh accounts never hit connection refused (pass `--no-auto-start` to skip).
 - Opens `http://<host>:<port>/#<tab>` in frameless Chromium `--app=` window chrome (respecting `browserProfile`, e.g., `"Profile 1"`), falling back to the OS default browser if no Chromium binary is detected.
 - `toggle` (ideal for OS keyboard shortcuts such as `Alt + Space`) minimizes existing active `127.0.0.1:8765` windows into `special:hellsgate` on Hyprland Linux and restores/focuses them on repeat press.
 
