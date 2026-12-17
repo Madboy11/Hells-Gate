@@ -290,10 +290,12 @@
               </div>
               <button type="button" class="btn sm" id="btn-ov-open-study">Open Study Hub</button>
             </div>
-            <table class="list-table" id="ov-pathways-table">
-              <thead><tr><th>Pathway</th><th>Progress</th><th>Target</th><th class="col-right">Action</th></tr></thead>
-              <tbody></tbody>
-            </table>
+            <div class="table-wrap">
+              <table class="list-table" id="ov-pathways-table">
+                <thead><tr><th>Pathway</th><th>Progress</th><th>Target</th><th class="col-right">Action</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
           </div>
 
           <div class="card">
@@ -674,10 +676,12 @@
         </div>
         <div class="card">
           <h3>Task time audit</h3>
-          <table class="list-table" id="audit-table">
-            <thead><tr><th>Task</th><th>Category</th><th>Completed</th><th class="col-right">Total time</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-wrap">
+            <table class="list-table" id="audit-table">
+              <thead><tr><th>Task</th><th>Category</th><th>Completed</th><th class="col-right">Total time</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -771,27 +775,58 @@
       </div>
 
       <div class="graph-studio" id="vault-graph-panel" style="display:none;">
-        <div class="graph-canvas-card">
+        <aside class="graph-side-card" id="graph-side-card" aria-label="Live agents and timeline">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div>
+              <h3>Live &amp; active agents</h3>
+              <p class="card-desc" style="margin-bottom:0;">Click an agent to highlight &amp; filter graph</p>
+            </div>
+          </div>
+          <div id="graph-live-list" class="graph-live-list"></div>
+
+          <div class="card-head" style="margin:12px 0 6px;">
+            <div>
+              <h3>Agent file timeline</h3>
+              <p class="card-desc" style="margin-bottom:0;">Activity pulse &amp; touched files over time</p>
+            </div>
+          </div>
+          <div id="graph-tl-spark" class="tl-spark-wrap" style="display:none;"></div>
+          <div class="vault-cats" id="graph-agent-filter" style="margin-bottom:8px;">
+            <button type="button" class="chip active" data-gagent="all">All</button>
+            <button type="button" class="chip" data-gagent="agy">agy</button>
+            <button type="button" class="chip" data-gagent="opencode">opencode</button>
+            <button type="button" class="chip" data-gagent="other">other</button>
+          </div>
+          <div class="graph-timeline-scroll" id="graph-timeline-list"></div>
+        </aside>
+
+        <div class="graph-canvas-card" id="graph-canvas-card">
           <div class="graph-toolbar">
-            <div class="input-icon-wrap" style="flex:1;min-width:170px;">
+            <button type="button" class="btn sm" id="btn-graph-sidebar-toggle" title="Toggle Agents & Timeline sidebar">
+              <svg class="ico"><use href="#i-sidebar"/></svg><span>Agents &amp; timeline</span>
+            </button>
+            <div class="input-icon-wrap" style="flex:1;min-width:160px;">
               <svg class="ico input-ico"><use href="#i-search"/></svg>
               <input type="text" id="graph-search" placeholder="Find note, file, or agent" aria-label="Filter graph nodes">
             </div>
-            <select id="graph-ws-filter" style="width:auto;min-width:140px;" aria-label="Filter graph workspace">
+            <select id="graph-ws-filter" style="width:auto;min-width:130px;" aria-label="Filter graph workspace">
               <option value="all">All workspaces</option>
             </select>
-            <label class="graph-chk"><input type="checkbox" id="graph-show-agents" checked> Agents &amp; code files</label>
+            <label class="graph-chk"><input type="checkbox" id="graph-show-agents" checked> Agents &amp; code</label>
             <label class="graph-chk"><input type="checkbox" id="graph-hide-orphans"> Connected only</label>
             <div class="row-actions">
               <button type="button" class="btn sm" id="btn-graph-reheat" title="Re-energize spring layout">Shake</button>
               <button type="button" class="btn sm" id="btn-graph-zoom-in" title="Zoom in">+</button>
               <button type="button" class="btn sm" id="btn-graph-zoom-out" title="Zoom out">-</button>
               <button type="button" class="btn sm" id="btn-graph-reset" title="Reset view">Reset</button>
+              <button type="button" class="btn sm" id="btn-graph-fullscreen" title="Toggle fullscreen graph view">
+                <svg class="ico"><use href="#i-expand"/></svg><span>Fullscreen</span>
+              </button>
             </div>
           </div>
 
           <div class="graph-stage-wrap">
-            <svg id="hg-graph-svg" viewBox="0 0 960 620" role="img" aria-label="Vault links and live agent file graph"></svg>
+            <svg id="hg-graph-svg" viewBox="0 0 960 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vault links and live agent file graph"></svg>
             <div class="graph-legend">
               <span class="gleg"><span class="gdot live"></span>Live agent</span>
               <span class="gleg"><span class="gdot agent"></span>Recent agent</span>
@@ -802,30 +837,6 @@
             <div class="graph-inspector" id="graph-inspector" style="display:none;"></div>
           </div>
         </div>
-
-        <div class="graph-side-card">
-          <div class="card-head" style="margin-bottom:8px;">
-            <div>
-              <h3>Live &amp; active agents</h3>
-              <p class="card-desc" style="margin-bottom:0;">Running sessions, CWD, and active files</p>
-            </div>
-          </div>
-          <div id="graph-live-list" class="graph-live-list"></div>
-
-          <div class="card-head" style="margin:14px 0 8px;">
-            <div>
-              <h3>Agent file timeline</h3>
-              <p class="card-desc" style="margin-bottom:0;">Which agent touched which file and when</p>
-            </div>
-          </div>
-          <div class="vault-cats" id="graph-agent-filter" style="margin-bottom:8px;">
-            <button type="button" class="chip active" data-gagent="all">All</button>
-            <button type="button" class="chip" data-gagent="agy">agy</button>
-            <button type="button" class="chip" data-gagent="opencode">opencode</button>
-            <button type="button" class="chip" data-gagent="other">other</button>
-          </div>
-          <div class="graph-timeline-scroll" id="graph-timeline-list"></div>
-        </div>
       </div>
 
       <div class="card">
@@ -835,10 +846,12 @@
             <p class="card-desc" style="margin-bottom:0;">Cross-platform note folders synced for pathway Markdown export and browsing</p>
           </div>
         </div>
-        <table class="list-table" id="ws-table">
-          <thead><tr><th>Name</th><th>Path</th><th>Type</th><th>Status</th><th class="col-right">Action</th></tr></thead>
-          <tbody></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="list-table" id="ws-table">
+            <thead><tr><th>Name</th><th>Path</th><th>Type</th><th>Status</th><th class="col-right">Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
         <details class="plat-bin-details" style="margin-top:14px;">
           <summary>+ Register new workspace</summary>
           <div class="form-grid-3" style="margin-top:10px;">
@@ -931,10 +944,12 @@
           </div>
           <div class="field"><label for="ek-url">Custom base URL (optional)</label><input type="text" id="ek-url" placeholder="https://api.example.com/v1"></div>
           <button type="button" class="btn accent" id="btn-ek-save"><svg class="ico"><use href="#i-key"/></svg><span>Save key securely</span></button>
-          <table class="list-table" id="keys-table" style="margin-top:16px;">
-            <thead><tr><th>Label</th><th>Provider / model</th><th>Preview</th><th>Status</th><th class="col-right">Actions</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-wrap" style="margin-top:16px;">
+            <table class="list-table" id="keys-table">
+              <thead><tr><th>Label</th><th>Provider / model</th><th>Preview</th><th>Status</th><th class="col-right">Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">

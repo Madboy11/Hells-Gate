@@ -11,6 +11,7 @@ let CURRENT_PREVIEW = "";
 let PREVIEW_RAW = "";
 let PREVIEW_MODE = "rendered";
 let PREVIEW_FS = false;
+let GRAPH_FS = false;
 let VAULT_CAT = "all";
 let VAULT_VIEW = "reader";
 let LAUNCH_CWD = "";
@@ -220,6 +221,7 @@ function switchTab(name, syncHash = true) {
   const valid = document.getElementById("tab-" + name) ? name : "overview";
   CURRENT_TAB = valid;
   if (PREVIEW_FS && valid !== "vaults") toggleVaultFullscreen(false);
+  if (GRAPH_FS && valid !== "vaults") toggleGraphFullscreen(false);
   if (valid === "vaults" && VAULT_VIEW === "graph") {
     if (!GRAPH_DATA) safeAction(() => loadVaultGraph(false));
     else startGraphLoop();
@@ -1865,8 +1867,9 @@ function toggleVaultFullscreen(force) {
   const btn = document.getElementById("btn-preview-fullscreen");
   if (!wb || !btn) return;
   PREVIEW_FS = typeof force === "boolean" ? force : !PREVIEW_FS;
+  if (PREVIEW_FS && GRAPH_FS) toggleGraphFullscreen(false);
   wb.classList.toggle("is-fullscreen", PREVIEW_FS);
-  document.documentElement.classList.toggle("hg-reader-fs", PREVIEW_FS);
+  document.documentElement.classList.toggle("hg-reader-fs", PREVIEW_FS || GRAPH_FS);
   clearNode(btn);
   btn.appendChild(svgIcon(PREVIEW_FS ? "i-compress" : "i-expand"));
   btn.appendChild(el("span", { textContent: PREVIEW_FS ? "Exit fullscreen" : "Fullscreen" }));
@@ -1876,6 +1879,26 @@ function toggleVaultFullscreen(force) {
 function toggleVaultSidebar() {
   const wb = document.getElementById("vault-workbench");
   if (wb) wb.classList.toggle("sidebar-collapsed");
+}
+
+function toggleGraphFullscreen(force) {
+  const gp = document.getElementById("vault-graph-panel");
+  const btn = document.getElementById("btn-graph-fullscreen");
+  if (!gp || !btn) return;
+  GRAPH_FS = typeof force === "boolean" ? force : !GRAPH_FS;
+  if (GRAPH_FS && PREVIEW_FS) toggleVaultFullscreen(false);
+  gp.classList.toggle("is-fullscreen", GRAPH_FS);
+  document.documentElement.classList.toggle("hg-reader-fs", GRAPH_FS || PREVIEW_FS);
+  clearNode(btn);
+  btn.appendChild(svgIcon(GRAPH_FS ? "i-compress" : "i-expand"));
+  btn.appendChild(el("span", { textContent: GRAPH_FS ? "Exit fullscreen" : "Fullscreen" }));
+  if (GRAPH_FS) gp.classList.remove("sidebar-collapsed");
+  startGraphLoop();
+}
+
+function toggleGraphSidebar() {
+  const gp = document.getElementById("vault-graph-panel");
+  if (gp) gp.classList.toggle("sidebar-collapsed");
 }
 
 async function previewNote(relPath) {
@@ -1893,6 +1916,7 @@ async function previewNote(relPath) {
 function setVaultView(mode) {
   VAULT_VIEW = mode === "graph" ? "graph" : "reader";
   if (VAULT_VIEW === "graph" && PREVIEW_FS) toggleVaultFullscreen(false);
+  if (VAULT_VIEW === "reader" && GRAPH_FS) toggleGraphFullscreen(false);
   const wb = document.getElementById("vault-workbench");
   const gp = document.getElementById("vault-graph-panel");
   const stats = document.getElementById("graph-head-stats");
@@ -2433,6 +2457,105 @@ function fmtTimeShort(ts) {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+function fmtRelAge(ts) {
+  if (!ts) return "-";
+  const d = new Date(ts);
+  const ms = d.getTime();
+  if (Number.isNaN(ms)) return String(ts).slice(11, 16) || "-";
+  const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (sec < 60) return "now";
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
+  return `${Math.floor(sec / 86400)}d ago`;
+}
+
+function focusNodeInGraph(nodeId) {
+  if (!nodeId || !GRAPH_DATA) return;
+  GRAPH_SELECTED = nodeId;
+  const p = GRAPH_POS.get(nodeId);
+  if (p) {
+    GRAPH_TF.scale = Math.max(GRAPH_TF.scale, 1.15);
+    GRAPH_TF.tx = 480 - p.x * GRAPH_TF.scale;
+    GRAPH_TF.ty = 310 - p.y * GRAPH_TF.scale;
+    applyGraphTransform();
+    GRAPH_ALPHA = Math.max(GRAPH_ALPHA, 0.4);
+    startGraphLoop();
+  }
+  updateGraphHighlight();
+  renderGraphInspector();
+  renderGraphSidebars();
+}
+
+function findGraphNodeForEvent(ev) {
+  if (!GRAPH_DATA) return null;
+  const nodes = GRAPH_DATA.nodes || [];
+  const f = (ev.file || "").trim();
+  const s = (ev.shortFile || "").trim();
+  if (!f) return null;
+  return nodes.find(n =>
+    n.absPath === f ||
+    n.path === f ||
+    n.path === s ||
+    (n.path && f.endsWith("/" + n.path)) ||
+    n.id === `file:${f}` ||
+    n.id === `dir:${f}` ||
+    n.id === `vault:${f}`
+  ) || null;
+}
+
+function renderTimelineSparkline(items) {
+  const sparkHost = document.getElementById("graph-tl-spark");
+  if (!sparkHost) return;
+  clearNode(sparkHost);
+  if (!items || items.length === 0) {
+    sparkHost.style.display = "none";
+    return;
+  }
+  sparkHost.style.display = "block";
+  const editCnt = items.filter(e => e.action === "edit").length;
+  const readCnt = items.filter(e => e.action === "read").length;
+  const liveCnt = items.filter(e => e.status === "live").length;
+
+  sparkHost.appendChild(
+    el("div", { className: "tl-spark-meta" }, [
+      el("span", { className: "count-mono", textContent: `${editCnt} edits · ${readCnt} reads` }),
+      el("span", { className: "count-mono", style: liveCnt ? "color:var(--accent-text);" : "", textContent: liveCnt ? `${liveCnt} live` : `${items.length} events` }),
+    ])
+  );
+
+  // Bin newest-to-oldest events into 12 activity slices (left=older, right=newest)
+  const buckets = Array.from({ length: 12 }, () => ({ count: 0, hasEdit: false, hasLive: false }));
+  const nowSec = Date.now() / 1000;
+  const epochs = items.map(e => Number(e.epoch) || (new Date(e.timestamp).getTime() / 1000) || nowSec);
+  const minEp = Math.min(...epochs);
+  const maxEp = Math.max(nowSec, ...epochs);
+  const span = Math.max(300, maxEp - minEp);
+
+  items.forEach((ev, idx) => {
+    const ep = epochs[idx];
+    const norm = Math.max(0, Math.min(0.999, (ep - minEp) / span));
+    const bIdx = Math.floor(norm * 12);
+    buckets[bIdx].count += Math.max(1, Number(ev.count || 1));
+    if (ev.action === "edit") buckets[bIdx].hasEdit = true;
+    if (ev.status === "live") buckets[bIdx].hasLive = true;
+  });
+
+  const maxB = Math.max(1, ...buckets.map(b => b.count));
+  const barsWrap = el("div", { className: "tl-spark-bars", title: "Older -> Latest activity burst profile" });
+  buckets.forEach((b, idx) => {
+    const hPx = b.count === 0 ? 3 : Math.max(5, Math.round((b.count / maxB) * 24));
+    const cls = `tl-spark-bar ${b.hasLive ? "has-live" : (b.hasEdit ? "has-edit" : "")}`;
+    barsWrap.appendChild(
+      el("div", {
+        className: cls,
+        style: `height:${hPx}px;`,
+        title: `Slice ${idx + 1}: ${b.count} ops`,
+      })
+    );
+  });
+  sparkHost.appendChild(barsWrap);
+}
+
 function renderGraphSidebars() {
   if (!GRAPH_DATA) return;
   const liveHost = document.getElementById("graph-live-list");
@@ -2443,8 +2566,28 @@ function renderGraphSidebars() {
   } else {
     live.forEach(lp => {
       const convCount = (lp.conversationIds || []).length;
+      const agentNodeId = lp.account ? `agent:${lp.platform}:${lp.account}` : `agent:${lp.platform}`;
+      const isAct = GRAPH_SELECTED === agentNodeId;
       liveHost.appendChild(
-        el("div", { className: "graph-live-item" }, [
+        el("button", {
+          type: "button",
+          className: `graph-live-item ${isAct ? "active" : ""}`,
+          title: "Click to focus this running agent on the live graph",
+          onClick: () => {
+            if (isAct) {
+              GRAPH_SELECTED = null;
+              GRAPH_AGENT_FILTER = "all";
+              document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === "all"));
+              updateGraphHighlight();
+              renderGraphInspector();
+              renderGraphSidebars();
+            } else {
+              GRAPH_AGENT_FILTER = lp.platform || "all";
+              document.querySelectorAll("#graph-agent-filter [data-gagent]").forEach(b => b.classList.toggle("active", b.dataset.gagent === GRAPH_AGENT_FILTER));
+              focusNodeInGraph(agentNodeId);
+            }
+          },
+        }, [
           el("div", { className: "graph-tl-top" }, [
             el("strong", { textContent: lp.account ? `${lp.platform} (${lp.account})` : lp.platform }),
             el("span", { className: "pill ok", textContent: `LIVE · pid ${lp.pid}` }),
@@ -2462,41 +2605,102 @@ function renderGraphSidebars() {
     if (GRAPH_AGENT_FILTER === "other") return ev.agent !== "agy" && ev.agent !== "opencode";
     return ev.agent === GRAPH_AGENT_FILTER;
   });
+  renderTimelineSparkline(items);
+
   if (items.length === 0) {
     tlHost.appendChild(el("div", { className: "sub", textContent: "No recent agent file events in window" }));
     return;
   }
 
   const allVaultNodes = (GRAPH_DATA.nodes || []).filter(n => n.kind === "vault-note" || n.kind === "vault-canvas");
-  items.forEach(ev => {
-    const matchedVault = allVaultNodes.find(n => n.absPath === ev.file || n.path === ev.file || (ev.file && n.absPath && ev.file.endsWith("/" + n.path)));
-    const isLive = ev.status === "live";
-    const fileEl = matchedVault
-      ? el("button", {
-          type: "button",
-          className: "graph-tl-file",
-          textContent: ev.shortFile || ev.file,
-          title: "Open note in Reader",
-          onClick: () => {
-            setVaultView("reader");
-            safeAction(() => previewNote(matchedVault.path));
-          },
-        })
-      : el("span", { className: "graph-tl-file", textContent: ev.shortFile || ev.file });
+  const nowSec = Date.now() / 1000;
+  const bucketGroups = [
+    { key: "now", title: "Live burst (<= 15m)", items: [] },
+    { key: "hour", title: "Past hour", items: [] },
+    { key: "today", title: "Earlier today", items: [] },
+    { key: "older", title: "Previous days", items: [] },
+  ];
 
-    tlHost.appendChild(
-      el("div", { className: `graph-timeline-row ${isLive ? "is-live" : ""}` }, [
+  items.forEach(ev => {
+    const ep = Number(ev.epoch) || (new Date(ev.timestamp).getTime() / 1000) || 0;
+    const age = Math.max(0, nowSec - ep);
+    if (ev.status === "live" && age <= 900) bucketGroups[0].items.push(ev);
+    else if (age <= 900) bucketGroups[0].items.push(ev);
+    else if (age <= 3600) bucketGroups[1].items.push(ev);
+    else if (age <= 86400) bucketGroups[2].items.push(ev);
+    else bucketGroups[3].items.push(ev);
+  });
+
+  bucketGroups.forEach(grp => {
+    if (grp.items.length === 0) return;
+    const sec = el("div", { className: "tl-bucket" }, [
+      el("div", { className: "tl-bucket-head" }, [
+        el("span", { textContent: grp.title }),
+        el("span", { textContent: String(grp.items.length) }),
+      ]),
+    ]);
+    const rail = el("div", { className: "tl-rail" });
+
+    grp.items.forEach(ev => {
+      const matchedVault = allVaultNodes.find(n => n.absPath === ev.file || n.path === ev.file || (ev.file && n.absPath && ev.file.endsWith("/" + n.path)));
+      const matchedNode = matchedVault || findGraphNodeForEvent(ev);
+      const isLive = ev.status === "live";
+      const actCls = `is-${ev.action || "read"}`;
+      const short = String(ev.shortFile || ev.file || "");
+      const slashIdx = short.lastIndexOf("/");
+      const baseName = slashIdx >= 0 ? short.slice(slashIdx + 1) : short;
+      const dirName = slashIdx > 0 ? short.slice(0, slashIdx) : "";
+      const cnt = Number(ev.count || 1);
+      const actText = `${(ev.action || "touch").toUpperCase()}${cnt > 1 ? ` ×${cnt}` : ""}`;
+
+      const card = el("div", { className: `graph-timeline-row ${isLive ? "is-live" : ""}` }, [
         el("div", { className: "graph-tl-top" }, [
-          el("span", { style: "display:inline-flex;align-items:center;gap:6px;" }, [
+          el("span", { style: "display:inline-flex;align-items:center;gap:6px;min-width:0;" }, [
             el("strong", { textContent: ev.account ? `${ev.agent} · ${ev.account}` : ev.agent, style: "font-size:12px;" }),
-            el("span", { className: `pill ${ev.action === "edit" ? "ok" : ""}`, textContent: (ev.action || "touch").toUpperCase() }),
-            isLive ? el("span", { className: "pill", style: "border-color:rgba(234,98,44,0.6);color:var(--accent-text);", textContent: "LIVE" }) : null,
+            el("span", { className: `pill ${ev.action === "edit" ? "ok" : ""}`, textContent: actText }),
           ]),
-          el("span", { className: "count-mono", textContent: fmtTimeShort(ev.timestamp) }),
+          el("span", { className: "count-mono", title: fmtTimeShort(ev.timestamp), textContent: fmtRelAge(ev.timestamp) }),
         ]),
-        fileEl,
-      ])
-    );
+        el("div", { className: "tl-file-head" }, [
+          el("span", { className: "tl-file-name", title: ev.file || short, textContent: baseName || short }),
+          el("div", { className: "tl-mini-actions" }, [
+            matchedNode
+              ? el("button", {
+                  type: "button",
+                  className: "tl-act-btn",
+                  textContent: "Focus",
+                  title: "Highlight & center node on Graph",
+                  onClick: () => focusNodeInGraph(matchedNode.id),
+                })
+              : null,
+            matchedVault
+              ? el("button", {
+                  type: "button",
+                  className: "tl-act-btn",
+                  textContent: "Read",
+                  title: "Open note in Markdown Reader",
+                  onClick: () => {
+                    if (GRAPH_FS) toggleGraphFullscreen(false);
+                    setVaultView("reader");
+                    safeAction(() => previewNote(matchedVault.path));
+                  },
+                })
+              : null,
+          ]),
+        ]),
+        dirName ? el("div", { className: "tl-file-dir", title: short, textContent: dirName }) : null,
+      ]);
+
+      rail.appendChild(
+        el("div", { className: "tl-item" }, [
+          el("span", { className: `tl-node-dot ${isLive ? "is-live" : actCls}` }),
+          card,
+        ])
+      );
+    });
+
+    sec.appendChild(rail);
+    tlHost.appendChild(sec);
   });
 }
 
@@ -2623,18 +2827,20 @@ function renderAgentsAndKeys() {
           }
         });
       }
-      bodyContent = el("table", { className: "list-table" }, [
-        el("thead", null, [
-          el("tr", null, [
-            el("th", { textContent: "Account" }),
-            el("th", { textContent: "Email & plan" }),
-            el("th", { textContent: "5h quota" }),
-            el("th", { textContent: "Weekly quota" }),
-            el("th", { textContent: "State" }),
-            el("th", { className: "col-right", textContent: "Actions" }),
+      bodyContent = el("div", { className: "table-wrap" }, [
+        el("table", { className: "list-table" }, [
+          el("thead", null, [
+            el("tr", null, [
+              el("th", { textContent: "Account" }),
+              el("th", { textContent: "Email & plan" }),
+              el("th", { textContent: "5h quota" }),
+              el("th", { textContent: "Weekly quota" }),
+              el("th", { textContent: "State" }),
+              el("th", { className: "col-right", textContent: "Actions" }),
+            ]),
           ]),
+          tbody,
         ]),
-        tbody,
       ]);
     } else {
       const profContainer = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
@@ -3562,6 +3768,8 @@ function wireStaticListeners() {
   document.getElementById("graph-show-agents").addEventListener("change", renderVaultGraph);
   document.getElementById("graph-hide-orphans").addEventListener("change", renderVaultGraph);
   document.getElementById("btn-graph-reheat").addEventListener("click", () => reheatVaultGraph());
+  document.getElementById("btn-graph-sidebar-toggle").addEventListener("click", () => toggleGraphSidebar());
+  document.getElementById("btn-graph-fullscreen").addEventListener("click", () => toggleGraphFullscreen());
   document.getElementById("btn-graph-zoom-in").addEventListener("click", () => {
     GRAPH_TF.scale = Math.min(3.5, GRAPH_TF.scale * 1.25);
     applyGraphTransform();
@@ -3726,6 +3934,9 @@ function wireStaticListeners() {
       } else if (PREVIEW_FS) {
         ev.preventDefault();
         toggleVaultFullscreen(false);
+      } else if (GRAPH_FS) {
+        ev.preventDefault();
+        toggleGraphFullscreen(false);
       } else {
         closeCwdMenus();
       }
