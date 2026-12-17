@@ -1,280 +1,189 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="src/hellgate/static/brand/hellsgate-lockup-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="src/hellgate/static/brand/hellsgate-lockup-light.svg">
-    <img alt="Hell'sGate" src="src/hellgate/static/brand/hellsgate-lockup-light.svg" width="520">
-  </picture>
-</p>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/hellgate/static/brand/hellsgate-lockup-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="src/hellgate/static/brand/hellsgate-lockup-light.svg">
+  <img alt="Hell'sGate" src="src/hellgate/static/brand/hellsgate-lockup-light.svg" width="520" />
+</picture>
 
 # Hell'sGate
 
-**Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+**Threshold & Foundry** &middot; *One local command center, zero cloud lock-in.*
 
-Hell'sGate (`hellgate` / `hellsgate`) is a cross-platform (**Windows, macOS, and Linux**) personal command center, **Linux/macOS/Windows Command Dictionary**, **Study Hub & AI Syllabus Pathway Builder**, **multi-platform isolated agent orchestrator**, **External API Key vault**, **Focus & Routine tracker**, **Knowledge Studio Markdown/Canvas & Live Agent Graph reader**, and **sandboxed Community Plugin SDK** — packaged as a **zero-runtime-dependency Python 3.11+** app backed by SQLite and OS keychains.
+A cross-platform personal command hub, **Linux / macOS / Windows Command Dictionary**, **Study & AI Pathway studio**, **multi-account agent orchestrator**, **External API Key router**, and **Knowledge Vault & Live Agent Graph** — built cleanly in Python `>=3.11` with zero third-party runtime dependencies.
+
+[![License: Attribution (MadBoy11)](https://img.shields.io/badge/license-Attribution_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
+[![CI](https://github.com/Madboy11/HellGate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/HellGate/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
+
+[![Linux](https://img.shields.io/badge/Linux-0d0d0d?style=for-the-badge&logo=linux&logoColor=white)](docs/installation.md#linux)
+[![macOS](https://img.shields.io/badge/macOS-0d0d0d?style=for-the-badge&logo=apple&logoColor=white)](docs/installation.md#macos)
+[![Windows](https://img.shields.io/badge/Windows-0d0d0d?style=for-the-badge&logo=windows&logoColor=white)](docs/installation.md#windows)
+[![SQLite Local-First](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-0d0d0d?style=for-the-badge)](docs/SECURITY.md)
+
+<kbd>[Install](#install)</kbd> &middot; <kbd>[What Hell'sGate is](docs/hellsgate.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[Plugin SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
+
+</div>
+
+<img src="docs/media/hero-overview.png" alt="Hell'sGate Command Overview showing the 60-tick focus chronometer, syllabus mastery curve, pinned directives, and system agent pool" width="100%" />
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/study-hub.png" alt="Study Hub with GATE CS 2027, custom pathways, and Drop syllabus builder" width="100%" /><br /><sub><b>Study Hub.</b> Built-in GATE CS 2027 (338 topics) plus Drop-Syllabus AI & offline pathway builder, Tutor, Quiz & Grader.</sub></td>
+    <td width="33%"><img src="docs/media/agents-keys.png" alt="Agents & Keys managing isolated multi-account pools and quotas" width="100%" /><br /><sub><b>Agents &amp; Keys.</b> Connect installed CLIs, isolate parallel accounts with shared skills, share main history, and route API keys.</sub></td>
+    <td width="33%"><img src="docs/media/commands-dict.png" alt="Cross-OS Command Dictionary comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>Command Dictionary.</b> 58+ cross-OS recipes across 16 categories with safety badges, favorites, custom snippets & plugin packs.</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/media/vault-studio.png" alt="Notes & Inbox Knowledge Studio with hierarchical tree and formatted Markdown reader" width="100%" /><br /><sub><b>Knowledge Studio.</b> Workspace tree, category filters, XSS-safe DOM Markdown renderer, clickable <code>[[wikilinks]]</code>, Canvas & fullscreen reader.</sub></td>
+    <td width="33%"><img src="docs/media/vault-graph.png" alt="Interactive Knowledge Vault Graph and Live Agent File Timeline" width="100%" /><br /><sub><b>Vault &amp; Agent Graph.</b> Interactive 60fps physics graph linking Markdown/Canvas files, running CLI processes, and an activity pulse timeline.</sub></td>
+    <td width="33%"><img src="docs/media/settings-sdk.png" alt="Runtime Settings, Community Plugin SDK, and Privacy-Safe Crash Reporter" width="100%" /><br /><sub><b>Settings, SDK &amp; Safety.</b> Launch folder prompts, SHA-256 sandboxed Community Plugins, and zero-PII GitHub crash/feedback reporting.</sub></td>
+  </tr>
+</table>
+
+<div align="center"><sub>Real interface screenshots captured cleanly from the standalone Hell'sGate loopback web studio.</sub></div>
 
 ---
 
-## Quick Install (Command Line)
+## What It Is
 
-### Prerequisites
-- **Python 3.11+** (`python3 --version` / `python --version`)
-- **Git** (`git --version`)
-- *Optional (recommended):* [`uv`](https://docs.astral.sh/uv/) or `pipx` for isolated global CLI installation
-- *Optional (recommended):* **Brave, Google Chrome, Chromium, or Microsoft Edge** for standalone `--app=` frameless webapp mode
+**Hell'sGate** (`hellgate` / `hellsgate`) unifies the daily tools developers and learners juggle across terminals, notes, focus timers, study roadmaps, and multiple AI coding CLIs into **one fast, loopback-only local dashboard**:
 
-### 1. Install Hell'sGate on Your PC
+- **Zero external PyPI runtime dependencies:** Pure Python `>=3.11` standard library (`ThreadingHTTPServer` + `sqlite3` + `urllib.request`) serving a bundled static HTML/CSS/JS studio. Installs in seconds with `uv`, `pipx`, or `pip`.
+- **Multi-platform agent orchestration without credential leaks:** Detects genuinely installed CLIs (`agy`, `opencode`, `claude`, `codex`, plus custom binaries), creates isolated account profiles that still **share your skills, rules, and MCP configs**, supports **shared main conversation history** across parallel profiles (`agy-cli-manager` integrated), and asks which project folder to target before launching a terminal (`askLaunchDirOnEveryLaunch`, toggleable anytime).
+- **Study Hub & AI Syllabus Engine:** Ships pre-seeded with the complete 11-unit **GATE CS 2027** curriculum (`338` topics) alongside a **Drop Syllabus** builder that turns raw outlines into trackable SQLite + Obsidian Markdown checklists via any routed CLI, External API key, or deterministic local parser.
+- **External API Key Vault & Task Routing Matrix:** Stores `Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, and custom OpenAI-compatible keys inside your OS keyring (`secret-tool`, macOS Keychain, Windows DPAPI) or `0600` private storage, returning masked hints only while routing each capability independently.
+- **Knowledge Studio & Live Agent Graph:** Indexes multiple Markdown workspaces / Obsidian Vaults cleanly (`Explorer`, `Formatted` Markdown & `.canvas` viewer, `Fullscreen` reader, YouTube/raw ingestion inbox) plus a real-time force-directed graph tracking running agent processes and touched files.
+- **Cross-OS Command Dictionary & Zero-Trust Plugin SDK:** Built-in Linux / macOS / PowerShell / Windows CMD lookup (`hellgate cmd`), paired with an isolated `python -I` + SHA-256 trust-pinned extension framework (`hellgate plugin`).
 
-> **Note for Private / Offline Sharing:** While `Madboy11/HellGate` is private on GitHub, target machines need either GitHub HTTPS/SSH credentials with repository access, or a prebuilt `.whl` package distributed directly (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`).
+Read [`docs/hellsgate.md`](docs/hellsgate.md) for the full design philosophy and system overview.
 
-#### Using `uv` (Recommended — Linux, macOS, Windows)
+---
+
+## Supported Platforms
+
+| OS | Background Service | Standalone Webapp | Interactive Terminals | Keyring Backend | Guide |
+|---|---|---|---|---|---|
+| **Linux** (Wayland / X11) | `systemd --user` (`KillMode=process`) | Brave / Chrome / Chromium / Edge `--app=` + `Alt+Space` toggle | `kitty`, `ghostty`, `alacritty`, `wezterm`, `foot`, `gnome-terminal`, `konsole`, `xterm` via `systemd-run --scope` | `secret-tool` (D-Bus Secret Service) + `0600` fallback | [`docs/installation.md#linux`](docs/installation.md#linux) |
+| **macOS** (Apple Silicon & Intel) | `LaunchAgent` (`io.madboy.hellgate.plist`) | Chrome / Brave / Edge `--app=` or Safari fallback | `Terminal.app` / `iTerm2` via `osascript` | `security` Keychain CLI + `0600` fallback | [`docs/installation.md#macos`](docs/installation.md#macos) |
+| **Windows** (10 & 11) | Scheduled Task (`HellGateDashboard` via `pythonw.exe`) | Edge / Chrome / Brave `--app=` | Windows Terminal (`wt.exe`), PowerShell (`pwsh`), CMD | PowerShell DPAPI `ProtectedData` + user ACL fallback | [`docs/installation.md#windows`](docs/installation.md#windows) |
+
+---
+
+## Install
+
+> **Private or Offline Sharing:** While `Madboy11/HellGate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`). See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
+
+### Option A: `uv` (Recommended — Linux, macOS, Windows)
+
 ```bash
-# Public repo or authenticated GitHub HTTPS
+# Public HTTPS or authenticated GitHub HTTPS
 uv tool install git+https://github.com/Madboy11/HellGate.git
 
-# Or via SSH key
+# Over SSH
 uv tool install git+ssh://git@github.com/Madboy11/HellGate.git
 
-# Or from a downloaded wheel file
+# From an offline wheel
 uv tool install hellgate-0.1.0-py3-none-any.whl
 ```
 
-#### Using `pipx` (Linux, macOS, Windows)
-```bash
-pipx install git+https://github.com/Madboy11/HellGate.git
-```
+### Option B: `pipx` or `git clone + pip`
 
-#### Using Git Clone + `pip`
-**Linux / macOS (`bash` / `zsh`):**
 ```bash
+# pipx (Linux, macOS, Windows)
+pipx install git+https://github.com/Madboy11/HellGate.git
+
+# Or source clone
 git clone https://github.com/Madboy11/HellGate.git
 cd HellGate
 python3 -m pip install .
 ```
 
-**Windows (PowerShell):**
-```powershell
-git clone https://github.com/Madboy11/HellGate.git
-cd HellGate
-python -m pip install .
-```
-
-*(If `hellgate` is not found on Windows immediately after `pip install`, run `python -m hellgate ...` or add Python's `Scripts\` directory to `PATH`.)*
-
-### 2. Verify, Register Service & Launch
+### First-Run Setup
 
 ```bash
-# 1. Inspect detected browser, terminal, OS storage paths, and installed AI CLIs
+# 1. Inspect OS paths, detected browser, terminal emulator, and installed agent CLIs
 hellgate doctor
 
-# 2. Install & start the persistent user background service (runs silently on http://127.0.0.1:8765/)
-#    - Linux:   ~/.config/systemd/user/hellgate.service (systemd --user, KillMode=process)
-#    - macOS:   ~/Library/LaunchAgents/io.madboy.hellgate.plist (LaunchAgent)
-#    - Windows: HellGateDashboard (Scheduled Task on logon via pythonw.exe)
+# 2. Install and start the persistent background daemon (binds 127.0.0.1:8765)
 hellgate install-service
 
-# 3. Open the standalone webapp window (--app=http://127.0.0.1:8765/)
+# 3. Launch the standalone frameless webapp window
 hellgate open
 
-# Or use toggle (minimizes when visible, reopens/focuses on repeat press — ideal for a global hotkey)
+# Or bind hellgate toggle cleanly to a global OS shortcut (minimizes when visible, reopens when pressed again)
 hellgate toggle
 ```
 
-*(Both `hellgate` and `hellsgate` execute the exact same CLI entry point.)*
+*(Both `hellgate` and `hellsgate` invoke the exact same CLI entry point.)*
 
-#### Optional: Global Hotkey Example (Hyprland / Linux)
-```lua
--- Bind Alt + Space to minimize/reopen the single Hell'sGate webapp window
-hl.bind("ALT", "SPACE", "exec", "~/.local/bin/hellsgate toggle")
+---
+
+## Day to Day
+
+```bash
+hellgate toggle                         # Open/focus or minimize the standalone dashboard window
+hellgate doctor --json                  # Check Python, DB, browser, terminal, and detected CLIs
+hellgate cmd "find port" --os linux     # Search cross-OS commands right from the terminal
+hellgate agent add agy work             # Create & authenticate a parallel isolated AGY account
+hellgate agent share-history --enable   # Merge & link main chat history across parallel AGY accounts
+hellgate agent run agy work             # Spawn an isolated parallel session keeping shared skills/MCP
+hellgate plugin validate ./my-plugin    # Audit a Community Plugin manifest, AST & isolated sandbox
+hellgate report preview --kind bug      # Preview a zero-PII scrubbed GitHub bug/crash report
 ```
 
-#### Upgrading an Existing Install
+Upgrading an existing `uv` installation:
+
 ```bash
 uv tool install --force git+https://github.com/Madboy11/HellGate.git
-hellgate install-service   # Reloads the unit/agent and restarts the background server cleanly
+hellgate install-service
 ```
 
----
-
-## What We Built & How Hell'sGate Works
-
-Hell'sGate runs a multithreaded loopback HTTP server (`ThreadingHTTPServer` bound by default to `127.0.0.1:8765`) serving a single-page vanilla JS/CSS interface bundled directly inside the Python package (`importlib.resources` zipimport-safe). Every persistent record lives cleanly on the user's machine with zero cloud lock-in and zero third-party PyPI runtime dependencies.
-
-### 1. Command Overview & Basalt Gate Threshold (`gate-boot.js`, `linux_ryoku.py`)
-- **Opening Threshold Animation:** Cold loads open through an animated split **Citadel Gate** seal (`Hell's` `Gate`, bypassed with `?nointro=1` or when `prefers-reduced-motion: reduce` is enabled).
-- **Per-Page Get Started Guides (`dismissedGuides`):** Every dashboard tab (`Overview`, `Study Hub`, `Routine & Habits`, `Notes & Inbox`, `Agents & Keys`, `Settings`) displays a contextual 3-step onboarding card with live readiness indicators and quick actions for new users, dismissible per tab or toggled anytime from the top header (**Guide** / **Show all page guides**).
-- **Focus Chronometer & Live Ledger:** Interactive 60-tick Pomodoro SVG dial (`15m`, `25m`, `50m`, `90m`, Start/Pause/Reset/Finish + Break Focus Guard toggle) paired with a 4-column metric telemetry strip (`Focus today`, `Study mastery`, `Daily plan`, `Agents connected`). On Linux desktop environments running the optional **Ryoku** `gate-focus` bar plugin, focus state synchronizes automatically with `progress.json` and `live.json`.
-- **Mastery Horizon & Job Log Streamer:** Interactive SVG bar chart across syllabus units (clicking a column jumps straight to that unit in Study Hub), pinned To-Dos, Today's time blocks, live connected agent accounts, and a background **`JobRunner`** tailing stdout from running CLI commands in real time.
-
-### 2. Study Hub & AI Drop-Syllabus Pathway Builder (`study.py`)
-- **Built-in Seed Roadmap:** Ships pre-seeded with the complete **GATE CS 2027** 11-unit, 338-topic curriculum (`src/hellgate/data/gate_2027_syllabus.json`), supporting per-topic completion checkboxes, `/` quick filtering, expand/collapse controls, and instant Markdown sync.
-- **Drop-Syllabus AI Builder:** Paste any subject outline, module breakdown, unit/chapter list, or messy raw notes into **Drop syllabus**:
-  - **Offline Deterministic Parser (`parse_outline_text`):** Converts Markdown headings, numbered units, bullet topics, and `Topic: details` rows locally with zero API tokens.
-  - **AI Extraction & Structuring:** Dispatches structuring prompts through any connected agent CLI or configured External API key via the **Task Routing Matrix**, opens an editable multi-unit JSON/UI preview, and saves into SQLite (`pathways`, `study_units`, `study_topics`, `study_progress`) with optional automatic Markdown roadmap generation into your default workspace.
-- **Interactive AI Study Tools:** Dedicated **AI Tutor**, **Quiz & PYQ Generator**, and **Solution & Mistake Grader** tabs routed dynamically through the Task Routing Matrix.
-
-### 3. Pluggable Agent Platforms & Isolated Multi-Account Pool (`platforms.py`, `terminal.py`)
-- **Strict Installed-Only Guard:** Auto-detects binaries across `PATH`, `~/.local/bin`, `~/.npm-global/bin`, `~/.cargo/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, and Windows install folders (`find_binary`). Only genuinely installed CLIs can be toggled **Connected** (`POST /api/platforms/toggle` rejects missing binaries with `HTTP 400`); uninstalled CLIs are grouped in a non-toggleable *Not installed on this system* panel with a custom path check field.
-- **Supported Runtimes:** Built-in specs for **Antigravity CLI (`agy`)**, **OpenCode CLI (`opencode`)**, **Claude Code CLI (`claude`)**, **OpenAI Codex CLI (`codex`)**, plus unlimited **Custom CLIs**.
-- **Deep Antigravity (`agy`) Multi-Account Integration:** Integrates natively with `agy-cli-manager` to read real-time 5-hour & weekly quotas, standby/cooldown/active status, active/default profile switching, Bubblewrap relay chat launches, and `agy-cli-manager` TUI dashboard launches inside one unified pool card.
-- **Pre-Launch Working Directory Selector & Folder Browser (`/api/fs/dirs`, `launchCwd`):** Both Overview and Agents & Keys include a persisted launch directory bar and an interactive folder browser modal (`~/Projects/...`, Obsidian vaults, recent directories, custom paths) so you can pick the exact working directory before clicking **Launch** or **Run parallel** (passing `--add-dir` cleanly to `agy` when targeting a non-home directory).
-- **How Parallel Account Isolation Works Without Losing Skills or MCP:**
-  - Each extra account profile created on any platform receives its own isolated home root (`data_dir/profiles/<platform>/<account>/`) with scoped environment variables (`HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `XDG_*`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `OPENCODE_CONFIG_DIR`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE`).
-  - `sync_platform_profile_assets()` automatically links (or copies on Windows without Developer Mode symlink rights) your host `~/.agents`, `~/.gemini/config/{skills,rules,plugins,commands,agents,mcp_config.json}`, `~/.claude/{skills,commands,agents}`, `~/.codex/skills`, `~/.config/opencode/{skills,commands,agents}`, and merges missing JSON config keys cleanly so **all parallel accounts share your skills, rules, and MCP servers without auth collisions**.
-- **Daemon-Independent Terminal Longevity (`spawn_terminal`):**
-  - On Linux, `hellgate.service` runs with `KillMode=process` and `spawn_terminal()` spawns interactive terminals (`kitty`, `ghostty`, `alacritty`, `wezterm`, `foot`, `gnome-terminal`, `konsole`, etc.) inside independent `systemd-run --user --scope --quiet --collect` cgroups with `build_gui_env()` hydrated for Wayland/X11/Hyprland.
-  - Child commands receive `PROFILE_ENV_KEYS` cleanly in the inner script without polluting the terminal emulator itself, append an interactive `[Enter] to close, [r] to relaunch, or [s] for interactive shell` prompt (Windows `.cmd`/`wt.exe` `pause`), and clean up child PIDs via daemon reaper threads — so **restarting `hellgate.service` or exiting an agent command never kills open terminal windows unexpectedly**.
-
-### 4. External API Key Vault & Task Routing Matrix (`secrets.py`, `keys.py`, `router.py`)
-- **Providers Supported:** Google Gemini (`v1beta`), OpenAI, Anthropic (`v1/messages`), OpenRouter, and any Custom OpenAI-Compatible base URL (`http://`/`https://`).
-- **Secure OS Keyring Storage:** Secrets are saved to the OS secret store first (`secret-tool` on Linux D-Bus Secret Service, `security` Keychain on macOS, Windows Credential Manager) with a `0600` owner-only private JSON fallback (`secrets.json`) when headless/no-keyring. Neither SQLite nor `/api/state` ever stores or exposes raw keys — UI and CLI only ever receive `mask_secret()` previews (e.g. `sk-...4xYz`).
-- **Task Routing Matrix (`TaskRouter`):** Independently bind each of the 7 workflow slots (`pathway_builder`, `tutor`, `quiz_pyq`, `solution_grader`, `raw_ingest`, `yt_fallback`, `general_chat`) to a connected agent CLI + account profile OR an External API key + model override OR a local utility (`obsidian-ingest`, `local-transcribe`).
-
-### 5. Routine, To-Dos, Habits & Time Audit (`schedule.py`)
-- Multi-day weekly timetable (`mon`–`sun`), colored category pills, per-day completion percentage, To-Do tracker with Overview pinning, Weekly Habits targets, multi-month/week/day execution history, Time Audit summary table, and full JSON backup export/import (`schedule-store.json`).
-
-### 6. Notes & Inbox Knowledge Studio (`vaults.py`, `media.py`)
-- **Multi-Workspace Hierarchy & Category Filters:** Register Markdown folders, project docs dirs, or full Obsidian Vaults (`scan_catalog()`), generating a collapsible **Workspace -> Folder -> File** tree (`vaultCatalog`) with instant search and category tabs (**All**, **Notes**, **Canvas**, **Logs**, **Drafts**).
-- **XSS-Safe Formatted Markdown & Canvas Reader:**
-  - Pure-DOM Markdown renderer (`app.js`, zero `innerHTML`) supporting YAML frontmatter pills, headings, nested bold/italic/inline code, `[!callout]` blocks, blockquotes, fenced code blocks, GFM tables, task checkboxes, **clickable `[[wikilinks]]`** that navigate directly across vaults, and a `Formatted` / `Source` view switch.
-  - Structured **Obsidian `.canvas` visualizer** showing grouped/colored node cards and node-to-node edge connections, plus Excalidraw detection and OS-native `Open file` launch.
-  - **Fullscreen Reader Mode** with a collapsible docked file sidebar (`Files` toggle & `Esc` to exit) so you can browse and read across vaults without leaving fullscreen.
-- **Knowledge Vault & Live Agent Activity Graph (`graph.py`, `/api/graph`):** Interactive zoom/pan force graph linking Markdown `[[wikilinks]]`, Canvas connections, currently running CLI processes (PID, working directory, open sessions), and a timestamped **Agent file timeline** showing which agent (`agy`, `opencode`, daily logs, Hell'sGate launches) read or edited which file and when.
-- **Raw Clipping Inbox & YouTube Extractor (`MediaExtractor`):** Scans `Agent-Memory/raw/` (or default vault `raw/`) for clips & `draft-by-gemini` drafts, and powers `/api/yt-transcript` (`yt-dlp` zero-token VTT extraction -> optional `local-transcribe` Whisper -> opt-in Gemini API fallback).
-
-### 7. Standalone Webapp Window & Single-Instance Toggle (`webapp.py`, `service.py`)
-- Launches in native Chromium/Brave/Chrome/Edge `--app=http://127.0.0.1:8765/` window chrome (`webbrowser` fallback if no Chromium binary is installed).
-- Single-instance `hellgate toggle`: on Hyprland Linux, detects existing `127.0.0.1:8765` `--app=` windows and smoothly moves active windows to `special:hellsgate` (handing focus cleanly to the previous top window) or restores them onto the current workspace on repeat press.
+See [`docs/cli.md`](docs/cli.md) for the complete command reference.
 
 ---
 
-## Architecture & File Map
+## Where Things Are
 
-```text
-HellGate/
-├── pyproject.toml                 # Package metadata, CLI scripts (hellgate / hellsgate), tool config
-├── LICENSE                        # Source-Available & Mandatory Attribution License (MadBoy11)
-├── src/hellgate/
-│   ├── cli.py                     # CLI subcommands & doctor check
-│   ├── config.py                  # Cross-platform AppPaths (Windows/macOS/Linux) & atomic 0600 IO
-│   ├── db.py                      # SQLite schema, migrations, seed platforms & task routes
-│   ├── server.py                  # Loopback HTTP API, origin/Sec-Fetch-Site guards, static serving, JobRunner
-│   ├── service.py                 # systemd --user, macOS LaunchAgent, & Windows Scheduled Task installer
-│   ├── webapp.py                  # Chromium --app= launcher & single-instance window toggle
-│   ├── terminal.py                # Detached terminal launcher (systemd scope, clean GUI vs profile env)
-│   ├── platforms.py               # Platform detection, installed-only guards, isolated home/skill/MCP sync
-│   ├── keys.py                    # Multi-provider LLM client & API key registry
-│   ├── secrets.py                 # OS keyring + private 0600 fallback secret store + mask_secret
-│   ├── router.py                  # TaskRouter binding workflow slots to agents or keys
-│   ├── study.py                   # GATE CS 2027 seed, Drop-Syllabus parser/builder, Tutor/Quiz/Grader
-│   ├── schedule.py                # Weekly blocks, To-Dos, weekly habits, history & time audit
-│   ├── linux_ryoku.py             # Pomodoro focus tracker & optional Linux Ryoku bar integration
-│   ├── vaults.py                  # Workspace registry, nested vaultCatalog indexer & safe note reader
-│   ├── graph.py                   # Knowledge graph builder & live/recent agent-to-file telemetry
-│   ├── commands.py                # Cross-OS command dictionary, custom snippets & favorites
-│   ├── plugins.py                 # Community Plugin SDK, SHA-256 trust pinning & python -I sandbox
-│   ├── telemetry.py               # PII-scrubbed local crash log & GitHub issue/feedback bundler
-│   ├── media.py                   # YouTube transcript extractor (yt-dlp / Whisper / opt-in Gemini)
-│   ├── migrate.py                 # Migrates prior gate-studio progress, schedules, vaults & legacy keys
-│   ├── data/                      # Built-in seed syllabus (GATE CS 2027) & OS command dictionary
-│   └── static/                    # Bundled Basalt & Split Ember UI + /static/brand/ vector/icon kit
-├── docs/                          # BRANDING.md, PLUGIN_SDK.md, and SECURITY.md guides
-├── examples/                      # Reference community plugin (hello-hellgate-plugin)
-└── tests/
-    └── test_hellgate.py           # Cross-platform unit, HTTP security, plugin & telemetry integration tests
-```
+Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/`](docs/README.md):
 
-### Cross-Platform Storage Locations
-Overridable anytime via `--root <dir>` or `HELLGATE_CONFIG_DIR` / `HELLGATE_DATA_DIR` / `HELLGATE_CACHE_DIR`:
-
-| OS | Config (`settings.json`, `secrets.json`) | Data (`hellgate.db`, `schedule-store.json`, `profiles/`, `notes/`) | Cache |
-| :--- | :--- | :--- | :--- |
-| **Linux** | `~/.config/hellgate` | `~/.local/share/hellgate` | `~/.cache/hellgate` |
-| **macOS** | `~/Library/Application Support/HellGate` | `~/Library/Application Support/HellGate` | `~/Library/Caches/HellGate` |
-| **Windows** | `%APPDATA%\HellGate` | `%LOCALAPPDATA%\HellGate` | `%LOCALAPPDATA%\HellGate\Cache` |
+| Guide | What It Covers |
+|---|---|
+| [`docs/README.md`](docs/README.md) | Master documentation map organized by task and module. |
+| [`docs/hellsgate.md`](docs/hellsgate.md) | Philosophy, design principles, and how every subsystem fits together. |
+| [`docs/installation.md`](docs/installation.md) | Step-by-step installation, service setup, Chromium `--app=`, hotkeys & migration across Linux, macOS, and Windows. |
+| [`docs/structure.md`](docs/structure.md) | Complete source tree map (`src/hellgate/`, `static/`, `tests/`), SQLite tables, and OS storage paths. |
+| [`docs/cli.md`](docs/cli.md) | Every `hellgate` / `hellsgate` subcommand, flag, environment variable, and JSON output format. |
+| [`docs/study-hub.md`](docs/study-hub.md) | Study Pathways, built-in GATE CS 2027, Drop Syllabus AI/offline builder, Markdown sync, Tutor, Quiz & Grader. |
+| [`docs/agents-and-accounts.md`](docs/agents-and-accounts.md) | Installed-only CLI detection, interactive account auth, shared skills/MCP, shared chat history, and per-launch folder prompt. |
+| [`docs/api-keys-and-routing.md`](docs/api-keys-and-routing.md) | External API Key Vault (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & Task Routing Matrix. |
+| [`docs/knowledge-studio.md`](docs/knowledge-studio.md) | Obsidian & Markdown workspaces, DOM Markdown/Canvas reader, YouTube/raw inbox, and interactive Knowledge & Agent Graph. |
+| [`docs/command-dictionary.md`](docs/command-dictionary.md) | Linux, macOS, PowerShell & Windows CMD Command Dictionary, safety levels, Favorites, custom commands & packs. |
+| [`docs/routine-and-timers.md`](docs/routine-and-timers.md) | Weekly routine timetable, To-Dos, weekly Habits, Time Audit, Focus Chronometer & optional Ryoku bar sync. |
+| [`docs/ui-ux.md`](docs/ui-ux.md) | Basalt & Threshold Ember design tokens, Split-Portal opening animation, responsive layout guarantees & shortcuts. |
+| [`docs/BRANDING.md`](docs/BRANDING.md) | Split-Portal vector kit, monochrome stencils, app icons, palette hex tokens & clear-space rules. |
+| [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) | Zero-trust Community Plugin SDK (`v1`), manifest permissions, `python -I` protocol & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/README.md). |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Full threat & isolation model: loopback HTTP guards, keychains, `realpath` traversal checks & PII scrubbing. |
+| [`docs/development.md`](docs/development.md) | Local dev server workflow, quality gates (`ruff`, `pytest`, `node --check`, Brave UI audit) & adding features cleanly. |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | Diagnostics playbook (`doctor`, AGY keyring bypass, active session locks, Windows PATH, anonymized crash reporting). |
+| [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) | Maintainer checklist: social preview, labels, branch protection, wheel releases & repository publishing. |
+| [`docs/roadmap.md`](docs/roadmap.md) | Performance baselines, packaging, local model connectors & telemetry roadmap. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor rules, code organization & pull request gates. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Chronological release and development changelog. |
 
 ---
 
-## CLI Command Reference
+## Security & Privacy Highlights
 
-```text
-hellgate [--root <dir>] <command>
-# Alias: hellsgate [--root <dir>] <command>
+- **Strict Loopback & Origin Isolation:** Bound by default to `127.0.0.1` (`http://127.0.0.1:8765/`). Rejects cross-origin `Origin` and `Sec-Fetch-Site: cross-site` mutations (`HTTP 403`) and attaches `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
+- **Zero Secret Leakage:** Plaintext API keys stay exclusively in OS keychains (`secret-tool` / macOS `security` / Windows DPAPI) or `0600` private storage and are never returned by HTTP endpoints or CLI lists.
+- **Zero-Trust Plugin Sandbox:** Community plugins stay disabled until reviewed and SHA-256 hash-pinned, pass AST safety validation, and run isolated inside `python -I` with stripped environment variables.
+- **Zero-PII Telemetry Policy:** Crash logs remain strictly local unless you inspect the exact sanitized Markdown preview (usernames, home directories, emails, tokens, and API secrets scrubbed) and explicitly submit an issue.
 
-  serve [--host 127.0.0.1] [--port 8765] [--open]   Run HTTP server (default if no subcommand)
-  open [--tab <name>] [--toggle]                   Launch Chromium/Brave/Edge standalone webapp
-  toggle [--tab <name>]                            Minimize active webapp or reopen/focus it
-  doctor [--json]                                  Check Python, DB, browser, terminal & CLIs
-  install-service [--host ...] [--port ...]        Install & start OS user background daemon
-  uninstall-service                                Stop & remove OS user background daemon
-  migrate [--obsidian-root <dir>]                  Import gate-studio state, vaults & keys
-
-  agent list                                       Show agent CLIs, binaries & profile counts
-  agent connect <platform_id>                      Connect an installed platform CLI
-  agent disconnect <platform_id>                   Disconnect a platform CLI
-  agent run <platform_id> [account]                Spawn isolated parallel terminal session
-  agent auth <platform_id> <account> [--no-browser]  Run isolated interactive OAuth/CLI sign-in
-  agent import <platform_id> <account>             Import active host login into isolated profile
-  agent remove <platform_id> <account>             Remove profile safely (without touching shared skills)
-  agent share-history [--enable | --disable]       Share main chat history across parallel accounts
-
-  cmd [query] [--os linux|macos|windowsPs|windowsCmd] [--cat C] [--json]
-                                                   Search Linux / macOS / Windows Command Dictionary
-
-  plugin list                                      List discovered plugins, SHA-256 hashes & trust state
-  plugin init <plugin_id> [--dir D] [--name N]     Scaffold a starter community plugin
-  plugin validate <path> [--no-probe] [--json]     Audit manifest, AST safety & isolated subprocess probe
-  plugin enable <plugin_id> | disable <plugin_id>  Trust-pin SHA-256 hash & enable, or disable a plugin
-
-  report list | clear                              Inspect or clear locally stored scrubbed crash logs
-  report preview [--kind bug|feature|feedback]     Build sanitized zero-PII GitHub issue URL & Markdown
-
-  key list                                         List stored API keys (masked previews only)
-  key add --label L --provider P [--model M] [--base-url U]
-  key delete <key_id>                              Remove an External API key
-
-  study list                                       Print all Study Pathways and completion %
-```
+See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for details.
 
 ---
 
-## Documentation Guides
+## Credits and License
 
-- **Plugin Developer Kit (SDK):** [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/)
-- **System Security Architecture:** [`docs/SECURITY.md`](docs/SECURITY.md)
-- **Core Brand Identity & Split-Portal Logo Kit:** [`docs/BRANDING.md`](docs/BRANDING.md)
-- **GitHub Setup, Releases & Maintainer Checklist:** [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md)
-
----
-
-## Security & Privacy Guarantees
-
-- **Strict Loopback Origin Isolation & Security Headers:** HTTP server binds `127.0.0.1` by default, rejects cross-site `Origin` / `Sec-Fetch-Site: cross-site` mutations (`403`), and sends `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
-- **Zero Secret Leakage:** Raw API keys never leave OS keyring / `0600` private storage and are never returned by `/api/state`, `/api/keys`, or `hellgate key list`.
-- **Zero-Trust Community Plugin Sandbox:** Discovered plugins are disabled by default until explicitly enabled; enabling pins the SHA-256 folder digest and blocks tampered plugins on disk. Python plugins run under `python -I` (`PYTHONNOUSERSITE=1`) with stripped environment variables and no access to host secrets.
-- **Privacy-Safe Crash Collection & GitHub Feedback:** Sanitized crash traces never leave your machine automatically. Before opening or submitting to GitHub (`Madboy11/HellGate`), Hell'sGate strips usernames, home paths, hostnames, emails, API keys, and vault contents and shows the exact payload preview.
-- **Safe Local File Access & XSS-Safe UI:** `/api/note` constrains reads cleanly within registered workspace roots, and Markdown/Canvas/Graph/Plugin widgets render exclusively via DOM APIs (`zero innerHTML` on user/plugin data).
-
----
-
-## Development & Tests
-
-```bash
-pip install -e ".[dev]"
-ruff check src tests
-python3 -m compileall -q src tests
-node --check src/hellgate/static/app.js src/hellgate/static/gate-boot.js
-pytest -v
-```
-
-*(Automated GitHub Actions CI verifies every push across `ubuntu-latest`, `windows-latest`, and `macos-latest` on Python `3.11` and `3.12`.)*
-
----
-
-## License & Mandatory Attribution
-
-**Copyright (c) 2026 MadBoy11.**
-Hell'sGate is governed by the custom license in [`LICENSE`](LICENSE):
-
-- **You may** install, run, study, and customize Hell'sGate for your own personal, educational, or internal use.
-- **You may NOT** redistribute, publish, re-host, sell, or release Hell'sGate (original or modified) under your own name, brand, or product name.
-- **Before sharing any approved modifications or derivatives**, you must prominently display **Original Author: MadBoy11 (`https://github.com/Madboy11/HellGate`)** first, preserve `LICENSE` and all copyright notices intact, and document every modification made on top of the original codebase.
+- **Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+- Released under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](LICENSE)): free for personal, academic, and internal operational use and customization; redistributions and derivative forks must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) intact, list **MadBoy11** prominently first, and never redistribute rebranded copies under another author's name.

@@ -1,0 +1,85 @@
+# Troubleshooting & Diagnostics Playbook
+
+Most runtime questions can be diagnosed in seconds using `hellgate doctor` and the checks below.
+
+---
+
+## 1. Run `hellgate doctor` First
+
+```bash
+hellgate doctor --json
+```
+
+Verify that:
+- `database` exists and `ok: true`,
+- `browser_webapp` detects Chrome/Brave/Edge/Chromium cleanly (or falls back to default browser),
+- `terminal` detects your terminal emulator (`kitty`, `wt.exe`, `Terminal.app`, etc.),
+- `connected_platforms` lists every CLI you expect as `ok`.
+
+---
+
+## 2. Missing CLI (`claude` / `codex` / `agy` shows "Not installed on this system")
+
+Hell'sGate strictly blocks connecting binaries that do not resolve on disk.
+- Check where the executable lives (`which claude` on Linux/macOS, `where.exe claude` on Windows).
+- Either add its folder (e.g., `~/.local/bin`, `~/.npm-global/bin`) to `PATH` or paste the exact full executable path into **Path to executable -> Check path** under **Not installed on this system**.
+
+---
+
+## 3. Isolated `agy` Login Fails with Keyring Socket Error
+
+On Linux, headless or isolated `HOME` invocations of `agy login` fail if D-Bus attempts to contact an unavailable keyring socket (`/tmp/agy-cli-manager-isolated-no-keyring`).
+
+Hell'sGate handles this automatically inside **Agents & Keys -> `+ Add & sign in account` -> Interactive Browser / CLI Sign-In** and `hellgate agent auth agy <name>` by injecting `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` cleanly into the auth process. If authenticating manually in a terminal, export `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` before running login.
+
+---
+
+## 4. `Share main history` Says an Active Parallel Session Is Running
+
+`agy-cli-manager share-history --apply` safeguards database integrity by refusing to create or remove `conversations/` symlinks while a parallel `agy` process is open.
+
+1. Check **Overview -> Active / running agent sessions** (or `agy-cli-manager list`).
+2. Save your work and close active parallel `agy` terminal sessions.
+3. Click **`Share main history`** on the Antigravity card (or toggle it in **Settings** / run `hellgate agent share-history --enable`).
+
+---
+
+## 5. `hellgate` Command Not Found on Windows After `pip install`
+
+If Windows installs Python packages into the user site `Scripts` folder and it isn't on `PATH`:
+- Use `uv tool install ...` (and run `uv tool update-shell`), or
+- Invoke `python -m hellgate doctor` / `python -m hellgate install-service`, or
+- Add `%APPDATA%\Python\Python3xx\Scripts` (or `%LOCALAPPDATA%\Programs\Python\Python3xx\Scripts`) to your Windows User `PATH`.
+
+---
+
+## 6. Port `8765` Already in Use / Reloading After Update
+
+Change port cleanly in **Settings -> Bind port (requires restart)**, via `--port 8766`, or restart an existing background daemon:
+
+```bash
+# Linux
+systemctl --user restart hellgate.service
+
+# macOS / Windows / General
+hellgate install-service
+```
+
+---
+
+## 7. `hellgate toggle` Opens a New Window Instead of Minimizing (Hyprland)
+
+- Ensure your keybind invokes `hellgate toggle` (or `hellsgate toggle`), not `hellgate open`.
+- Confirm `hyprctl` is installed and accessible in your user session environment (`hellgate doctor`).
+- Toggle detection matches `--app=http://127.0.0.1:8765/` windows by class/title/URL.
+
+---
+
+## 8. Privacy-Safe Crash Inspection & GitHub Reporting
+
+If the UI or backend encounters an exception while **`Capture anonymized local crash traces`** is enabled:
+
+1. Open **Settings -> Support, sanitized crash reports & GitHub feedback** (or click **`Feedback & crash log`** in the bottom-left sidebar).
+2. Or run `hellgate report preview --kind bug --title "Short summary"` in terminal.
+3. Inspect the scrubbed Markdown preview (`usernames`, `/home/...` / `C:\Users\...`, emails, API keys, and Bearer headers are automatically replaced with `[REDACTED]`).
+4. Click **Open on GitHub** or **Submit directly via gh CLI** only if you choose to report it.

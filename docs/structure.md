@@ -1,0 +1,110 @@
+# Repository Structure & Storage Map
+
+Architecture rule: every module owns **one coherent boundary**. OS adaptations (`config.py`, `secrets.py`, `terminal.py`, `service.py`, `webapp.py`) stay cleanly separated from domain managers and HTTP handlers.
+
+## Top-Level Layout
+
+```text
+HellGate/
+├── pyproject.toml                 # Package metadata, console scripts (hellgate/hellsgate), Ruff/Pytest config
+├── VERSION                        # Current release version (0.1.0)
+├── LICENSE                        # Custom Source-Available & Mandatory Attribution License (MadBoy11)
+├── NOTICE                         # Third-party & ecosystem attribution notices
+├── README.md                      # Primary landing showcase, quickstart & documentation map
+├── CHANGELOG.md                   # Chronological release and development changelog
+├── CONTRIBUTING.md                # Contributor guide, quality gates & PR rules
+├── CODE_OF_CONDUCT.md             # Contributor Covenant 2.1
+├── SECURITY.md                    # Vulnerability reporting policy
+├── AGENTS.md                      # Authoritative engineering rules for human & AI contributors
+├── DECISIONS.md                   # Architecture Decision Records (ADR-001 to ADR-005)
+├── PRD.md                         # Product requirements specification
+├── WORKFLOWS.md                   # Release & quality verification workflow
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md   # Standard PR verification checklist
+│   ├── ISSUE_TEMPLATE/            # bug_report.yml, feature_request.yml, config.yml
+│   └── workflows/
+│       ├── ci.yml                 # 6-target OS × Python matrix (Ubuntu/macOS/Windows × 3.11/3.12)
+│       └── docs-sync.yml          # Automated Markdown relative link & media validator
+├── docs/                          # Full 0-to-100% guides + docs/media/ showcase screenshots
+├── examples/
+│   └── hello-hellgate-plugin/     # Working reference plugin implementing Community Plugin SDK v1
+├── references/                    # Pinned contracts (HTTP/SQLite, OS spec, Agent CLIs, LLM HTTP APIs)
+├── src/hellgate/                  # Installable Python package
+└── tests/
+    └── test_hellgate.py           # Cross-platform unit, HTTP security, SDK & telemetry test suite
+```
+
+## Python Modules (`src/hellgate/`)
+
+### Core Infrastructure & OS Adapters
+
+| File | Responsibility |
+|---|---|
+| `cli.py` | CLI entry point exposing `hellgate` & `hellsgate` (`serve`, `open`, `toggle`, `doctor`, `install-service`, `uninstall-service`, `migrate`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) |
+| `config.py` | OS-native `AppPaths` (`resolve_paths`), `--root` and env var overrides (`HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_CACHE_DIR`, `HELLGATE_HOST`, `HELLGATE_PORT`), atomic writes & validated `settings.json` (`default_settings`) |
+| `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS`, `DEFAULT_TASK_ROUTES`, built-in GATE CS 2027 seeding |
+| `server.py` | Loopback `ThreadingHTTPServer`, CORS & `Origin` / `Sec-Fetch-Site` mutation protection, CSP/security headers, background `JobRunner`, JSON endpoints & bundled static delivery |
+| `service.py` | Cross-platform user daemon installer (`systemd --user` on Linux, `LaunchAgent` on macOS, Scheduled Task via `pythonw.exe` on Windows) |
+| `webapp.py` | Chromium/Brave/Chrome/Edge `--app=` launcher and single-instance `toggle_webapp()` (Hyprland `special:hellsgate` minimize/restore + cross-OS window detection) |
+| `terminal.py` | Detached interactive terminal launcher (`systemd-run --user --scope` on Linux, `osascript` on macOS, `wt.exe`/`pwsh`/`cmd` on Windows) with clean GUI vs `PROFILE_ENV_KEYS` separation |
+| `secrets.py` | Native OS keyring integration (`secret-tool`, macOS `security`, Windows DPAPI `ProtectedData`) + `0600` fallback file + `mask_secret()` |
+
+### Domain Managers
+
+| File | Responsibility |
+|---|---|
+| `study.py` | Study Pathways engine: `parse_outline_text` offline parser, AI Drop-Syllabus structuring/save, GATE CS 2027 & custom pathways, topic progress toggles, Markdown sync, AI Tutor, Quiz/PYQ & Solution Grader |
+| `platforms.py` | Installed-only CLI detection (`find_binary`), platform connect/disconnect/binary override, isolated profile creation/deletion with skill & MCP linking (`sync_platform_profile_assets`), `agy-cli-manager` quota/cooldown telemetry, interactive OAuth/CLI auth (`run_account_auth_blocking`), `toggle_shared_history()`, and terminal launch execution |
+| `keys.py` | External API Key registry & direct HTTPS LLM callers (`gemini`, `openai`, `anthropic`, `openrouter`, `openai-compatible`), provider connection test, and Task Routing Matrix persistence |
+| `router.py` | Resolves any of the 7 Task Routing Matrix slots (`resolve_target`) into either a connected CLI execution (`execute_text` / `launch_interactive`) or an External API key HTTP call |
+| `schedule.py` | Cross-platform Routine Tracker (`mon`–`sun` blocks), To-Dos with Overview pinning, weekly Habits & streaks, history editor, stopwatch, Time Audit, and backup JSON export/import |
+| `linux_ryoku.py` | Cross-platform 60-tick Focus Chronometer & Break Focus Guard tracker (`FocusTracker`), syncing optionally to Linux Ryoku desktop focus files unless `HELLGATE_DISABLE_RYOKU=1` |
+| `vaults.py` | Registered workspace/Obsidian Vault manager (`WorkspaceManager`), nested `scan_catalog()` directory tree indexer (`vaultCatalog`), raw inbox discovery, `realpath` containment guard, and `obsidian://` / OS file opening |
+| `graph.py` | `build_knowledge_and_agent_graph()`: parses `[[wikilinks]]`, Markdown links, and Canvas connections; correlates live running agent PIDs, AGY brain transcripts, OpenCode sessions, Obsidian daily logs, and `agent_sessions` launches |
+| `commands.py` | `CommandDictionaryManager`: 58 built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), custom commands in SQLite, favorites, and contributed plugin command packs |
+| `plugins.py` | Zero-trust Community Plugin SDK (`PluginManager`): manifest validation, AST security scanner, SHA-256 tamper pinning, isolated `python -I` subprocess runner (`5s` timeout), and starter scaffolder (`scaffold_plugin`) |
+| `telemetry.py` | Privacy-first `CrashReporter`: deterministic regex & local user scrubbing (`sanitize_text`), anonymous environment summary (`build_anonymous_diagnostics`), SQLite local crash log, GitHub Issue URL/Markdown bundler & optional `gh` submission |
+| `media.py` | YouTube URL canonicalization and transcript extraction pipeline (`yt-dlp` VTT -> `local-transcribe` -> opt-in AI routing fallback) |
+| `migrate.py` | Idempotent importer (`migrate_gate_studio`) bringing legacy `gate-studio` progress/schedules and default Obsidian vaults cleanly into Hell'sGate |
+
+### Bundled Package Assets (`src/hellgate/`)
+
+- **`data/gate_2027_syllabus.json`** — Complete 11-section, 338-topic GATE CS & IT 2027 curriculum seed.
+- **`data/commands_dictionary.json`** — 58 structured cross-OS shell commands across 16 categories.
+- **`static/index.html`, `styles.css`, `app.js`, `gate-boot.js`** — Bundled single-page web studio (`importlib.resources` zipimport-safe).
+- **`static/brand/`** — Master Split-Portal SVG logos, monochrome stencils, `favicon.ico`, PNG icons (`192px`/`512px`/`apple-touch-icon`), and `site.webmanifest`.
+
+---
+
+## SQLite Database Schema (`hellgate.db`)
+
+All tables use parameterized queries inside `Database.connect()` (`src/hellgate/db.py`, `PRAGMA foreign_keys = ON`):
+
+| Table | Purpose |
+|---|---|
+| `pathways` | Top-level study tracks (`gate-cs-2027` builtin + user custom tracks) |
+| `pathway_units` | Numbered sections/units belonging to a pathway (`ON DELETE CASCADE`) |
+| `pathway_topics` | Individual syllabus items with `done`, `done_at`, `details`, and legacy keys |
+| `platforms` | Configured built-in (`agy`, `opencode`, `claude`, `codex`) and custom agent CLIs (`connected`, `binary_path`, args templates) |
+| `agent_profiles` | Saved isolated multi-account profile records per platform |
+| `external_keys` | API key metadata (`label`, `provider`, `base_url`, `default_model`, `secret_ref`, `masked_preview`, `enabled`) — never raw keys |
+| `task_routes` | 7 Task Routing Matrix mappings (`pathway_builder`, `tutor`, `quiz_pyq`, `solution_grader`, `raw_ingest`, `yt_fallback`, `general_chat`) |
+| `workspaces` | Registered Obsidian vaults and local Markdown workspace directories |
+| `agent_sessions` | History of Hell'sGate-launched agent sessions (`platform_id`, `account_name`, `cwd`, `started_at`) |
+| `custom_commands` | User-added custom snippets inside Command Dictionary |
+| `command_favorites` | Starred Command Dictionary IDs |
+| `crash_reports` | Scrubbed local crash reports awaiting user review or deletion |
+| `plugins_state` | Installed community plugin opt-in state and pinned SHA-256 folder digest (`trusted_sha256`) |
+| `meta` | Key-value migration & state metadata (`schema_version`, migration stamps) |
+
+---
+
+## Cross-Platform Storage Locations
+
+Every path resolves automatically per OS and can be overridden cleanly with `hellgate --root <dir>` or `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, and `HELLGATE_CACHE_DIR`:
+
+| Platform | Config Directory (`settings.json`, `secrets.json`) | Data Directory (`hellgate.db`, `schedule-store.json`, `profiles/`, `plugins/`, `notes/`) | Cache Directory |
+|---|---|---|---|
+| **Linux** | `~/.config/hellgate` | `~/.local/share/hellgate` | `~/.cache/hellgate` |
+| **macOS** | `~/Library/Application Support/HellGate` | `~/Library/Application Support/HellGate` | `~/Library/Caches/HellGate` |
+| **Windows** | `%APPDATA%\HellGate` | `%LOCALAPPDATA%\HellGate` | `%LOCALAPPDATA%\HellGate\Cache` |

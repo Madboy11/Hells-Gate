@@ -1,0 +1,38 @@
+Hell'sGate (`hellgate` / `hellsgate`)
+Original Author: MadBoy11 (https://github.com/Madboy11/HellGate)
+License: Source-Available & Mandatory Attribution License (see LICENSE)
+
+Third-Party Standards, Companion Tools & Design Inspirations
+============================================================
+
+1. Core Package Dependencies
+   Hell'sGate uses zero mandatory third-party Python runtime packages; the shipped
+   application builds exclusively on the Python >= 3.11 standard library and the
+   bundled semantic HTML/CSS/JavaScript static UI and brand kit.
+
+2. Companion CLI & Desktop Integrations (Optional Runtime Tools)
+   Hell'sGate detects and integrates cleanly with user-installed tools without
+   bundling their proprietary binaries or bypassing their licenses:
+   - Antigravity CLI (`agy`) & `agy-cli-manager` (multi-account quota/failover/relay)
+   - OpenCode CLI (`opencode`)
+   - Anthropic Claude Code (`claude`)
+   - OpenAI Codex CLI (`codex`)
+   - `yt-dlp` (local subtitle / transcript extraction)
+   - Obsidian vault Markdown, frontmatter tags, `[[wikilinks]]`, `.canvas` (JSON Canvas 1.0),
+     and optional `obsidian://` URI deep-linking
+   - Optional Linux Ryoku shell / bar focus widget integration and repository
+     documentation structure inspired by Ryoku (https://github.com/Ryoku-dev/ryoku)
+
+3. Contributor Covenant
+   CODE_OF_CONDUCT.md is adapted from Contributor Covenant v2.1
+   (https://www.contributor-covenant.org/version/2/1/code_of_conduct.html).
+
+4. Community Extensions
+   Sample extension under examples/hello-hellgate-plugin/ is provided to demonstrate
+   the Hell'sGate Community Plugin SDK v1 manifest and isolated `python -I` protocol.
+   Third-party plugins authored with the SDK retain their own declared licenses.
+
+5. Attribution Requirement
+   Per LICENSE, any redistribution, fork, derivative distribution, or published theme/tool
+   based on Hell'sGate must credit Original Author: MadBoy11 prominently first, keep
+   LICENSE and this NOTICE intact, and document all modifications clearly.

@@ -1,0 +1,72 @@
+name: Docs
+
+# Validates every relative Markdown link across README, root governance docs,
+# examples, references, and docs/ so broken documentation links fail fast in CI.
+
+on:
+  pull_request:
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-sync.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Validate Markdown relative links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check relative links resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - << 'PY'
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import urllib.parse
+
+          root = pathlib.Path(".").resolve()
+          files = subprocess.check_output(["git", "ls-files", "-z", "*.md"]).split(b"\0")
+          broken = []
+          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)|(?:src|srcset)="([^"]+\.(?:png|webp|jpg|jpeg|svg|gif))"')
+
+          for raw in files:
+              if not raw:
+                  continue
+              md = root / raw.decode("utf-8")
+              # Strip fenced code blocks and inline code so example placeholders are skipped cleanly
+              text = md.read_text(encoding="utf-8", errors="replace")
+              text = re.sub(r"```[\s\S]*?```", "", text)
+              text = re.sub(r"`[^`\n]+`", "", text)
+              for m in link_re.finditer(text):
+                  target = (m.group(1) or m.group(2) or "").strip()
+                  if not target or target.startswith(("http://", "https://", "mailto:", "#", "obsidian://")):
+                      continue
+                  path_part = target.split("#", 1)[0].split(" ", 1)[0].strip()
+                  if not path_part:
+                      continue
+                  path_part = urllib.parse.unquote(path_part)
+                  candidate = (root / path_part.lstrip("/")) if path_part.startswith("/") else (md.parent / path_part)
+                  if not candidate.exists():
+                      broken.append((str(md.relative_to(root)), target))
+
+          if broken:
+              for file_rel, target in broken:
+                  print(f"::error file={file_rel}::broken relative link: {target}", file=sys.stderr)
+              sys.exit(1)
+          print(f"All Markdown relative links and media references resolve across {len([f for f in files if f])} file(s).")
+          PY
