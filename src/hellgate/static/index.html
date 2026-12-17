@@ -895,9 +895,9 @@
       </div>
     </section>
 
-    <!-- CROSS-PLATFORM COMMAND DICTIONARY -->
+    <!-- COMMAND & TERMINAL HELP CENTER -->
     <section class="section" id="tab-commands">
-      <div class="card">
+      <div class="card" id="cmd-toolbar-card">
         <div class="card-head">
           <div>
             <h2>Command &amp; package directory</h2>
@@ -905,8 +905,8 @@
           </div>
           <div class="row-actions">
             <div class="seg-group" id="cmd-view-seg" role="tablist" aria-label="Dictionary mode">
-              <button type="button" class="seg-btn active" data-cmdview="commands">Commands</button>
-              <button type="button" class="seg-btn" data-cmdview="packages">Packages &amp; tools</button>
+              <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-cmdview="commands">Commands</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-cmdview="packages">Packages &amp; tools</button>
             </div>
             <button type="button" class="btn sm accent" id="btn-cmd-toggle-add"><svg class="ico"><use href="#i-plus"/></svg><span>Add command</span></button>
           </div>
@@ -915,7 +915,7 @@
         <div class="cmd-controls-row">
           <div class="input-icon-wrap" style="flex:1;min-width:200px;">
             <svg class="ico input-ico"><use href="#i-search"/></svg>
-            <input type="text" id="cmd-search" placeholder="Search commands, flags, or tasks (/)" aria-label="Search commands">
+            <input type="text" id="cmd-search" placeholder="Search commands, binaries (lsusb), or tasks (/)" aria-label="Search commands and packages">
           </div>
           <select id="cmd-os-select" class="cmd-os-select" aria-label="Target operating system">
             <option value="auto">Host OS: Linux (detected)</option>
@@ -931,6 +931,7 @@
             <option value="elevated">Elevated / sudo</option>
             <option value="destructive">Destructive warnings</option>
           </select>
+          <button type="button" class="btn sm" id="btn-pkg-installed-only" aria-pressed="false" style="display:none;">Installed on PC</button>
           <button type="button" class="btn sm" id="btn-cmd-favs" aria-pressed="false">Starred only</button>
         </div>
 
@@ -975,6 +976,7 @@
 
       <div class="cmd-grid" id="cmd-cards-grid"></div>
       <div class="pkg-grid" id="pkg-cards-grid" style="display:none;"></div>
+      <article class="card pkg-detail-shell" id="pkg-detail-page" style="display:none;"></article>
     </section>
 
     <!-- AGENTS, MULTI-ACCOUNT & EXTERNAL API KEYS -->

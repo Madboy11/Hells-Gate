@@ -21,10 +21,14 @@ let CMD_OS = "auto";
 let CMD_CAT = "all";
 let CMD_FAVS = false;
 let CMD_VIEW = "commands";
+let PKG_INSTALLED_ONLY = false;
 let PLUGIN_TAB = "store";
 let PLUGIN_STORE_OVERRIDE = null;
 let ACTIVE_PKG_ID = null;
+let PKG_STAGE_FILTER = "all";
+let PKG_SHOW_ALL_OS = false;
 const EXPANDED_CMDS = new Set();
+const EXPANDED_PKGS = new Set();
 let ACCT_MODAL_PLAT = "agy";
 let GRAPH_DATA = null;
 let GRAPH_POS = new Map();
@@ -66,9 +70,9 @@ const TAB_HEADERS = {
     sub: "Browse Markdown vaults, Canvas diagrams, and queued web clippings",
   },
   commands: {
-    eyebrow: "Host-OS command studio",
-    title: "Command dictionary",
-    sub: "Everyday host-OS commands, custom snippets, safety flags, and clickable package playbooks",
+    eyebrow: "Host-OS terminal studio",
+    title: "Command & Terminal Help Center",
+    sub: "OS-filtered everyday commands, custom macros, and clickable install-to-uninstall package playbooks",
   },
   agents: {
     eyebrow: "Multi-account foundry",
@@ -89,6 +93,7 @@ function el(tag, props, children) {
       if (v === null || v === undefined) return;
       if (k === "className") node.className = v;
       else if (k === "textContent") node.textContent = v;
+      else if (k === "dataset" && v && typeof v === "object") Object.assign(node.dataset, v);
       else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
       else if (k in node && k !== "list") node[k] = v;
@@ -530,7 +535,7 @@ function getGuideSpec(tabId) {
           num: "01",
           title: "Explore host commands or package suites",
           desc: "Browse auto-detected host OS commands, switch OS in the dropdown if needed, or open Packages & tools for full playbooks.",
-          done: CMD_OS !== "auto" || CMD_VIEW === "packages",
+          done: CMD_OS !== "auto" || CMD_VIEW === "packages" || Boolean(ACTIVE_PKG_ID),
           btnLabel: "Open Package Playbooks",
           targetSel: "#pkg-cards-grid",
           onClick: () => spotlightTarget("#pkg-cards-grid", () => {
@@ -4019,101 +4024,6 @@ async function copyCmdText(text, label = "command") {
   showToast(`Copied ${label}`);
 }
 
-function closePkgModal() {
-  ACTIVE_PKG_ID = null;
-  const m = document.getElementById("pkg-modal");
-  if (m) m.style.display = "none";
-}
-
-function openPkgModalById(pkgId) {
-  const pack = (STATE && STATE.commands) || {};
-  const pkgs = pack.packages || [];
-  const pkg = pkgs.find(p => p.id === pkgId);
-  if (!pkg) return;
-  ACTIVE_PKG_ID = pkg.id;
-  const modal = document.getElementById("pkg-modal");
-  if (!modal) return;
-
-  const badgesEl = document.getElementById("pkg-modal-badges");
-  const titleEl = document.getElementById("pkg-modal-title");
-  const subEl = document.getElementById("pkg-modal-sub");
-  const favBtn = document.getElementById("btn-pkg-fav");
-  const bodyEl = document.getElementById("pkg-modal-body");
-
-  if (titleEl) titleEl.textContent = pkg.name;
-  if (subEl) subEl.textContent = pkg.summary || "";
-  if (favBtn) {
-    favBtn.textContent = pkg.favorite ? "Starred" : "Star";
-    favBtn.classList.toggle("accent", Boolean(pkg.favorite));
-  }
-  if (badgesEl) {
-    clearNode(badgesEl);
-    badgesEl.appendChild(el("span", { className: "pill", textContent: pkg.category }));
-    badgesEl.appendChild(
-      el("span", {
-        className: `pill ${pkg.installed ? "ok" : ""}`,
-        textContent: pkg.installed ? `Installed (${pkg.detectedBinary || pkg.binaries[0] || "bin"})` : "Not on host PATH",
-      })
-    );
-    badgesEl.appendChild(el("span", { className: "pill", textContent: `${pkg.commandCount || 0} commands` }));
-  }
-
-  if (bodyEl) {
-    clearNode(bodyEl);
-    if (pkg.configPaths && pkg.configPaths.length) {
-      bodyEl.appendChild(
-        el("div", { className: "pkg-stage-card" }, [
-          el("h4", { textContent: "Config paths" }),
-          el("div", { className: "chips" }, pkg.configPaths.map(cp =>
-            el("button", {
-              type: "button",
-              className: "chip",
-              title: "Copy config path",
-              textContent: cp,
-              onClick: () => safeAction(() => copyCmdText(cp, "config path")),
-            })
-          )),
-        ])
-      );
-    }
-    if (pkg.tips && pkg.tips.length) {
-      bodyEl.appendChild(
-        el("div", { className: "pkg-stage-card" }, [
-          el("h4", { textContent: "Beginner notes & pitfalls" }),
-          ...pkg.tips.map(tp => el("div", { className: "cmd-tip-note", textContent: `• ${tp}` })),
-        ])
-      );
-    }
-    (pkg.stages || []).forEach(st => {
-      bodyEl.appendChild(
-        el("div", { className: "pkg-stage-card" }, [
-          el("h4", { textContent: st.stage }),
-          ...(st.items || []).map(item => {
-            const riskCls = item.risk === "destructive" ? "warn" : (item.risk === "elevated" ? "" : "ok");
-            return el("div", { className: "pkg-step-row" }, [
-              el("div", { className: "pkg-step-head" }, [
-                el("span", { textContent: item.label }),
-                el("span", { className: `pill ${riskCls}`, textContent: item.risk || "safe" }),
-              ]),
-              el("div", { className: "cmd-os-row" }, [
-                el("span", { className: "cmd-os-tag", textContent: "CLI" }),
-                el("pre", { className: "cmd-code", textContent: item.cmd }),
-                el("button", {
-                  type: "button",
-                  className: "btn sm",
-                  textContent: "Copy",
-                  onClick: () => safeAction(() => copyCmdText(item.cmd, item.label || pkg.name)),
-                }),
-              ]),
-            ]);
-          }),
-        ])
-      );
-    });
-  }
-  modal.style.display = "flex";
-}
-
 const CMD_OS_LABELS = {
   linux: "Linux",
   macos: "macOS",
@@ -4121,17 +4031,419 @@ const CMD_OS_LABELS = {
   windowsCmd: "Win CMD",
 };
 
+const PKG_INSTALL_META = [
+  { key: "arch", label: "Arch / pacman", os: "linux" },
+  { key: "aur", label: "AUR", os: "linux" },
+  { key: "debian", label: "Debian / Ubuntu", os: "linux" },
+  { key: "fedora", label: "Fedora / dnf", os: "linux" },
+  { key: "flatpak", label: "Flatpak", os: "linux" },
+  { key: "macos", label: "macOS / Homebrew", os: "macos" },
+  { key: "windows", label: "Windows / winget", os: "windows" },
+];
+
+const PKG_CANONICAL_STAGES = ["Install", "Setup", "Daily", "Debug", "Clean", "Uninstall"];
+
 function hasRealCmd(val) {
   const s = String(val || "").trim();
   return Boolean(s) && !s.startsWith("#") && !/^rem(?:\s|$)/i.test(s);
 }
 
+function osKeyToPkgFamily(osKey) {
+  if (osKey === "all") return "all";
+  if (osKey === "macos") return "macos";
+  if (osKey === "windowsPs" || osKey === "windowsCmd") return "windows";
+  return "linux";
+}
+
+function escapeRegExp(str) {
+  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function getPkgInstallRows(pkg, activeOs, hostOs, includeAll = false) {
+  const ic = (pkg && pkg.installCommands) || {};
+  const hostInstall = String((pkg && pkg.hostInstallCmd) || "").trim();
+  const hostFamily = osKeyToPkgFamily(hostOs);
+  const activeFamily = osKeyToPkgFamily(activeOs);
+  const allRows = PKG_INSTALL_META
+    .map(meta => ({
+      key: meta.key,
+      label: meta.label,
+      os: meta.os,
+      cmd: String(ic[meta.key] || "").trim(),
+      isHost: Boolean(hostInstall && String(ic[meta.key] || "").trim() === hostInstall),
+    }))
+    .filter(r => Boolean(r.cmd));
+
+  const hasOtherOses = allRows.some(r => r.os !== activeFamily);
+  let rows = (includeAll || activeFamily === "all")
+    ? allRows.slice()
+    : allRows.filter(r => r.os === activeFamily);
+
+  if (rows.length > 1) {
+    rows.sort((a, b) => Number(b.isHost) - Number(a.isHost));
+  }
+  if ((activeFamily === hostFamily || activeFamily === "all") && hostInstall && !rows.some(r => r.cmd === hostInstall)) {
+    rows.unshift({ key: "host", label: `${CMD_OS_LABELS[hostOs] || "Host"} install`, os: hostFamily, cmd: hostInstall, isHost: true });
+  }
+  return { rows, hasOtherOses, allCount: allRows.length };
+}
+
+function getPkgQuickStep(pkg) {
+  const stages = (pkg && pkg.stages) || [];
+  const order = ["Daily", "Setup", "Debug", "Install"];
+  for (const stName of order) {
+    const st = stages.find(s => s.stage === stName && s.items && s.items.length);
+    if (st) {
+      return { stage: st.stage, ...st.items[0] };
+    }
+  }
+  const fallback = stages.find(s => s.items && s.items.length);
+  return fallback ? { stage: fallback.stage, ...fallback.items[0] } : null;
+}
+
+function getPkgRelatedCommands(pkg, osEligibleCmds) {
+  if (!pkg || !Array.isArray(osEligibleCmds)) return [];
+  const bins = (pkg.binaries || []).map(b => b.trim()).filter(b => b.length >= 2);
+  const binMatchers = bins.map(b => ({
+    bin: b.toLowerCase(),
+    re: new RegExp(`\\b${escapeRegExp(b)}\\b`, "i"),
+  }));
+  const scored = [];
+  osEligibleCmds.forEach((c, idx) => {
+    let score = 0;
+    if (c.pkgRef === pkg.id) score += 20;
+    const tags = (c.tags || []).map(t => String(t).toLowerCase());
+    const text = [c.title, c.linux, c.macos, c.windowsPs, c.windowsCmd].join(" ");
+    binMatchers.forEach(({ bin, re }) => {
+      if (tags.includes(bin)) score += 6;
+      if (re.test(text)) score += 4;
+    });
+    if (score > 0) scored.push({ cmd: c, score, idx });
+  });
+  scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+  return scored.slice(0, 8).map(x => x.cmd);
+}
+
+function scoreSearchTokens(tokens, primaryFields, secondaryFields, tagFields = []) {
+  if (!tokens.length) return 0;
+  let score = 0;
+  const pLower = primaryFields.map(f => String(f || "").toLowerCase()).filter(Boolean);
+  const tLower = tagFields.map(f => String(f || "").toLowerCase()).filter(Boolean);
+  const sLower = secondaryFields.map(f => String(f || "").toLowerCase()).filter(Boolean);
+  tokens.forEach(tok => {
+    if (pLower.some(f => f === tok || f === `pkg-${tok}` || f === `sys-${tok}`)) score += 30;
+    else if (pLower.some(f => f.startsWith(`${tok}:`) || f.startsWith(`${tok} `))) score += 22;
+    else if (pLower.some(f => f.startsWith(tok))) score += 16;
+    else if (tLower.some(f => f === tok)) score += 12;
+    else if (pLower.some(f => f.includes(tok))) score += 8;
+    else if (tLower.some(f => f.includes(tok))) score += 4;
+    else if (sLower.some(f => f.includes(tok))) score += 1;
+  });
+  return score;
+}
+
+function closePkgModal() {
+  const m = document.getElementById("pkg-modal");
+  if (m) m.style.display = "none";
+  if (ACTIVE_PKG_ID) closePkgDetailPage(true);
+}
+
+function openPkgDetailPage(pkgId) {
+  const pack = (STATE && STATE.commands) || {};
+  const pkgs = pack.packages || [];
+  const pkg = pkgs.find(p => p.id === pkgId);
+  if (!pkg) return;
+  const modal = document.getElementById("pkg-modal");
+  if (modal) modal.style.display = "none";
+
+  ACTIVE_PKG_ID = pkg.id;
+  PKG_STAGE_FILTER = "all";
+  PKG_SHOW_ALL_OS = false;
+  CMD_VIEW = "packages";
+  renderCommandsTab();
+
+  const detailEl = document.getElementById("pkg-detail-page");
+  if (detailEl) {
+    detailEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document.getElementById("btn-pkg-back")?.focus();
+  }
+}
+
+function closePkgDetailPage(restoreFocus = true) {
+  const prevId = ACTIVE_PKG_ID;
+  ACTIVE_PKG_ID = null;
+  PKG_STAGE_FILTER = "all";
+  PKG_SHOW_ALL_OS = false;
+  CMD_VIEW = "packages";
+  renderCommandsTab();
+  if (restoreFocus && prevId) {
+    const card = Array.from(document.querySelectorAll("#pkg-cards-grid .pkg-card")).find(n => n.dataset.pkgId === prevId);
+    card?.querySelector(".pkg-card-trigger")?.focus();
+  }
+}
+
+function openPkgModalById(pkgId) {
+  openPkgDetailPage(pkgId);
+}
+
+function renderPkgDetailPage(pkg, pack, activeOs, hostOs, osEligibleCmds) {
+  const detailEl = document.getElementById("pkg-detail-page");
+  if (!detailEl || !pkg) return;
+  clearNode(detailEl);
+
+  const installInfo = getPkgInstallRows(pkg, activeOs, hostOs, PKG_SHOW_ALL_OS);
+  const availStages = PKG_CANONICAL_STAGES.filter(sName => (pkg.stages || []).some(st => st.stage === sName && st.items && st.items.length));
+  if (PKG_STAGE_FILTER !== "all" && !availStages.includes(PKG_STAGE_FILTER)) {
+    PKG_STAGE_FILTER = "all";
+  }
+  const visibleStages = PKG_STAGE_FILTER === "all"
+    ? (pkg.stages || [])
+    : (pkg.stages || []).filter(st => st.stage === PKG_STAGE_FILTER);
+  const visibleStepCount = visibleStages.reduce((acc, st) => acc + ((st.items && st.items.length) || 0), 0);
+  const relatedCmds = getPkgRelatedCommands(pkg, osEligibleCmds);
+
+  const topbar = el("div", { className: "pkg-detail-topbar" }, [
+    el("button", {
+      type: "button",
+      className: "btn sm",
+      id: "btn-pkg-back",
+      textContent: "<- Back to all packages",
+      onClick: () => closePkgDetailPage(true),
+    }),
+    el("div", { className: "row-actions" }, [
+      el("button", {
+        type: "button",
+        className: `btn sm ${pkg.favorite ? "accent" : ""}`,
+        id: "btn-pkg-detail-fav",
+        "aria-pressed": String(Boolean(pkg.favorite)),
+        textContent: pkg.favorite ? "Starred" : "Star",
+        onClick: () => safeAction(async () => {
+          await apiPost("/api/commands/favorite", { id: pkg.id });
+          await refreshState();
+        }),
+      }),
+    ]),
+  ]);
+
+  const hero = el("div", { className: "pkg-detail-hero" }, [
+    el("div", { className: "chips" }, [
+      el("span", { className: "pill", textContent: pkg.category }),
+      el("span", {
+        className: `pill ${pkg.installed ? "ok" : ""}`,
+        textContent: pkg.installed ? `Installed (${pkg.detectedBinary || pkg.binaries[0] || "bin"})` : "Not on host PATH",
+      }),
+      el("span", { className: "pill", textContent: `${pkg.commandCount || 0} commands` }),
+      pkg.binaries && pkg.binaries.length
+        ? el("span", { className: "pill", textContent: `Bin: ${pkg.binaries.join(", ")}` })
+        : null,
+    ]),
+    el("h2", { id: "pkg-detail-title", className: "pkg-detail-title", textContent: pkg.name }),
+    pkg.summary ? el("p", { id: "pkg-detail-sub", className: "card-desc pkg-detail-summary", textContent: pkg.summary }) : null,
+  ]);
+
+  const activeOsLabel = activeOs === "all" ? "All OSes" : (CMD_OS_LABELS[activeOs] || activeOs);
+  const installSection = el("section", { className: "pkg-detail-section", ariaLabel: "Quick install" }, [
+    el("div", { className: "pkg-section-head" }, [
+      el("div", { className: "row-actions" }, [
+        el("h3", { textContent: "Quick install" }),
+        el("span", { className: "pill", textContent: activeOs === hostOs ? `${activeOsLabel} (detected)` : activeOsLabel }),
+      ]),
+      installInfo.hasOtherOses && activeOs !== "all"
+        ? el("button", {
+            type: "button",
+            className: "btn sm",
+            id: "btn-pkg-toggle-all-os",
+            textContent: PKG_SHOW_ALL_OS ? "Active OS only" : "Show all OSes",
+            onClick: () => {
+              PKG_SHOW_ALL_OS = !PKG_SHOW_ALL_OS;
+              renderPkgDetailPage(pkg, pack, activeOs, hostOs, osEligibleCmds);
+            },
+          })
+        : null,
+    ]),
+    installInfo.rows.length
+      ? el("div", { className: "cmd-os-stack pkg-install-stack" }, installInfo.rows.map(row =>
+          el("div", { className: `cmd-os-row ${row.isHost ? "is-host" : ""}` }, [
+            el("span", { className: "cmd-os-tag", textContent: row.isHost ? `${row.label} *` : row.label }),
+            el("pre", { className: "cmd-code", textContent: row.cmd }),
+            el("button", {
+              type: "button",
+              className: "btn sm",
+              textContent: "Copy",
+              ariaLabel: `Copy ${row.label} install command`,
+              onClick: () => safeAction(() => copyCmdText(row.cmd, row.label)),
+            }),
+          ])
+        ))
+      : el("div", { className: "row-actions" }, [
+          el("span", {
+            className: "cmd-tip-note",
+            textContent: `No native ${activeOsLabel} install method listed for ${pkg.name}.`,
+          }),
+          installInfo.allCount > 0
+            ? el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: "Show supported OSes",
+                onClick: () => {
+                  PKG_SHOW_ALL_OS = true;
+                  renderPkgDetailPage(pkg, pack, activeOs, hostOs, osEligibleCmds);
+                },
+              })
+            : null,
+        ]),
+  ]);
+
+  const stageTabItems = ["all", ...availStages];
+  const stageTabs = el("div", {
+    className: "chips pkg-stage-tabs",
+    id: "pkg-stage-tabs",
+    role: "tablist",
+    ariaLabel: "Lifecycle stages",
+  }, stageTabItems.map(stKey =>
+    el("button", {
+      type: "button",
+      role: "tab",
+      "aria-selected": String(PKG_STAGE_FILTER === stKey),
+      className: `chip ${PKG_STAGE_FILTER === stKey ? "active" : ""}`,
+      "data-stage": stKey,
+      textContent: stKey === "all" ? "All stages" : stKey,
+      onClick: () => {
+        PKG_STAGE_FILTER = stKey;
+        renderPkgDetailPage(pkg, pack, activeOs, hostOs, osEligibleCmds);
+        Array.from(document.querySelectorAll("#pkg-stage-tabs [role='tab']")).find(b => b.dataset.stage === stKey)?.focus();
+      },
+    })
+  ));
+
+  const mainCol = el("div", { className: "pkg-detail-main" }, [
+    el("div", { className: "pkg-section-head" }, [
+      el("h3", { textContent: "Lifecycle playbook" }),
+      el("span", { className: "count-mono", textContent: `${visibleStepCount} steps` }),
+    ]),
+    stageTabs,
+    el("div", { className: "pkg-stage-list" }, visibleStages.map(st =>
+      el("section", { className: "pkg-stage-section" }, [
+        el("div", { className: "pkg-stage-head-row" }, [
+          el("h4", { className: "pkg-stage-heading", textContent: st.stage }),
+          el("span", { className: "count-mono", textContent: `${(st.items || []).length} steps` }),
+        ]),
+        el("div", { className: "pkg-step-list" }, (st.items || []).map(item => {
+          const riskCls = item.risk === "destructive" ? "warn" : (item.risk === "elevated" ? "" : "ok");
+          return el("div", { className: "pkg-step-item" }, [
+            el("div", { className: "pkg-step-meta" }, [
+              el("span", { textContent: item.label }),
+              el("span", { className: `pill ${riskCls}`, textContent: item.risk || "safe" }),
+            ]),
+            el("div", { className: "cmd-single-row" }, [
+              el("pre", { className: "cmd-code", textContent: item.cmd }),
+              el("button", {
+                type: "button",
+                className: "btn sm",
+                textContent: "Copy",
+                ariaLabel: `Copy ${item.label || pkg.name}`,
+                onClick: () => safeAction(() => copyCmdText(item.cmd, item.label || pkg.name)),
+              }),
+            ]),
+          ]);
+        })),
+      ])
+    )),
+  ]);
+
+  const asideBlocks = [];
+  if (pkg.configPaths && pkg.configPaths.length) {
+    asideBlocks.push(
+      el("section", { className: "pkg-aside-block" }, [
+        el("h3", { textContent: "Config paths" }),
+        el("div", { className: "chips" }, pkg.configPaths.map(cp =>
+          el("button", {
+            type: "button",
+            className: "chip count-mono",
+            title: "Copy config path",
+            textContent: cp,
+            onClick: () => safeAction(() => copyCmdText(cp, "config path")),
+          })
+        )),
+      ])
+    );
+  }
+  if (pkg.tips && pkg.tips.length) {
+    asideBlocks.push(
+      el("section", { className: "pkg-aside-block" }, [
+        el("h3", { textContent: "Beginner notes & pitfalls" }),
+        el("ul", { className: "pkg-tips-list" }, pkg.tips.map(tp => el("li", { textContent: tp }))),
+      ])
+    );
+  }
+  if (relatedCmds.length) {
+    asideBlocks.push(
+      el("section", { className: "pkg-aside-block" }, [
+        el("h3", { textContent: "Related commands" }),
+        el("div", { className: "pkg-related-list" }, relatedCmds.map(rc => {
+          const cmdStr = activeOs === "all"
+            ? ([hostOs, "linux", "macos", "windowsPs", "windowsCmd"].map(k => rc[k]).find(hasRealCmd) || "")
+            : rc[activeOs];
+          const riskCls = rc.risk === "destructive" ? "warn" : (rc.risk === "elevated" ? "" : "ok");
+          return el("div", { className: "pkg-related-item" }, [
+            el("div", { className: "pkg-related-head" }, [
+              el("button", {
+                type: "button",
+                className: "pkg-related-link",
+                textContent: rc.title,
+                onClick: () => {
+                  ACTIVE_PKG_ID = null;
+                  PKG_STAGE_FILTER = "all";
+                  PKG_SHOW_ALL_OS = false;
+                  CMD_VIEW = "commands";
+                  CMD_CAT = "all";
+                  const searchEl = document.getElementById("cmd-search");
+                  if (searchEl) searchEl.value = rc.title;
+                  EXPANDED_CMDS.add(rc.id);
+                  renderCommandsTab();
+                },
+              }),
+              el("span", { className: `pill ${riskCls}`, textContent: rc.risk || "safe" }),
+            ]),
+            cmdStr
+              ? el("div", { className: "cmd-single-row" }, [
+                  el("pre", { className: "cmd-code", textContent: cmdStr }),
+                  el("button", {
+                    type: "button",
+                    className: "btn sm",
+                    textContent: "Copy",
+                    ariaLabel: `Copy ${rc.title}`,
+                    onClick: () => safeAction(() => copyCmdText(cmdStr, rc.title)),
+                  }),
+                ])
+              : null,
+          ]);
+        })),
+      ])
+    );
+  }
+
+  detailEl.appendChild(topbar);
+  detailEl.appendChild(hero);
+  detailEl.appendChild(installSection);
+  detailEl.appendChild(
+    el("div", { className: "pkg-detail-grid" }, [
+      mainCol,
+      asideBlocks.length ? el("aside", { className: "pkg-detail-aside" }, asideBlocks) : null,
+    ])
+  );
+}
+
 function renderCommandsTab() {
+  const toolbar = document.getElementById("cmd-toolbar-card");
+  const addCard = document.getElementById("cmd-add-card");
   const host = document.getElementById("cmd-cards-grid");
   const pkgHost = document.getElementById("pkg-cards-grid");
+  const detailPage = document.getElementById("pkg-detail-page");
   const catBox = document.getElementById("cmd-cat-pills");
   const totalLbl = document.getElementById("cmd-total-count");
   const osSelect = document.getElementById("cmd-os-select");
+  const installedBtn = document.getElementById("btn-pkg-installed-only");
 
   const pack = (STATE && STATE.commands) || { hostOs: "linux", categories: [], packageCategories: [], total: 0, commands: [], packages: [] };
   const hostOs = pack.hostOs || "linux";
@@ -4142,6 +4454,24 @@ function renderCommandsTab() {
   const navCmds = document.getElementById("nav-cmds");
   if (navCmds) navCmds.textContent = String(osEligibleCmds.length);
   if (!host || !catBox) return;
+
+  if (ACTIVE_PKG_ID && detailPage) {
+    const activePkg = allPkgs.find(p => p.id === ACTIVE_PKG_ID);
+    if (activePkg) {
+      if (toolbar) toolbar.style.display = "none";
+      if (addCard) addCard.style.display = "none";
+      host.style.display = "none";
+      if (pkgHost) pkgHost.style.display = "none";
+      detailPage.style.display = "flex";
+      renderPkgDetailPage(activePkg, pack, activeOs, hostOs, osEligibleCmds);
+      return;
+    }
+    ACTIVE_PKG_ID = null;
+  }
+
+  if (toolbar) toolbar.style.display = "block";
+  if (detailPage) detailPage.style.display = "none";
+
   const rawCats = CMD_VIEW === "packages"
     ? (pack.packageCategories || [])
     : (activeOs === "all"
@@ -4151,14 +4481,21 @@ function renderCommandsTab() {
   if (CMD_CAT !== "all" && !cats.includes(CMD_CAT)) CMD_CAT = "all";
 
   if (osSelect) {
-    osSelect.style.display = CMD_VIEW === "packages" ? "none" : "inline-block";
+    osSelect.style.display = "inline-block";
     const autoOpt = osSelect.querySelector('option[value="auto"]');
     if (autoOpt) autoOpt.textContent = `Host OS: ${CMD_OS_LABELS[hostOs] || hostOs} (detected)`;
     if (osSelect.value !== CMD_OS) osSelect.value = CMD_OS;
   }
+  if (installedBtn) {
+    installedBtn.style.display = CMD_VIEW === "packages" ? "inline-flex" : "none";
+    installedBtn.classList.toggle("accent", PKG_INSTALLED_ONLY);
+    installedBtn.setAttribute("aria-pressed", String(PKG_INSTALLED_ONLY));
+  }
 
   document.querySelectorAll("#cmd-view-seg [data-cmdview]").forEach(b => {
-    b.classList.toggle("active", b.dataset.cmdview === CMD_VIEW);
+    const isAct = b.dataset.cmdview === CMD_VIEW;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", String(isAct));
   });
 
   clearNode(catBox);
@@ -4177,25 +4514,43 @@ function renderCommandsTab() {
   });
 
   const q = ((document.getElementById("cmd-search") && document.getElementById("cmd-search").value) || "").trim().toLowerCase();
+  const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
   const riskF = (document.getElementById("cmd-risk-filter") && document.getElementById("cmd-risk-filter").value) || "all";
 
   if (CMD_VIEW === "packages" && pkgHost) {
     host.style.display = "none";
     pkgHost.style.display = "grid";
-    const filteredPkgs = allPkgs.filter(pk => {
+    let filteredPkgs = allPkgs.filter(pk => {
       if (CMD_CAT !== "all" && pk.category !== CMD_CAT) return false;
       if (CMD_FAVS && !pk.favorite) return false;
+      if (PKG_INSTALLED_ONLY && !pk.installed) return false;
       if (riskF !== "all" && !(pk.stages || []).some(st => (st.items || []).some(it => it.risk === riskF))) return false;
-      if (q) {
+      if (qTokens.length) {
         const hay = [
-          pk.id, pk.name, pk.category, pk.summary,
+          pk.id, pk.name, pk.category, pk.summary, pk.hostInstallCmd || "",
+          ...Object.values(pk.installCommands || {}),
           ...(pk.binaries || []), ...(pk.tags || []), ...(pk.configPaths || []), ...(pk.tips || []),
           ...(pk.stages || []).flatMap(st => [st.stage, ...(st.items || []).flatMap(it => [it.label, it.cmd])]),
         ].join(" ").toLowerCase();
-        if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
+        if (!qTokens.every(tok => hay.includes(tok))) return false;
       }
       return true;
     });
+    if (qTokens.length) {
+      filteredPkgs = filteredPkgs
+        .map((pk, idx) => ({
+          pk,
+          idx,
+          score: scoreSearchTokens(
+            qTokens,
+            [pk.id, pk.name, ...(pk.binaries || [])],
+            [pk.category, pk.summary, pk.hostInstallCmd || ""],
+            pk.tags || []
+          ),
+        }))
+        .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+        .map(x => x.pk);
+    }
     if (totalLbl) {
       totalLbl.textContent = `${filteredPkgs.length} of ${allPkgs.length} packages · ${osEligibleCmds.length} ${CMD_OS_LABELS[activeOs] || "OS"} cmds`;
     }
@@ -4207,57 +4562,150 @@ function renderCommandsTab() {
       return;
     }
     filteredPkgs.forEach(pk => {
-      pkgHost.appendChild(
-        el("div", {
-          className: "pkg-card",
-          role: "button",
-          tabIndex: 0,
-          onClick: () => openPkgModalById(pk.id),
-          onKeydown: ev => {
-            if (ev.key === "Enter" || ev.key === " ") {
-              ev.preventDefault();
-              openPkgModalById(pk.id);
-            }
-          },
-        }, [
-          el("div", { className: "card-head", style: "margin-bottom:0;" }, [
-            el("div", { style: "min-width:0;" }, [
-              el("div", { className: "chips", style: "margin-bottom:6px;" }, [
-                el("span", { className: "pill", textContent: pk.category }),
-                el("span", { className: `pill ${pk.installed ? "ok" : ""}`, textContent: pk.installed ? "Installed" : "Guide" }),
-                pk.favorite ? el("span", { className: "pill accent", textContent: "Starred" }) : null,
-              ]),
-              el("h3", { textContent: pk.name }),
+      const isExpanded = EXPANDED_PKGS.has(pk.id);
+      const installInfo = isExpanded ? getPkgInstallRows(pk, activeOs, hostOs, false) : null;
+      const primaryInstall = installInfo && installInfo.rows.length ? installInfo.rows[0] : null;
+      const otherLinuxLabels = installInfo && installInfo.rows.length > 1
+        ? installInfo.rows.slice(1).map(r => r.label).join(" · ")
+        : "";
+      const quickStep = isExpanded ? getPkgQuickStep(pk) : null;
+      const activeOsName = activeOs === "all" ? "OS" : (CMD_OS_LABELS[activeOs] || activeOs);
+
+      const triggerBtn = el("button", {
+        type: "button",
+        className: "pkg-card-trigger",
+        "aria-expanded": String(isExpanded),
+        onClick: () => {
+          if (EXPANDED_PKGS.has(pk.id)) EXPANDED_PKGS.delete(pk.id);
+          else EXPANDED_PKGS.add(pk.id);
+          renderCommandsTab();
+          const targetCard = Array.from(document.querySelectorAll("#pkg-cards-grid .pkg-card")).find(n => n.dataset.pkgId === pk.id);
+          targetCard?.querySelector(".pkg-card-trigger")?.focus();
+        },
+      }, [
+        el("div", { className: "card-head", style: "margin-bottom:0;width:100%;" }, [
+          el("div", { style: "min-width:0;" }, [
+            el("div", { className: "chips", style: "margin-bottom:6px;" }, [
+              el("span", { className: "pill", textContent: pk.category }),
+              el("span", { className: `pill ${pk.installed ? "ok" : ""}`, textContent: pk.installed ? "Installed" : "Guide" }),
+              pk.favorite ? el("span", { className: "pill accent", textContent: "Starred" }) : null,
             ]),
-            el("span", { className: "count-mono", textContent: `${pk.commandCount || 0} cmds` }),
+            el("h3", { textContent: pk.name }),
           ]),
-          el("p", { className: "card-desc", style: "margin-bottom:0;", textContent: pk.summary }),
-          el("div", { className: "chips" }, [
-            ...(pk.stages || []).slice(0, 3).map(st => el("span", { className: "cmd-flag-chip", textContent: st.stage })),
-            el("span", { className: "count-mono", style: "margin-left:auto;color:var(--accent-text);", textContent: "Open full playbook ->" }),
-          ]),
+          el("span", { className: "count-mono", textContent: `${pk.commandCount || 0} cmds` }),
+        ]),
+        el("p", { className: "card-desc", style: "margin-bottom:0;", textContent: pk.summary }),
+        el("div", { className: "pkg-card-foot" }, [
+          el("div", { className: "chips" }, (pk.binaries && pk.binaries.length
+            ? pk.binaries.slice(0, 3).map(b => el("span", { className: "cmd-flag-chip", textContent: b }))
+            : (pk.stages || []).slice(0, 2).map(st => el("span", { className: "cmd-flag-chip", textContent: st.stage }))
+          )),
+          el("span", { className: "pkg-expand-cue", textContent: isExpanded ? "Hide quick actions" : "Quick install ->" }),
+        ]),
+      ]);
+
+      const drawerNode = isExpanded
+        ? el("div", { className: "pkg-inline-drawer" }, [
+            primaryInstall
+              ? el("div", { className: "pkg-drawer-block" }, [
+                  el("div", { className: "pkg-drawer-label", textContent: `Install (${primaryInstall.label})` }),
+                  el("div", { className: "cmd-single-row" }, [
+                    el("pre", { className: "cmd-code", textContent: primaryInstall.cmd }),
+                    el("button", {
+                      type: "button",
+                      className: "btn sm",
+                      textContent: "Copy",
+                      ariaLabel: `Copy install command for ${pk.name}`,
+                      onClick: () => safeAction(() => copyCmdText(primaryInstall.cmd, `${pk.name} install`)),
+                    }),
+                  ]),
+                  otherLinuxLabels
+                    ? el("div", { className: "pkg-drawer-alt", textContent: `Also available: ${otherLinuxLabels}` })
+                    : null,
+                ])
+              : el("div", { className: "pkg-drawer-block" }, [
+                  el("div", {
+                    className: "pkg-drawer-alt",
+                    textContent: `No native ${activeOsName} install command. Open package page for supported platforms.`,
+                  }),
+                ]),
+            quickStep
+              ? el("div", { className: "pkg-drawer-block" }, [
+                  el("div", { className: "pkg-drawer-label", textContent: `${quickStep.stage}: ${quickStep.label}` }),
+                  el("div", { className: "cmd-single-row" }, [
+                    el("pre", { className: "cmd-code", textContent: quickStep.cmd }),
+                    el("button", {
+                      type: "button",
+                      className: "btn sm",
+                      textContent: "Copy",
+                      ariaLabel: `Copy ${quickStep.label} for ${pk.name}`,
+                      onClick: () => safeAction(() => copyCmdText(quickStep.cmd, quickStep.label || pk.name)),
+                    }),
+                  ]),
+                ])
+              : null,
+            el("div", { className: "pkg-drawer-actions" }, [
+              el("button", {
+                type: "button",
+                className: `btn sm ${pk.favorite ? "accent" : ""}`,
+                textContent: pk.favorite ? "Starred" : "Star",
+                "aria-pressed": String(Boolean(pk.favorite)),
+                onClick: () => safeAction(async () => {
+                  await apiPost("/api/commands/favorite", { id: pk.id });
+                  await refreshState();
+                }),
+              }),
+              el("button", {
+                type: "button",
+                className: "btn sm accent",
+                textContent: "Open package page ->",
+                onClick: () => openPkgDetailPage(pk.id),
+              }),
+            ]),
+          ])
+        : null;
+
+      pkgHost.appendChild(
+        el("article", {
+          className: `pkg-card ${isExpanded ? "is-expanded" : ""}`,
+          "data-pkg-id": pk.id,
+        }, [
+          triggerBtn,
+          drawerNode,
         ])
       );
     });
-    if (ACTIVE_PKG_ID && document.getElementById("pkg-modal")?.style.display !== "none") {
-      openPkgModalById(ACTIVE_PKG_ID);
-    }
     return;
   }
 
   host.style.display = "grid";
   if (pkgHost) pkgHost.style.display = "none";
 
-  const filtered = osEligibleCmds.filter(it => {
+  let filtered = osEligibleCmds.filter(it => {
     if (CMD_CAT !== "all" && it.category !== CMD_CAT) return false;
     if (CMD_FAVS && !it.favorite) return false;
     if (riskF !== "all" && it.risk !== riskF) return false;
-    if (q) {
+    if (qTokens.length) {
       const hay = [it.id, it.category, it.title, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd, it.tips || "", ...(it.examples || []), ...(it.tags || []), ...(it.flags || [])].join(" ").toLowerCase();
-      if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
+      if (!qTokens.every(tok => hay.includes(tok))) return false;
     }
     return true;
   });
+  if (qTokens.length) {
+    filtered = filtered
+      .map((it, idx) => ({
+        it,
+        idx,
+        score: scoreSearchTokens(
+          qTokens,
+          [it.id, it.title],
+          [it.category, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd],
+          it.tags || []
+        ),
+      }))
+      .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+      .map(x => x.it);
+  }
 
   if (totalLbl) {
     const scopeLbl = activeOs === "all" ? "commands (all OS)" : `${CMD_OS_LABELS[activeOs] || activeOs} commands`;
@@ -4386,13 +4834,8 @@ function renderCommandsTab() {
                     el("button", {
                       type: "button",
                       className: "btn sm accent",
-                      textContent: "Open full package playbook ->",
-                      onClick: () => {
-                        CMD_VIEW = "packages";
-                        CMD_CAT = "all";
-                        renderCommandsTab();
-                        openPkgModalById(it.pkgRef);
-                      },
+                      textContent: "Open package page ->",
+                      onClick: () => openPkgDetailPage(it.pkgRef),
                     }),
                   ])
                 : null,
@@ -4761,7 +5204,12 @@ async function previewFeedbackPayload() {
 // ── STATIC EVENT WIRING ────────────────────────────────────────────────────
 
 function wireStaticListeners() {
-  document.querySelectorAll("#nav button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll("#nav button").forEach(btn => btn.addEventListener("click", () => {
+    if (btn.dataset.tab === "commands" && CURRENT_TAB === "commands" && ACTIVE_PKG_ID) {
+      closePkgDetailPage(false);
+    }
+    switchTab(btn.dataset.tab);
+  }));
   document.querySelectorAll("[data-studytab]").forEach(btn => btn.addEventListener("click", () => selectStudySubtab(btn.dataset.studytab)));
   document.querySelectorAll("[data-focus]").forEach(btn => btn.addEventListener("click", () => safeAction(() => focusAct(btn.dataset.focus))));
 
@@ -4859,6 +5307,7 @@ function wireStaticListeners() {
       document.getElementById("syl-search").focus();
     } else if (cmdTab && cmdTab.classList.contains("active")) {
       ev.preventDefault();
+      if (ACTIVE_PKG_ID) closePkgDetailPage(false);
       document.getElementById("cmd-search").focus();
     }
   });
@@ -5330,10 +5779,19 @@ function wireStaticListeners() {
   // Command & Package Dictionary listeners
   document.querySelectorAll("#cmd-view-seg [data-cmdview]").forEach(btn => {
     btn.addEventListener("click", () => {
+      ACTIVE_PKG_ID = null;
+      PKG_STAGE_FILTER = "all";
+      PKG_SHOW_ALL_OS = false;
       CMD_VIEW = btn.dataset.cmdview || "commands";
       CMD_CAT = "all";
       renderCommandsTab();
     });
+  });
+  document.getElementById("btn-pkg-installed-only")?.addEventListener("click", ev => {
+    PKG_INSTALLED_ONLY = !PKG_INSTALLED_ONLY;
+    ev.currentTarget.classList.toggle("accent", PKG_INSTALLED_ONLY);
+    ev.currentTarget.setAttribute("aria-pressed", String(PKG_INSTALLED_ONLY));
+    renderCommandsTab();
   });
   document.getElementById("btn-pkg-close")?.addEventListener("click", closePkgModal);
   document.getElementById("pkg-modal")?.addEventListener("click", ev => {
@@ -5519,6 +5977,9 @@ function wireStaticListeners() {
       } else if (pkgMod && pkgMod.style.display !== "none") {
         ev.preventDefault();
         closePkgModal();
+      } else if (CURRENT_TAB === "commands" && ACTIVE_PKG_ID) {
+        ev.preventDefault();
+        closePkgDetailPage(true);
       } else if (acctMod && acctMod.style.display !== "none") {
         ev.preventDefault();
         closeAddAccountModal();

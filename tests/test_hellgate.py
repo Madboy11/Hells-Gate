@@ -838,6 +838,66 @@ class HellGateTests(unittest.TestCase):
         with mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "missing-pkg-xyz"]), 1)
 
+    def test_terminal_help_center_ui_and_package_detail_page(self) -> None:
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            with urllib.request.urlopen(base + "/", timeout=5) as r:
+                html = r.read().decode("utf-8")
+            for needle in (
+                'id="cmd-toolbar-card"',
+                'id="btn-pkg-installed-only"',
+                'id="pkg-detail-page"',
+                'id="cmd-os-select"',
+                'id="pkg-cards-grid"',
+                'data-cmdview="packages"',
+            ):
+                self.assertIn(needle, html)
+
+            with urllib.request.urlopen(base + "/static/app.js", timeout=5) as r:
+                js = r.read().decode("utf-8")
+            for needle in (
+                "Command & Terminal Help Center",
+                "openPkgDetailPage",
+                "closePkgDetailPage",
+                "renderPkgDetailPage",
+                "getPkgInstallRows",
+                "getPkgQuickStep",
+                "getPkgRelatedCommands",
+                "PKG_INSTALLED_ONLY",
+                "EXPANDED_PKGS",
+                "Open package page ->",
+                "<- Back to all packages",
+            ):
+                self.assertIn(needle, js)
+            self.assertNotIn(".innerHTML", js)
+
+            with urllib.request.urlopen(base + "/static/styles.css", timeout=5) as r:
+                css = r.read().decode("utf-8")
+            for needle in (
+                ".pkg-inline-drawer",
+                ".pkg-detail-shell",
+                ".pkg-detail-grid",
+                ".pkg-install-stack .cmd-os-row",
+            ):
+                self.assertIn(needle, css)
+
+            with urllib.request.urlopen(base + "/api/commands?os=linux", timeout=5) as r:
+                payload = json.loads(r.read().decode("utf-8"))
+            usbutils = next((p for p in payload["packages"] if p["id"] == "pkg-usbutils"), None)
+            self.assertIsNotNone(usbutils)
+            self.assertIn("lsusb", usbutils["binaries"])
+            self.assertEqual([st["stage"] for st in usbutils["stages"]], ["Install", "Setup", "Daily", "Debug", "Clean", "Uninstall"])
+            sys_lsusb = next((c for c in payload["commands"] if c["id"] == "sys-lsusb"), None)
+            self.assertIsNotNone(sys_lsusb)
+            self.assertEqual(sys_lsusb["pkgRef"], "pkg-usbutils")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
     def test_privacy_telemetry_scrubbing_and_feedback_bundle(self) -> None:
         from hellgate.telemetry import sanitize_text
 
