@@ -243,7 +243,7 @@ class HellGateApp:
             "canvasFiles": catalog["canvasFiles"],
             "recentNotes": catalog["recentNotes"],
             "vaultCatalog": catalog["vaultCatalog"],
-            "commands": self.commands.list_commands(plugin_commands=plugin_cmds),
+            "commands": self.commands.list_commands(os_filter="all", plugin_commands=plugin_cmds),
             "plugins": self.plugins.list_plugins(),
             "pluginStore": self.plugins.list_store_catalog(refresh=False, registry_url=str(settings.get("pluginRegistryUrl") or "")),
             "pluginsDir": str(self.paths.plugins_dir),
@@ -463,7 +463,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/commands":
             q = (qs.get("q") or [""])[0]
             cat = (qs.get("cat") or [""])[0]
-            osf = (qs.get("os") or ["all"])[0]
+            osf = (qs.get("os") or ["auto"])[0]
             fav = (qs.get("fav") or ["0"])[0] == "1"
             res = self.app.commands.list_commands(
                 query=q,

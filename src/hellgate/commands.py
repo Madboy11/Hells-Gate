@@ -23,6 +23,13 @@ def _detect_host_os_key() -> str:
     return "linux"
 
 
+def _has_real_cmd(value: str) -> bool:
+    s = (value or "").strip()
+    if not s:
+        return False
+    return not (s.startswith("#") or re.match(r"^rem(?:\s|$)", s, re.IGNORECASE))
+
+
 def load_builtin_commands() -> list[dict[str, Any]]:
     raw = importlib.resources.files("hellgate").joinpath("data", "commands_dictionary.json").read_text(encoding="utf-8")
     data = json.loads(raw)
@@ -118,7 +125,7 @@ class CommandDictionaryManager:
         *,
         query: str = "",
         category: str = "",
-        os_filter: str = "all",
+        os_filter: str = "auto",
         favorites_only: bool = False,
         plugin_commands: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
@@ -181,17 +188,22 @@ class CommandDictionaryManager:
             it.setdefault("tips", "")
             it.setdefault("pkgRef", "")
 
+        host_os = _detect_host_os_key()
+        raw_osf = (os_filter or "auto").strip()
+        osf = host_os if raw_osf == "auto" else raw_osf
+
         categories: list[str] = []
         seen_cats: set[str] = set()
         for it in items:
             it["favorite"] = it["id"] in fav_ids
+            if osf in ("linux", "macos", "windowsPs", "windowsCmd") and not _has_real_cmd(it.get(osf, "")):
+                continue
             if it["category"] not in seen_cats:
                 seen_cats.add(it["category"])
                 categories.append(it["category"])
 
         q = (query or "").strip().lower()
         cat = (category or "").strip()
-        osf = (os_filter or "all").strip()
 
         filtered: list[dict[str, Any]] = []
         for it in items:
@@ -199,13 +211,7 @@ class CommandDictionaryManager:
                 continue
             if favorites_only and not it["favorite"]:
                 continue
-            if osf == "linux" and not it["linux"]:
-                continue
-            if osf == "macos" and not it["macos"]:
-                continue
-            if osf == "windowsPs" and not it["windowsPs"]:
-                continue
-            if osf == "windowsCmd" and not it["windowsCmd"]:
+            if osf in ("linux", "macos", "windowsPs", "windowsCmd") and not _has_real_cmd(it.get(osf, "")):
                 continue
             if q:
                 hay = " ".join(
@@ -265,7 +271,8 @@ class CommandDictionaryManager:
             filtered_pkgs.append(pk)
 
         return {
-            "hostOs": _detect_host_os_key(),
+            "hostOs": host_os,
+            "osFilter": osf,
             "categories": categories,
             "total": len(items),
             "matched": len(filtered),
@@ -327,7 +334,7 @@ class CommandDictionaryManager:
                     now,
                 ),
             )
-        return self.list_commands(query=cid)["commands"][0]
+        return self.list_commands(query=cid, os_filter="all")["commands"][0]
 
     def delete_custom_command(self, command_id: str) -> None:
         cid = (command_id or "").strip()

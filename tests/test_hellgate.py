@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import os
 import sys
@@ -626,11 +627,21 @@ class HellGateTests(unittest.TestCase):
             srv.server_close()
 
     def test_command_dictionary_favorites_custom_and_cli(self) -> None:
-        base_res = self.app.commands.list_commands()
-        self.assertGreaterEqual(base_res["total"], 80)
-        self.assertGreaterEqual(base_res["totalPackages"], 25)
-        self.assertIn("Networking, Ports & DNS", base_res["categories"])
-        self.assertTrue(any(p["id"] == "pkg-pacman" and p["stages"] for p in base_res["packages"]))
+        all_res = self.app.commands.list_commands(os_filter="all")
+        self.assertGreaterEqual(all_res["total"], 200)
+        self.assertEqual(len(all_res["commands"]), all_res["total"])
+        self.assertGreaterEqual(all_res["totalPackages"], 25)
+        self.assertIn("Networking, Ports & DNS", all_res["categories"])
+        self.assertTrue(any(p["id"] == "pkg-pacman" and p["stages"] for p in all_res["packages"]))
+
+        # Verify zero placeholder comment strings in bundled command dictionary
+        from hellgate.commands import _has_real_cmd, load_builtin_commands
+
+        for entry in load_builtin_commands():
+            for os_key in ("linux", "macos", "windowsPs", "windowsCmd"):
+                val = entry[os_key].strip()
+                if val:
+                    self.assertTrue(_has_real_cmd(val), f"{entry['id']}.{os_key} has placeholder string: {val!r}")
 
         ports_hit = self.app.commands.list_commands(query="8765", os_filter="windowsPs")
         self.assertTrue(any(c["id"] == "net-ports" for c in ports_hit["commands"]))
@@ -645,15 +656,84 @@ class HellGateTests(unittest.TestCase):
         )
         self.assertEqual(custom["source"], "custom")
         self.assertTrue(self.app.commands.toggle_favorite(custom["id"]))
-        favs = self.app.commands.list_commands(favorites_only=True)
+        favs = self.app.commands.list_commands(favorites_only=True, os_filter="all")
         self.assertEqual([c["id"] for c in favs["commands"]], [custom["id"]])
         self.app.commands.delete_custom_command(custom["id"])
-        self.assertFalse(any(c["id"] == custom["id"] for c in self.app.commands.list_commands()["commands"]))
+        self.assertFalse(any(c["id"] == custom["id"] for c in self.app.commands.list_commands(os_filter="all")["commands"]))
 
         with mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["--root", str(self.root), "cmd", "tar", "--json"]), 0)
             self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--packages"]), 0)
             self.assertEqual(cli.main(["--root", str(self.root), "cmd", "--pkg", "pacman"]), 0)
+
+    def test_command_dictionary_os_detection_and_filtering(self) -> None:
+        from hellgate.commands import _detect_host_os_key, _has_real_cmd
+
+        self.assertFalse(_has_real_cmd(""))
+        self.assertFalse(_has_real_cmd("# Linux only"))
+        self.assertFalse(_has_real_cmd("REM Windows only"))
+        self.assertTrue(_has_real_cmd("ls -la"))
+
+        for sys_name, expected_os, present_id, absent_id in [
+            ("Linux", "linux", "prc-systemctl", "pm-winget"),
+            ("Darwin", "macos", "pm-brew", "prc-systemctl"),
+            ("Windows", "windowsPs", "pm-winget", "pm-brew"),
+        ]:
+            with mock.patch("hellgate.commands.platform.system", return_value=sys_name):
+                self.assertEqual(_detect_host_os_key(), expected_os)
+                auto_res = self.app.commands.list_commands()
+                self.assertEqual(auto_res["hostOs"], expected_os)
+                self.assertEqual(auto_res["osFilter"], expected_os)
+                ids = {c["id"] for c in auto_res["commands"]}
+                self.assertIn(present_id, ids)
+                self.assertNotIn(absent_id, ids)
+                for c in auto_res["commands"]:
+                    self.assertTrue(_has_real_cmd(c[expected_os]), f"{c['id']} empty on {expected_os}")
+
+        # Placeholder comment strings in plugin/custom commands are omitted when OS-filtered
+        plugin_cmds = [{"id": "plg-placeholder", "title": "Placeholder Test", "linux": "echo ok", "macos": "# Linux only"}]
+        mac_res = self.app.commands.list_commands(os_filter="macos", plugin_commands=plugin_cmds)
+        self.assertFalse(any(c["id"] == "plg-placeholder" for c in mac_res["commands"]))
+
+        # CLI `cmd` defaults to --os auto and prints only host OS syntax unless --os all is passed
+        buf_auto = io.StringIO()
+        with mock.patch("hellgate.commands.platform.system", return_value="Darwin"), mock.patch("sys.stdout", buf_auto):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "brew"]), 0)
+        out_auto = buf_auto.getvalue()
+        self.assertIn("os=macos, host=macos", out_auto)
+        self.assertIn("macOS:", out_auto)
+        self.assertNotIn("Win PS:", out_auto)
+
+        buf_all = io.StringIO()
+        with mock.patch("hellgate.commands.platform.system", return_value="Linux"), mock.patch("sys.stdout", buf_all):
+            self.assertEqual(cli.main(["--root", str(self.root), "cmd", "tar", "--os", "all"]), 0)
+        out_all = buf_all.getvalue()
+        self.assertIn("os=all, host=linux", out_all)
+        self.assertIn("Linux:", out_all)
+        self.assertIn("macOS:", out_all)
+
+        # HTTP /api/commands respects os=auto vs os=all
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            with mock.patch("hellgate.commands.platform.system", return_value="Darwin"):
+                with urllib.request.urlopen(base + "/api/commands", timeout=5) as r:
+                    http_auto = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(http_auto["hostOs"], "macos")
+                self.assertEqual(http_auto["osFilter"], "macos")
+                self.assertTrue(any(c["id"] == "pm-brew" for c in http_auto["commands"]))
+                self.assertFalse(any(c["id"] == "pm-winget" for c in http_auto["commands"]))
+
+                with urllib.request.urlopen(base + "/api/commands?os=all", timeout=5) as r:
+                    http_all = json.loads(r.read().decode("utf-8"))
+                self.assertGreaterEqual(http_all["matched"], 200)
+                self.assertTrue(any(c["id"] == "pm-winget" for c in http_all["commands"]))
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
     def test_privacy_telemetry_scrubbing_and_feedback_bundle(self) -> None:
         from hellgate.telemetry import sanitize_text

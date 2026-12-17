@@ -1417,7 +1417,7 @@
       "less -SN /var/log/pacman.log",
       "touch ~/.config/hypr/user.lua"
     ],
-    "tips": "Never use `cat` on binary files or 500 MB logs \u2014 `less` loads pages lazily in milliseconds.",
+    "tips": "Never use `cat` on binary files or 500 MB logs; `less` loads pages lazily in milliseconds.",
     "risk": "safe",
     "warning": "",
     "tags": [
@@ -1476,7 +1476,7 @@
     "examples": [
       "awk '{print $1}' access.log | sort | uniq -c | sort -nr | head -20"
     ],
-    "tips": "`uniq` only collapses ADJACENT duplicates \u2014 always pipe through `sort` first.",
+    "tips": "`uniq` only collapses ADJACENT duplicates; always pipe through `sort` first.",
     "risk": "safe",
     "warning": "",
     "tags": [
@@ -1559,7 +1559,7 @@
       "gio trash old-draft/",
       "rm -rI ./temp-build"
     ],
-    "tips": "Linux `rm` skips Trash immediately \u2014 never copy-paste `rm -rf` with unquoted variables like `rm -rf $DIR/`!",
+    "tips": "Linux `rm` skips Trash immediately; never copy-paste `rm -rf` with unquoted variables like `rm -rf $DIR/`!",
     "risk": "destructive",
     "warning": "Deleting via rm bypasses Trash completely and cannot easily be undone.",
     "tags": [
@@ -1616,7 +1616,7 @@
       "chmod 700 ~/.ssh && chmod 600 ~/.ssh/config ~/.ssh/id_*",
       "sudo chown -R \"$USER:$USER\" ./project-dist"
     ],
-    "tips": "Never blindly run `chmod 777` \u2014 it grants every local user and service full write/execute rights.",
+    "tips": "Never blindly run `chmod 777`; it grants every local user and service full write/execute rights.",
     "risk": "elevated",
     "warning": "Incorrect chmod/chown on /etc or /usr breaks system boots and sudo.",
     "tags": [
@@ -1663,9 +1663,9 @@
     "title": "Inspect kernel ring buffer (USB resets, GPU hangs, disk I/O errors)",
     "summary": "Read timestamped Linux kernel diagnostic logs cleanly when hardware misbehaves.",
     "linux": "sudo dmesg -T --level=err,warn | tail -n 50  # live USB hotplug: sudo dmesg -wT",
-    "macos": "log show --predicate 'process == \"kernel\"' --last 15m --style compact",
-    "windowsPs": "Get-WinEvent -LogName System -MaxEvents 40 | Format-Table TimeCreated, LevelDisplayName, Message",
-    "windowsCmd": "wevtutil qe System /c:30 /rd:true /f:text",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "-T: human-readable wall timestamps",
       "-w: follow events live cleanly",
@@ -1782,9 +1782,9 @@
     "title": "Manage Wayland clipboard, default apps, fonts & desktop entries",
     "summary": "Inspect or pipe clipboard (wl-copy), set default file handlers (xdg-mime), and refresh fonts/desktop caches.",
     "linux": "fc-cache -fv && fc-list : family | sort -u  # clipboard: echo hi | wl-copy  # default app: xdg-mime query default text/markdown",
-    "macos": "pbcopy < file.txt  # paste: pbpaste",
-    "windowsPs": "Get-Clipboard; Set-Clipboard -Value 'text'",
-    "windowsCmd": "clip < file.txt",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "wl-copy / wl-paste: Wayland clipboard pipe",
       "fc-list: verify installed Nerd/serif fonts",
@@ -1813,9 +1813,9 @@
     "title": "Region & output screenshots cleanly on Wayland (grim + slurp)",
     "summary": "Capture a screen region straight to clipboard or PNG on Hyprland/niri/Sway cleanly.",
     "linux": "grim -g \"$(slurp)\" - | wl-copy  # save to ~/Pictures: grim -g \"$(slurp)\" \"~/Pictures/$(date +%F_%H-%M).png\"",
-    "macos": "screencapture -i -c",
-    "windowsPs": "Start-Process ms-screenclip:",
-    "windowsCmd": "snippingtool /clip",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "slurp: interactive mouse region selector",
       "grim -g: capture exact geometry box",
@@ -1871,9 +1871,9 @@
     "title": "Arch Linux / CachyOS everyday package lifecycle (pacman + orphans)",
     "summary": "Search, install, check file ownership, clean old tarballs & purge unneeded orphans cleanly.",
     "linux": "sudo pacman -Syu && pacman -Ss <pkg>  # remove cleanly: sudo pacman -Rns <pkg>  # orphans: pacman -Qdtq",
-    "macos": "brew update && brew upgrade && brew cleanup",
-    "windowsPs": "winget upgrade --all",
-    "windowsCmd": "winget search <pkg>",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "-Syu: sync DBs + upgrade full system",
       "-S --needed: skip already installed",
@@ -1988,9 +1988,9 @@
     "title": "Inspect Linux Swap, ZRAM & recent OOM-killer events cleanly",
     "summary": "Check ZRAM compression ratios, active swap devices, and whether Linux killed any memory-heavy build process.",
     "linux": "swapon --show && zramctl 2>/dev/null; journalctl -k -g 'Out of memory|Killed process' --no-pager | tail -n 20",
-    "macos": "sysctl vm.swapusage",
-    "windowsPs": "Get-CimInstance Win32_PageFileUsage | Format-List Name, CurrentUsage, AllocatedBaseSize",
-    "windowsCmd": "wmic pagefile list /format:list",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "swapon --show: check active swap/zram priority & used MiB",
       "zramctl: inspect compressed in-RAM swap efficiency"
@@ -2014,9 +2014,9 @@
     "title": "Manage per-user background services cleanly (systemd --user)",
     "summary": "Inspect logs, enable auto-start, and restart desktop/agent services like Hell'sGate or PipeWire cleanly.",
     "linux": "systemctl --user status hellgate.service && journalctl --user -u hellgate.service -n 60 -f",
-    "macos": "launchctl list | grep -i hellgate",
-    "windowsPs": "Get-ScheduledTask -TaskName HellGateDashboard | Get-ScheduledTaskInfo",
-    "windowsCmd": "schtasks /Query /TN HellGateDashboard /V /FO LIST",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "--user: manage services owned by your user session (no sudo needed!)",
       "-n 60 -f: follow last 60 log lines live"
@@ -2069,9 +2069,9 @@
     "title": "Mount USB/NVMe drives manually & test /etc/fstab safely",
     "summary": "Mount external partitions cleanly and test fstab entries before rebooting so bad UUIDs never drop to emergency shell.",
     "linux": "sudo mount -m /dev/nvme0n1p1 /mnt/drive && sudo umount /mnt/drive  # test fstab: sudo findmnt --verify && sudo mount -a",
-    "macos": "diskutil list && diskutil mount /dev/disk2s1",
-    "windowsPs": "Get-Volume; Mount-DiskImage -ImagePath '<file.iso>'",
-    "windowsCmd": "diskpart",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
     "flags": [
       "-m: auto-create missing mount point dir",
       "findmnt --verify: catches syntax/UUID errors in /etc/fstab BEFORE reboot"
@@ -2203,6 +2203,5006 @@
       "rice",
       "colors",
       "palette"
+    ]
+  },
+  {
+    "id": "nav-pwd",
+    "category": "Files & Navigation",
+    "title": "pwd: Print current working directory",
+    "summary": "Display the full path of your active terminal working directory, resolving symlinks when needed.",
+    "linux": "pwd -P",
+    "macos": "pwd -P",
+    "windowsPs": "(Get-Location).Path",
+    "windowsCmd": "cd",
+    "flags": [
+      "-P: resolve symlinks to physical path",
+      "-L: show logical symlink path"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pwd",
+      "path",
+      "working directory",
+      "cwd"
+    ],
+    "examples": [
+      "pwd -P",
+      "echo \"Working in: $(pwd)\""
+    ],
+    "tips": "Run pwd -P before running rm or mv inside symlinked project directories."
+  },
+  {
+    "id": "nav-cd",
+    "category": "Files & Navigation",
+    "title": "cd / cd -: Change directory & toggle back",
+    "summary": "Jump to a folder, return to your home directory, go up a level, or flip back to the previous directory.",
+    "linux": "cd <dir>  # previous: cd -  # home: cd ~  # parent: cd ..",
+    "macos": "cd <dir>  # previous: cd -  # home: cd ~  # parent: cd ..",
+    "windowsPs": "Set-Location '<dir>'  # previous: Set-Location -  # home: cd ~",
+    "windowsCmd": "cd /d \"<dir>\"",
+    "flags": [
+      "cd -: swap between current and previous directory",
+      "cd /d (CMD): switch drive letter and path together"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "cd",
+      "cd -",
+      "directory",
+      "navigate",
+      "home"
+    ],
+    "examples": [
+      "cd ~/Projects/HellGate && cd -",
+      "cd ../.."
+    ],
+    "tips": "Quote paths containing spaces (cd \"My Folder\") or press Tab to auto-escape spaces."
+  },
+  {
+    "id": "nav-pushd-popd",
+    "category": "Files & Navigation",
+    "title": "pushd / popd: Directory stack jumping",
+    "summary": "Push the current directory onto a stack to run work elsewhere, then pop cleanly back to where you started.",
+    "linux": "pushd <dir> && popd  # view stack: dirs -v",
+    "macos": "pushd <dir> && popd  # view stack: dirs -v",
+    "windowsPs": "Push-Location '<dir>'; Pop-Location",
+    "windowsCmd": "pushd \"<dir>\" && popd",
+    "flags": [
+      "pushd: save current dir and enter target",
+      "popd: return to last saved dir",
+      "dirs -v: list numbered stack"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pushd",
+      "popd",
+      "dirs",
+      "stack",
+      "navigate"
+    ],
+    "examples": [
+      "pushd /etc/nginx && ls && popd"
+    ]
+  },
+  {
+    "id": "nav-touch",
+    "category": "Files & Navigation",
+    "title": "touch: Create empty file or update timestamp",
+    "summary": "Create a blank file immediately without opening an editor, or bump access/modification timestamps on an existing file.",
+    "linux": "touch <file.txt>",
+    "macos": "touch <file.txt>",
+    "windowsPs": "New-Item -ItemType File -Path '<file.txt>' -Force",
+    "windowsCmd": "type nul > \"<file.txt>\"",
+    "flags": [
+      "-c: update timestamp only if file already exists",
+      "-t YYYYMMDDhhmm: set explicit timestamp"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "touch",
+      "create file",
+      "timestamp",
+      "empty"
+    ],
+    "examples": [
+      "touch .env.example README.md"
+    ],
+    "tips": "Use touch -c when testing file watchers so you do not accidentally create missing files."
+  },
+  {
+    "id": "nav-cp-interactive",
+    "category": "Files & Navigation",
+    "title": "cp -iv / cp -r: Copy safely with overwrite prompt",
+    "summary": "Copy single files interactively before overwriting, or duplicate folder trees recursively.",
+    "linux": "cp -iv <src> <dst>  # recursive: cp -r <src_dir> <dst_dir>",
+    "macos": "cp -iv <src> <dst>  # recursive: cp -R <src_dir> <dst_dir>",
+    "windowsPs": "Copy-Item -Path '<src>' -Destination '<dst>' -Confirm",
+    "windowsCmd": "copy /-Y \"<src>\" \"<dst>\"",
+    "flags": [
+      "-i / -Confirm / /-Y: ask before overwriting target",
+      "-v: log copied filenames",
+      "-r / -R: recursive directories"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "cp",
+      "cp -iv",
+      "cp -r",
+      "copy",
+      "backup"
+    ],
+    "examples": [
+      "cp -iv config.toml config.toml.bak",
+      "cp -rv ./assets ./assets-backup"
+    ]
+  },
+  {
+    "id": "nav-rm-interactive",
+    "category": "Files & Navigation",
+    "title": "rm -i: Delete files with per-file confirmation",
+    "summary": "Prompt interactively before removing each file so wildcard patterns cannot wipe the wrong file silently.",
+    "linux": "rm -iv <file_pattern>",
+    "macos": "rm -iv <file_pattern>",
+    "windowsPs": "Remove-Item -Path '<pattern>' -Confirm",
+    "windowsCmd": "del /P \"<pattern>\"",
+    "flags": [
+      "-i / -Confirm / /P: prompt before each deletion",
+      "-v: print each removed path"
+    ],
+    "risk": "destructive",
+    "warning": "Deletion via rm is permanent and skips Trash/Recycle Bin.",
+    "tags": [
+      "rm",
+      "rm -i",
+      "delete",
+      "confirm",
+      "safe"
+    ],
+    "examples": [
+      "rm -iv *.tmp"
+    ]
+  },
+  {
+    "id": "nav-rmdir",
+    "category": "Files & Navigation",
+    "title": "rmdir: Remove empty directories safely",
+    "summary": "Delete a folder only if it is completely empty, guaranteeing no non-empty files are lost.",
+    "linux": "rmdir -p <empty/nested/dir>",
+    "macos": "rmdir -p <empty/nested/dir>",
+    "windowsPs": "if (-not (Get-ChildItem '<dir>')) { Remove-Item '<dir>' }",
+    "windowsCmd": "rmdir \"<dir>\"",
+    "flags": [
+      "-p: remove directory and empty parent ancestors",
+      "--ignore-fail-on-non-empty: skip folders containing files"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "rmdir",
+      "empty",
+      "directory",
+      "cleanup"
+    ],
+    "examples": [
+      "rmdir ./empty-build-dir"
+    ]
+  },
+  {
+    "id": "nav-file-type",
+    "category": "Files & Navigation",
+    "title": "file: Identify true file format & encoding",
+    "summary": "Inspect file magic bytes and MIME encoding instead of trusting filename extensions.",
+    "linux": "file -i <path>",
+    "macos": "file -I <path>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-i / -I: print MIME type and charset (utf-8, binary)",
+      "-L: follow symlinks and inspect target"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "file",
+      "mime",
+      "encoding",
+      "binary",
+      "magic"
+    ],
+    "examples": [
+      "file -i mysterious-download",
+      "file /usr/bin/python3"
+    ],
+    "tips": "Great for checking whether a script is CRLF, UTF-8, ELF binary, or compressed archive."
+  },
+  {
+    "id": "nav-basename",
+    "category": "Files & Navigation",
+    "title": "basename: Extract filename from a full path",
+    "summary": "Strip leading directory components and an optional file extension inside shell scripts and one-liners.",
+    "linux": "basename '/var/log/nginx/access.log' .log",
+    "macos": "basename '/var/log/nginx/access.log' .log",
+    "windowsPs": "Split-Path -Leaf 'C:\\logs\\access.log'",
+    "windowsCmd": "for %I in (\"C:\\logs\\access.log\") do @echo %~nxI",
+    "flags": [
+      "Second arg strips trailing suffix (e.g. .log, .tar.gz)",
+      "-a: process multiple paths"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "basename",
+      "filename",
+      "path",
+      "strip"
+    ],
+    "examples": [
+      "basename -s .md docs/guide.md"
+    ]
+  },
+  {
+    "id": "nav-dirname",
+    "category": "Files & Navigation",
+    "title": "dirname: Extract parent folder from a filepath",
+    "summary": "Return everything except the final path component, commonly used in scripts to locate sibling files.",
+    "linux": "dirname '/etc/systemd/system/app.service'",
+    "macos": "dirname '/etc/systemd/system/app.service'",
+    "windowsPs": "Split-Path -Parent 'C:\\apps\\service.json'",
+    "windowsCmd": "for %I in (\"C:\\apps\\service.json\") do @echo %~dpI",
+    "flags": [
+      "Combine with realpath: dirname \"$(realpath \"$0\")\""
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "dirname",
+      "parent",
+      "path",
+      "script"
+    ],
+    "examples": [
+      "dirname ~/.config/hypr/hyprland.conf"
+    ]
+  },
+  {
+    "id": "nav-readlink",
+    "category": "Files & Navigation",
+    "title": "readlink: Inspect symlink target path",
+    "summary": "Print what a symbolic link directly points to, or resolve every nested symlink to an absolute canonical path.",
+    "linux": "readlink -f <symlink>",
+    "macos": "readlink <symlink>  # canonical: python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' <symlink>",
+    "windowsPs": "(Get-Item '<symlink>').Target",
+    "windowsCmd": "",
+    "flags": [
+      "-f: canonicalize by following every symlink recursively"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "readlink",
+      "symlink",
+      "resolve",
+      "target"
+    ],
+    "examples": [
+      "readlink -f $(which python3)"
+    ]
+  },
+  {
+    "id": "nav-ls-sort",
+    "category": "Files & Navigation",
+    "title": "ls -lt / ls -lS: Sort files by newest or largest",
+    "summary": "Quickly spot the most recently modified files (-lt) or biggest files (-lS) in a folder.",
+    "linux": "ls -laht <dir>  # by size: ls -lahS <dir>",
+    "macos": "ls -laht <dir>  # by size: ls -lahS <dir>",
+    "windowsPs": "Get-ChildItem '<dir>' | Sort-Object LastWriteTime -Descending | Select-Object -First 20",
+    "windowsCmd": "dir /O-D /A \"<dir>\"",
+    "flags": [
+      "-t: sort newest modified first",
+      "-S: sort largest file first",
+      "-r: reverse sort order"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ls",
+      "sort",
+      "newest",
+      "largest",
+      "modified"
+    ],
+    "examples": [
+      "ls -laht ~/Downloads | head -n 15"
+    ]
+  },
+  {
+    "id": "nav-mktemp",
+    "category": "Files & Navigation",
+    "title": "mktemp: Create safe temporary file or directory",
+    "summary": "Generate a uniquely named file or folder inside /tmp cleanly without race conditions or collisions.",
+    "linux": "tmp_dir=$(mktemp -d) && echo \"$tmp_dir\"",
+    "macos": "tmp_dir=$(mktemp -d) && echo \"$tmp_dir\"",
+    "windowsPs": "$tmp = New-TemporaryFile; $tmp.FullName",
+    "windowsCmd": "",
+    "flags": [
+      "-d: create temporary directory instead of file",
+      "-t prefix.XXXXXX: custom template"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "mktemp",
+      "tmp",
+      "temp",
+      "script"
+    ],
+    "examples": [
+      "WORK=$(mktemp -d) && trap 'rm -rf \"$WORK\"' EXIT"
+    ]
+  },
+  {
+    "id": "nav-trash",
+    "category": "Files & Navigation",
+    "title": "gio trash: Recoverable delete to OS Trash",
+    "summary": "Move files to your desktop Trash / Recycle Bin instead of permanently erasing them with rm.",
+    "linux": "gio trash <file_or_dir>",
+    "macos": "osascript -e 'tell app \"Finder\" to delete POSIX file \"'\"$(realpath <file>)\"'\"'",
+    "windowsPs": "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('<path>','OnlyErrorDialogs','SendToRecycleBin')",
+    "windowsCmd": "",
+    "flags": [
+      "gio trash --list: inspect items in Trash",
+      "gio trash --empty: empty Trash"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "trash",
+      "gio",
+      "recycle",
+      "safe delete"
+    ],
+    "examples": [
+      "gio trash ./old-exports"
+    ]
+  },
+  {
+    "id": "txt-cat",
+    "category": "Text, Search & Diff",
+    "title": "cat: Print & concatenate small text files",
+    "summary": "Dump short configuration files to stdout, optionally numbering lines or revealing hidden tabs/CRLF.",
+    "linux": "cat -n <file>",
+    "macos": "cat -n <file>",
+    "windowsPs": "Get-Content -Path '<file>'",
+    "windowsCmd": "type \"<file>\"",
+    "flags": [
+      "-n: prefix all lines with line numbers",
+      "-A: reveal tabs (^I) and line endings ($)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "cat",
+      "print",
+      "file",
+      "type",
+      "read"
+    ],
+    "examples": [
+      "cat -n /etc/hosts",
+      "cat part1.txt part2.txt > combined.txt"
+    ],
+    "tips": "Prefer less for large logs and bat for syntax-highlighted viewing."
+  },
+  {
+    "id": "txt-tac",
+    "category": "Text, Search & Diff",
+    "title": "tac: Print file lines in reverse order",
+    "summary": "Read log files from bottom to top so the newest events appear first without scrolling.",
+    "linux": "tac <logfile> | head -n 40",
+    "macos": "tail -r <logfile> | head -n 40",
+    "windowsPs": "$l = Get-Content '<logfile>'; [array]::Reverse($l); $l | Select-Object -First 40",
+    "windowsCmd": "",
+    "flags": [
+      "Pipe to head -n N to inspect the latest N reversed lines immediately"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tac",
+      "reverse",
+      "logs",
+      "bottom-up"
+    ],
+    "examples": [
+      "tac ~/.local/state/hellgate/app.log | head -n 30"
+    ]
+  },
+  {
+    "id": "txt-nl",
+    "category": "Text, Search & Diff",
+    "title": "nl: Number lines of a file or pipeline",
+    "summary": "Add clean formatted line numbers to files or stdin streams (skipping blank lines by default).",
+    "linux": "nl -ba <file>",
+    "macos": "nl -ba <file>",
+    "windowsPs": "$i=1; Get-Content '<file>' | ForEach-Object { \"{0,4}`t{1}\" -f $i++, $_ }",
+    "windowsCmd": "findstr /N \"^\" \"<file>\"",
+    "flags": [
+      "-ba: number every line including blanks",
+      "-bt: number non-empty lines only (default)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nl",
+      "line numbers",
+      "format",
+      "stdin"
+    ],
+    "examples": [
+      "nl -ba config.toml | sed -n '20,45p'"
+    ]
+  },
+  {
+    "id": "txt-head",
+    "category": "Text, Search & Diff",
+    "title": "head: Inspect first N lines or bytes",
+    "summary": "Preview CSV headers, log openings, or top rows from any command pipe without flooding the terminal.",
+    "linux": "head -n 25 <file>",
+    "macos": "head -n 25 <file>",
+    "windowsPs": "Get-Content -Path '<file>' -TotalCount 25",
+    "windowsCmd": "powershell -NoProfile -Command \"Get-Content -TotalCount 25 '<file>'\"",
+    "flags": [
+      "-n 25: print first 25 lines",
+      "-n -5 (GNU): print everything except last 5 lines",
+      "-c 256: first 256 bytes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "head",
+      "first lines",
+      "preview",
+      "csv"
+    ],
+    "examples": [
+      "head -n 5 dataset.csv"
+    ]
+  },
+  {
+    "id": "txt-tail",
+    "category": "Text, Search & Diff",
+    "title": "tail: Inspect last N lines of a file",
+    "summary": "View the end of a file cleanly, or skip the first N header lines with +N.",
+    "linux": "tail -n 50 <file>  # skip header: tail -n +2 <file.csv>",
+    "macos": "tail -n 50 <file>  # skip header: tail -n +2 <file.csv>",
+    "windowsPs": "Get-Content -Path '<file>' -Tail 50",
+    "windowsCmd": "powershell -NoProfile -Command \"Get-Content -Tail 50 '<file>'\"",
+    "flags": [
+      "-n 50: last 50 lines",
+      "-n +2: start from line 2 (great for skipping CSV headers)",
+      "-F: follow across log rotation"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tail",
+      "last lines",
+      "logs",
+      "skip header"
+    ],
+    "examples": [
+      "tail -n 30 /var/log/pacman.log"
+    ]
+  },
+  {
+    "id": "txt-less",
+    "category": "Text, Search & Diff",
+    "title": "less: Fast interactive file & log pager",
+    "summary": "Browse multi-hundred-megabyte files instantaneously with forward/back search, line numbers, and zero memory bloat.",
+    "linux": "less -SN +G <big.log>",
+    "macos": "less -SN +G <big.log>",
+    "windowsPs": "Get-Content '<big.log>' | Out-Host -Paging",
+    "windowsCmd": "more \"<big.log>\"",
+    "flags": [
+      "-S: truncate long lines (scroll right with arrow)",
+      "-N: show line numbers",
+      "+G: open at bottom",
+      "/word: search, q: quit"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "less",
+      "pager",
+      "view",
+      "scroll",
+      "logs"
+    ],
+    "examples": [
+      "git diff | less -R"
+    ],
+    "tips": "Press Shift+F inside less to switch into live tail -f mode, and Ctrl+C to pause scrolling."
+  },
+  {
+    "id": "txt-grep",
+    "category": "Text, Search & Diff",
+    "title": "grep: Filter text lines by pattern or regex",
+    "summary": "Standard POSIX regex line filter with case-insensitive matching, inverse filtering, and recursive search.",
+    "linux": "grep -rnE '<regex>' <dir_or_file>  # invert: grep -v '<exclude>'",
+    "macos": "grep -rnE '<regex>' <dir_or_file>  # invert: grep -v '<exclude>'",
+    "windowsPs": "Select-String -Path '<file>' -Pattern '<regex>'",
+    "windowsCmd": "findstr /R /N /I \"<regex>\" \"<file>\"",
+    "flags": [
+      "-i: ignore case",
+      "-v: exclude matching lines",
+      "-E: extended regex (| + ?)",
+      "-C 3: 3 lines before/after context"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "grep",
+      "regex",
+      "filter",
+      "search",
+      "invert"
+    ],
+    "examples": [
+      "grep -iE 'error|failed|fatal' app.log",
+      "ps aux | grep -v grep | grep python"
+    ]
+  },
+  {
+    "id": "txt-rg",
+    "category": "Text, Search & Diff",
+    "title": "rg (ripgrep): Ultra-fast gitignore-aware code search",
+    "summary": "Search entire repositories in milliseconds, skipping .git and binary noise automatically.",
+    "linux": "rg -n -S '<pattern>' <dir>",
+    "macos": "rg -n -S '<pattern>' <dir>",
+    "windowsPs": "rg -n -S '<pattern>' <dir>",
+    "windowsCmd": "rg -n -S \"<pattern>\" <dir>",
+    "flags": [
+      "-S: smart-case (case-sensitive only if uppercase present)",
+      "-t py: filter by file type",
+      "--hidden: include dotfiles",
+      "-l: filenames only"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "rg",
+      "ripgrep",
+      "code search",
+      "grep",
+      "fast"
+    ],
+    "examples": [
+      "rg -n -t py 'list_commands' src/",
+      "rg --files -g '*.json'"
+    ],
+    "pkgRef": "pkg-ripgrep-fd"
+  },
+  {
+    "id": "txt-sort",
+    "category": "Text, Search & Diff",
+    "title": "sort: Sort lines alphabetically, numerically, or by human size",
+    "summary": "Order output cleanly by numeric value (-n), human units like 4G/200M (-h), column key (-k), or reverse (-r).",
+    "linux": "sort -hr <file>  # column 2 numeric: sort -k2,2n <file>",
+    "macos": "sort -hr <file>  # column 2 numeric: sort -k2,2n <file>",
+    "windowsPs": "Get-Content '<file>' | Sort-Object",
+    "windowsCmd": "sort /R \"<file>\"",
+    "flags": [
+      "-n: numeric sort (10 after 2)",
+      "-h: human-readable suffixes (K/M/G)",
+      "-u: unique lines only",
+      "-r: descending"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "sort",
+      "numeric",
+      "order",
+      "unique"
+    ],
+    "examples": [
+      "du -sh * | sort -hr"
+    ]
+  },
+  {
+    "id": "txt-uniq",
+    "category": "Text, Search & Diff",
+    "title": "uniq: Deduplicate or count adjacent identical lines",
+    "summary": "Collapse repeated sorted lines or tally frequency counts (-c) for logs, IPs, and lists.",
+    "linux": "sort <file> | uniq -c | sort -nr",
+    "macos": "sort <file> | uniq -c | sort -nr",
+    "windowsPs": "Get-Content '<file>' | Group-Object | Sort-Object Count -Descending",
+    "windowsCmd": "",
+    "flags": [
+      "-c: prefix count of occurrences",
+      "-d: show ONLY duplicated lines",
+      "-u: show ONLY unique (non-repeated) lines"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "uniq",
+      "deduplicate",
+      "count",
+      "frequency"
+    ],
+    "examples": [
+      "cut -d' ' -f1 access.log | sort | uniq -c | sort -nr | head -20"
+    ],
+    "tips": "Always sort before uniq; uniq only compares adjacent lines."
+  },
+  {
+    "id": "txt-cut",
+    "category": "Text, Search & Diff",
+    "title": "cut: Extract delimited fields or character columns",
+    "summary": "Slice exact fields from CSV, /etc/passwd, or colon/tab-delimited streams quickly.",
+    "linux": "cut -d':' -f1,7 /etc/passwd",
+    "macos": "cut -d':' -f1,7 /etc/passwd",
+    "windowsPs": "Import-Csv '<file.csv>' | Select-Object Col1, Col2",
+    "windowsCmd": "for /f \"tokens=1,3 delims=,\" %a in (<file.csv>) do @echo %a %b",
+    "flags": [
+      "-d ',': delimiter character",
+      "-f 1,3: field numbers (or -f 2-4 range)",
+      "-c 1-12: fixed character positions"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "cut",
+      "columns",
+      "fields",
+      "csv",
+      "delimiter"
+    ],
+    "examples": [
+      "echo 'a:b:c:d' | cut -d':' -f2,4"
+    ]
+  },
+  {
+    "id": "txt-tr",
+    "category": "Text, Search & Diff",
+    "title": "tr: Translate, squeeze, or delete characters",
+    "summary": "Convert case, replace delimiters with newlines, collapse repeated spaces, or strip Windows CR (\\r) characters.",
+    "linux": "tr ':' '\\n' <<< \"$PATH\"  # strip CR: tr -d '\\r' < win.txt > unix.txt",
+    "macos": "tr ':' '\\n' <<< \"$PATH\"  # strip CR: tr -d '\\r' < win.txt > unix.txt",
+    "windowsPs": "(Get-Content '<file>' -Raw) -replace \"`r`n\", \"`n\"",
+    "windowsCmd": "",
+    "flags": [
+      "-d: delete specified chars",
+      "-s: squeeze repeated chars into one (e.g. tr -s ' ')",
+      "[:lower:] / [:upper:]: case classes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tr",
+      "translate",
+      "crlf",
+      "lowercase",
+      "uppercase"
+    ],
+    "examples": [
+      "echo 'Hello   World' | tr -s ' ' | tr '[:upper:]' '[:lower:]'"
+    ]
+  },
+  {
+    "id": "txt-tee",
+    "category": "Text, Search & Diff",
+    "title": "tee: Save stdout to file while watching live",
+    "summary": "Duplicate command output so you see progress in terminal while simultaneously persisting a log file (or writing with sudo).",
+    "linux": "<cmd> 2>&1 | tee -a build.log  # sudo write: echo 'line' | sudo tee -a /etc/hosts",
+    "macos": "<cmd> 2>&1 | tee -a build.log  # sudo write: echo 'line' | sudo tee -a /etc/hosts",
+    "windowsPs": "<cmd> *>&1 | Tee-Object -FilePath build.log -Append",
+    "windowsCmd": "",
+    "flags": [
+      "-a: append instead of overwriting existing file",
+      "| sudo tee: write safely into root-owned files without sudo redirection pitfalls"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tee",
+      "stdout",
+      "log",
+      "sudo tee",
+      "append"
+    ],
+    "examples": [
+      "pytest -v 2>&1 | tee pytest.log"
+    ]
+  },
+  {
+    "id": "txt-xargs",
+    "category": "Text, Search & Diff",
+    "title": "xargs: Build & run commands in parallel from stdin",
+    "summary": "Turn piped filenames or IDs safely into arguments with -0 (null-safe spaces) and -P (parallel worker count).",
+    "linux": "find . -name '*.log' -print0 | xargs -0 -P 4 -I {} gzip {}",
+    "macos": "find . -name '*.log' -print0 | xargs -0 -P 4 -I {} gzip {}",
+    "windowsPs": "Get-ChildItem -Filter '*.log' | ForEach-Object -Parallel { Compress-Archive $_.FullName \"$($_.FullName).zip\" }",
+    "windowsCmd": "",
+    "flags": [
+      "-0: pair with find -print0 or rg -0 to handle spaces/quotes safely",
+      "-P 4: run 4 workers concurrently",
+      "-n 1: pass one item per command"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "xargs",
+      "parallel",
+      "stdin",
+      "find",
+      "batch"
+    ],
+    "examples": [
+      "git diff --name-only | xargs -r ruff check"
+    ]
+  },
+  {
+    "id": "txt-jq-raw",
+    "category": "Text, Search & Diff",
+    "title": "jq -r: Filter JSON & extract raw strings",
+    "summary": "Pretty-print JSON, filter arrays with select(), and extract unquoted strings (-r) for shell pipelines.",
+    "linux": "jq -r '.[] | select(.active==true) | .name' data.json",
+    "macos": "jq -r '.[] | select(.active==true) | .name' data.json",
+    "windowsPs": "jq -r '.[] | select(.active==true) | .name' data.json",
+    "windowsCmd": "jq -r \".[] | .name\" data.json",
+    "flags": [
+      "-r: raw string output without JSON quotes",
+      "-c: compact single-line JSON",
+      "keys / length: inspect schema"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "jq",
+      "json",
+      "parse",
+      "raw",
+      "api"
+    ],
+    "examples": [
+      "curl -s http://127.0.0.1:8765/api/health | jq ."
+    ],
+    "pkgRef": "pkg-jq"
+  },
+  {
+    "id": "txt-column-paste",
+    "category": "Text, Search & Diff",
+    "title": "column -t / paste: Format aligned tables & merge columns",
+    "summary": "Turn messy delimited outputs into crisp aligned columns or zip two files side by side.",
+    "linux": "column -t -s',' <file.csv> | head -n 25  # merge lines: paste file1.txt file2.txt",
+    "macos": "column -t -s',' <file.csv> | head -n 25  # merge lines: paste file1.txt file2.txt",
+    "windowsPs": "Import-Csv '<file.csv>' | Format-Table -AutoSize",
+    "windowsCmd": "",
+    "flags": [
+      "-t: auto-detect column widths",
+      "-s ',': specify delimiter",
+      "paste -d ',': join lines with comma"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "column",
+      "paste",
+      "table",
+      "align",
+      "csv"
+    ],
+    "examples": [
+      "mount | column -t | head -n 20"
+    ]
+  },
+  {
+    "id": "txt-strings-xxd",
+    "category": "Text, Search & Diff",
+    "title": "strings / xxd: Inspect binary strings & hex dumps",
+    "summary": "Extract printable ASCII/UTF-8 strings or view byte-level hex + ASCII offsets from binaries and firmware.",
+    "linux": "strings -n 8 <binary> | head -n 40  # hex: xxd -l 128 <file>",
+    "macos": "strings -n 8 <binary> | head -n 40  # hex: xxd -l 128 <file>",
+    "windowsPs": "Format-Hex '<file>' | Select-Object -First 16",
+    "windowsCmd": "",
+    "flags": [
+      "strings -n 8: minimum 8-char printable runs",
+      "xxd -l 128: dump first 128 bytes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "strings",
+      "xxd",
+      "hexdump",
+      "binary",
+      "inspect"
+    ],
+    "examples": [
+      "xxd -l 64 /bin/ls"
+    ]
+  },
+  {
+    "id": "env-fd",
+    "category": "Environment & Shells",
+    "title": "fd: Fast user-friendly file finder",
+    "summary": "Modern replacement for find with smart case, colorized paths, extension filters (-e), and .gitignore support.",
+    "linux": "fd -e py -e js '<name>' <dir>",
+    "macos": "fd -e py -e js '<name>' <dir>",
+    "windowsPs": "fd -e py -e js '<name>' <dir>",
+    "windowsCmd": "fd -e py \"<name>\" <dir>",
+    "flags": [
+      "-e ext: filter by file extension",
+      "-H: include hidden dotfiles",
+      "-I: ignore .gitignore rules",
+      "-t d/f: directories or files"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "fd",
+      "find",
+      "search files",
+      "gitignore",
+      "fast"
+    ],
+    "examples": [
+      "fd -H 'settings.json' ~",
+      "fd -e log -x rm -v"
+    ],
+    "pkgRef": "pkg-ripgrep-fd"
+  },
+  {
+    "id": "env-find-exec",
+    "category": "Environment & Shells",
+    "title": "find -exec: Search files by age/size & run actions",
+    "summary": "Locate files matching age (-mtime), permissions, or size and inspect or act on them safely.",
+    "linux": "find <dir> -type f -size +100M -exec ls -lh {} +",
+    "macos": "find <dir> -type f -size +100M -exec ls -lh {} +",
+    "windowsPs": "Get-ChildItem '<dir>' -Recurse -File | Where-Object Length -gt 100MB",
+    "windowsCmd": "",
+    "flags": [
+      "-mtime -7: modified in last 7 days",
+      "-size +100M: larger than 100 MiB",
+      "-maxdepth 2: limit recursion depth",
+      "{} +: batch arguments safely"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "find",
+      "exec",
+      "size",
+      "mtime",
+      "search"
+    ],
+    "examples": [
+      "find ~/.cache -type f -mtime +30 -print"
+    ]
+  },
+  {
+    "id": "env-which",
+    "category": "Environment & Shells",
+    "title": "which: Locate executable binary on PATH",
+    "summary": "Print the full filesystem path of the program that runs when you type a command name.",
+    "linux": "which -a <cmd>",
+    "macos": "which -a <cmd>",
+    "windowsPs": "(Get-Command '<cmd>' -All).Source",
+    "windowsCmd": "where <cmd>",
+    "flags": [
+      "-a: print ALL matching executables across PATH, not just the first"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "which",
+      "where",
+      "path",
+      "executable",
+      "binary"
+    ],
+    "examples": [
+      "which -a python3 node"
+    ]
+  },
+  {
+    "id": "env-command-v",
+    "category": "Environment & Shells",
+    "title": "command -v: Portable script check if tool exists",
+    "summary": "POSIX-compliant check inside bash/zsh/sh scripts to verify whether a command is available.",
+    "linux": "command -v <cmd> >/dev/null 2>&1 && echo 'installed'",
+    "macos": "command -v <cmd> >/dev/null 2>&1 && echo 'installed'",
+    "windowsPs": "if (Get-Command '<cmd>' -ErrorAction SilentlyContinue) { 'installed' }",
+    "windowsCmd": "",
+    "flags": [
+      "Prefer command -v over which in scripts (works across sh, bash, dash, zsh without external binary)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "command -v",
+      "posix",
+      "script",
+      "exists",
+      "check"
+    ],
+    "examples": [
+      "command -v uv || echo 'Install uv first'"
+    ]
+  },
+  {
+    "id": "env-type",
+    "category": "Environment & Shells",
+    "title": "type: Reveal alias, function, builtin, or binary",
+    "summary": "Find out whether a command name resolves to a shell alias, function, builtin keyword, or disk executable.",
+    "linux": "type -a <cmd>",
+    "macos": "type -a <cmd>",
+    "windowsPs": "Get-Command '<cmd>' | Format-Table CommandType, Name, Definition",
+    "windowsCmd": "",
+    "flags": [
+      "-a: display all definitions in resolution order",
+      "-t: print short kind (alias/builtin/file)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "type",
+      "alias",
+      "builtin",
+      "function",
+      "resolution"
+    ],
+    "examples": [
+      "type -a ls cd python3"
+    ]
+  },
+  {
+    "id": "env-whereis",
+    "category": "Environment & Shells",
+    "title": "whereis: Locate binary, source & manual pages",
+    "summary": "Search standard system paths for binaries (-b), manual pages (-m), and sources even outside user PATH.",
+    "linux": "whereis -bm <cmd>",
+    "macos": "whereis <cmd>",
+    "windowsPs": "",
+    "windowsCmd": "where <cmd>",
+    "flags": [
+      "-b: binaries only",
+      "-m: man pages only",
+      "-s: sources only"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "whereis",
+      "binary",
+      "manpage",
+      "locate"
+    ],
+    "examples": [
+      "whereis systemctl nginx"
+    ]
+  },
+  {
+    "id": "env-locate",
+    "category": "Environment & Shells",
+    "title": "locate / plocate: Instant indexed filename lookup",
+    "summary": "Search the entire machine's filenames in milliseconds using the updatedb index.",
+    "linux": "plocate -i '<pattern>'  # refresh DB: sudo updatedb",
+    "macos": "mdfind -name '<pattern>'",
+    "windowsPs": "Get-ChildItem -Path C:\\ -Filter '*<pattern>*' -Recurse -ErrorAction SilentlyContinue",
+    "windowsCmd": "",
+    "flags": [
+      "-i: case-insensitive",
+      "-c: count matches only",
+      "-e: verify matching files still exist on disk"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "locate",
+      "plocate",
+      "updatedb",
+      "mdfind",
+      "search"
+    ],
+    "examples": [
+      "plocate -i 'hyprland.conf'"
+    ]
+  },
+  {
+    "id": "env-history",
+    "category": "Environment & Shells",
+    "title": "history: Search & replay terminal command history",
+    "summary": "View numbered past shell commands, filter by keyword, or press Ctrl+R for interactive reverse search.",
+    "linux": "history 40  # search: history | grep -i '<term>'  # replay line N: !<N>",
+    "macos": "history -40  # search: history 1 | grep -i '<term>'",
+    "windowsPs": "Get-Content (Get-PSReadLineOption).HistorySavePath -Tail 40",
+    "windowsCmd": "doskey /history",
+    "flags": [
+      "Ctrl+R: interactive incremental search",
+      "!<N>: execute command at line N",
+      "history -d <N>: delete sensitive entry"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "history",
+      "ctrl+r",
+      "replay",
+      "shell"
+    ],
+    "examples": [
+      "history | grep -i 'systemctl'"
+    ]
+  },
+  {
+    "id": "env-bangbang",
+    "category": "Environment & Shells",
+    "title": "!! / !$: Repeat last command or reuse last argument",
+    "summary": "Shell history expansion shortcuts to rerun the last command (e.g. with sudo) or reuse its final path/argument.",
+    "linux": "sudo !!  # reuse last arg: ls -la !$",
+    "macos": "sudo !!  # reuse last arg: ls -la !$",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "!!: entire previous command",
+      "!$: last word/path of previous command",
+      "!^: first argument of previous command"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "!!",
+      "!$",
+      "bangbang",
+      "history expansion",
+      "shortcut"
+    ],
+    "examples": [
+      "mkdir /opt/myapp && cd !$",
+      "cat /etc/shadow || sudo !!"
+    ],
+    "tips": "In zsh, pressing Tab after !! expands it before executing so you can inspect it first."
+  },
+  {
+    "id": "env-alias",
+    "category": "Environment & Shells",
+    "title": "alias / unalias: Create & inspect shell shortcuts",
+    "summary": "List active shell aliases or define a temporary command shortcut for the current session.",
+    "linux": "alias  # set: alias gs='git status -sb'  # bypass once: \\ls",
+    "macos": "alias  # set: alias gs='git status -sb'  # bypass once: \\ls",
+    "windowsPs": "Get-Alias  # set: Set-Alias -Name ll -Value Get-ChildItem",
+    "windowsCmd": "doskey /macros",
+    "flags": [
+      "Prefix command with backslash (\\rm) or 'command rm' to bypass an alias once",
+      "unalias <name>: remove alias"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "alias",
+      "unalias",
+      "shortcut",
+      "bashrc",
+      "zshrc"
+    ],
+    "examples": [
+      "alias ll='ls -lah'"
+    ]
+  },
+  {
+    "id": "env-export",
+    "category": "Environment & Shells",
+    "title": "export: Share variable with child commands",
+    "summary": "Promote a shell variable into the environment so subprocesses, scripts, and tools inherit it.",
+    "linux": "export EDITOR=nvim PATH=\"$HOME/.local/bin:$PATH\"",
+    "macos": "export EDITOR=nvim PATH=\"$HOME/.local/bin:$PATH\"",
+    "windowsPs": "$env:EDITOR='nvim'; $env:PATH=\"$HOME\\.local\\bin;$env:PATH\"",
+    "windowsCmd": "set EDITOR=nvim",
+    "flags": [
+      "export -n <VAR>: unexport back to shell-local variable",
+      "export -p: print all exported variables"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "export",
+      "env",
+      "path",
+      "variable",
+      "shell"
+    ],
+    "examples": [
+      "export PYTHONUTF8=1"
+    ]
+  },
+  {
+    "id": "env-printenv",
+    "category": "Environment & Shells",
+    "title": "printenv / env: Print environment variables cleanly",
+    "summary": "Inspect all active environment variables or run a single command with a clean/scoped variable override.",
+    "linux": "printenv | sort  # one-shot override: env -i PATH=/usr/bin <cmd>",
+    "macos": "printenv | sort  # one-shot override: env -i PATH=/usr/bin <cmd>",
+    "windowsPs": "Get-ChildItem Env: | Sort-Object Name",
+    "windowsCmd": "set",
+    "flags": [
+      "printenv VAR: exits non-zero if unset",
+      "env -i: start command with completely empty environment"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "printenv",
+      "env",
+      "variables",
+      "debug"
+    ],
+    "examples": [
+      "printenv XDG_CURRENT_DESKTOP WAYLAND_DISPLAY"
+    ]
+  },
+  {
+    "id": "env-time",
+    "category": "Environment & Shells",
+    "title": "time: Measure command execution speed",
+    "summary": "Benchmark real wall-clock duration plus user/system CPU time of any script, build, or command.",
+    "linux": "command time -v <cmd>",
+    "macos": "/usr/bin/time -l <cmd>",
+    "windowsPs": "Measure-Command { <cmd> } | Select-Object TotalSeconds, TotalMilliseconds",
+    "windowsCmd": "",
+    "flags": [
+      "real: wall-clock elapsed time",
+      "user: CPU time in user space",
+      "sys: kernel CPU time",
+      "-v / -l: includes peak RAM (max RSS)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "time",
+      "benchmark",
+      "performance",
+      "duration"
+    ],
+    "examples": [
+      "time pytest -q"
+    ]
+  },
+  {
+    "id": "env-watch",
+    "category": "Environment & Shells",
+    "title": "watch: Re-run a command every N seconds",
+    "summary": "Monitor changing files, sockets, GPU stats, or queues live with optional diff highlighting (-d).",
+    "linux": "watch -n 2 -d '<command>'",
+    "macos": "watch -n 2 -d '<command>'",
+    "windowsPs": "while ($true) { Clear-Host; <command>; Start-Sleep -Seconds 2 }",
+    "windowsCmd": "for /l %i in (1,0,2) do @(cls & <command> & timeout /t 2 >nul)",
+    "flags": [
+      "-n 2: interval in seconds",
+      "-d: highlight values that changed since last tick",
+      "-c: preserve ANSI colors"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "watch",
+      "poll",
+      "refresh",
+      "monitor"
+    ],
+    "examples": [
+      "watch -n 1 -d 'ls -lh output.tar.zst'"
+    ]
+  },
+  {
+    "id": "env-clear",
+    "category": "Environment & Shells",
+    "title": "clear / reset: Clean screen or recover garbled TTY",
+    "summary": "Clear the visible terminal viewport (clear / Ctrl+L) or fully reinitialize a corrupted terminal (reset).",
+    "linux": "clear  # fix garbled binary TTY: reset",
+    "macos": "clear  # fix garbled binary TTY: reset",
+    "windowsPs": "Clear-Host",
+    "windowsCmd": "cls",
+    "flags": [
+      "Ctrl+L: clear viewport without losing current prompt input",
+      "clear -x: preserve scrollback buffer",
+      "reset: reset terminal modes after catting binary"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "clear",
+      "cls",
+      "reset",
+      "tty",
+      "ctrl+l"
+    ],
+    "examples": [
+      "clear -x"
+    ]
+  },
+  {
+    "id": "env-man-tldr",
+    "category": "Environment & Shells",
+    "title": "man / tldr: Read built-in manuals & concise cheatsheets",
+    "summary": "Open full offline POSIX manual pages or quick practical examples via tldr/tealdeer.",
+    "linux": "man <cmd>  # quick examples: tldr <cmd>",
+    "macos": "man <cmd>  # quick examples: tldr <cmd>",
+    "windowsPs": "Get-Help <Cmdlet> -Examples",
+    "windowsCmd": "help <cmd>  & REM or: <cmd> /?",
+    "flags": [
+      "man -k <keyword>: search all manual descriptions (apropos)",
+      "Inside man: /word searches, q exits"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "man",
+      "tldr",
+      "help",
+      "docs",
+      "manual"
+    ],
+    "examples": [
+      "man 5 crontab",
+      "tldr tar"
+    ]
+  },
+  {
+    "id": "env-echo-printf",
+    "category": "Environment & Shells",
+    "title": "echo / printf: Print text, exit status ($?) & variables",
+    "summary": "Output formatted strings, check whether the last command succeeded ($? == 0), or safely avoid echo flag quirks.",
+    "linux": "printf '%s\\n' \"$VAR\"  # last exit code: echo $?",
+    "macos": "printf '%s\\n' \"$VAR\"  # last exit code: echo $?",
+    "windowsPs": "Write-Output $env:VAR; $LASTEXITCODE",
+    "windowsCmd": "echo %VAR% & echo %ERRORLEVEL%",
+    "flags": [
+      "$? / $LASTEXITCODE / %ERRORLEVEL%: exit status of last command (0 = success)",
+      "printf avoids echo interpreting -n or escapes unexpectedly"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "echo",
+      "printf",
+      "exit code",
+      "stdout"
+    ],
+    "examples": [
+      "printf '%-20s %s\\n' 'Status:' \"$?\""
+    ]
+  },
+  {
+    "id": "env-date-epoch",
+    "category": "Environment & Shells",
+    "title": "date: Format ISO timestamps & convert Unix epochs",
+    "summary": "Print UTC/ISO-8601 dates for logs/filenames or convert Unix epoch seconds to readable timestamps.",
+    "linux": "date -Iseconds  # epoch to UTC: date -u -d @1760000000",
+    "macos": "date -u '+%Y-%m-%dT%H:%M:%SZ'  # epoch: date -r 1760000000",
+    "windowsPs": "Get-Date -Format 'o'  # UTC ISO-8601",
+    "windowsCmd": "echo %DATE% %TIME%",
+    "flags": [
+      "+%F_%H-%M-%S: filename-safe timestamp",
+      "-u: UTC timezone"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "date",
+      "timestamp",
+      "epoch",
+      "iso",
+      "utc"
+    ],
+    "examples": [
+      "cp config.yml \"config-$(date +%F).yml\""
+    ]
+  },
+  {
+    "id": "perm-whoami",
+    "category": "Permissions & Ownership",
+    "title": "whoami: Print current effective username",
+    "summary": "Verify which user account your current shell or sudo subshell is executing as.",
+    "linux": "whoami",
+    "macos": "whoami",
+    "windowsPs": "whoami",
+    "windowsCmd": "whoami",
+    "flags": [
+      "Combine with id to check UID=0 vs normal user"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "whoami",
+      "user",
+      "identity",
+      "root"
+    ],
+    "examples": [
+      "whoami"
+    ]
+  },
+  {
+    "id": "perm-id",
+    "category": "Permissions & Ownership",
+    "title": "id: Print UID, GID & supplementary groups",
+    "summary": "Inspect numeric user ID, primary group ID, and every group membership for yourself or another user.",
+    "linux": "id  # names only: id -nG",
+    "macos": "id  # names only: id -nG",
+    "windowsPs": "whoami /user /groups",
+    "windowsCmd": "whoami /user",
+    "flags": [
+      "-u: numeric UID only",
+      "-g: primary GID",
+      "-G: all group IDs",
+      "-n: print names instead of numbers"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "id",
+      "uid",
+      "gid",
+      "groups",
+      "permissions"
+    ],
+    "examples": [
+      "id -u",
+      "id -nG \"$USER\""
+    ]
+  },
+  {
+    "id": "perm-groups",
+    "category": "Permissions & Ownership",
+    "title": "groups: List group memberships & add user to group",
+    "summary": "Check if your user belongs to docker, wheel, video, audio, or kvm, and append a group cleanly.",
+    "linux": "groups \"$USER\"  # add group: sudo usermod -aG docker \"$USER\"",
+    "macos": "groups \"$USER\"",
+    "windowsPs": "([Security.Principal.WindowsIdentity]::GetCurrent()).Groups | ForEach-Object { $_.Translate([Security.Principal.NTAccount]).Value }",
+    "windowsCmd": "net user %USERNAME%",
+    "flags": [
+      "-aG (usermod): ALWAYS include -a with -G so existing groups are not wiped!"
+    ],
+    "risk": "elevated",
+    "warning": "Running usermod -G without -a removes the user from every other group including sudo/wheel!",
+    "tags": [
+      "groups",
+      "usermod",
+      "docker",
+      "wheel",
+      "audio"
+    ],
+    "examples": [
+      "groups",
+      "sudo usermod -aG docker \"$USER\" && newgrp docker"
+    ]
+  },
+  {
+    "id": "perm-who",
+    "category": "Permissions & Ownership",
+    "title": "who: List currently logged-in users & TTYs",
+    "summary": "Show active login sessions, terminals/displays, login timestamps, and remote SSH source IPs.",
+    "linux": "who -aH",
+    "macos": "who -aH",
+    "windowsPs": "query user",
+    "windowsCmd": "query user",
+    "flags": [
+      "-H: print column headers",
+      "-b: show last system boot time"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "who",
+      "sessions",
+      "tty",
+      "logged in",
+      "boot"
+    ],
+    "examples": [
+      "who -bH"
+    ]
+  },
+  {
+    "id": "perm-w",
+    "category": "Permissions & Ownership",
+    "title": "w: Show logged-in users & what they are running",
+    "summary": "Combine system uptime, load averages, idle time, and the exact foreground process per active login.",
+    "linux": "w",
+    "macos": "w",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "JCPU: total CPU used by session",
+      "WHAT: current active process per user"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "w",
+      "users",
+      "sessions",
+      "activity",
+      "load"
+    ],
+    "examples": [
+      "w -h"
+    ]
+  },
+  {
+    "id": "perm-last",
+    "category": "Permissions & Ownership",
+    "title": "last: Inspect login history & recent system reboots",
+    "summary": "Audit successful logins, SSH source hosts, crash shutdowns, and reboot timestamps.",
+    "linux": "last -n 20  # failed logins: sudo lastb -n 20",
+    "macos": "last -20",
+    "windowsPs": "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 15 | Format-Table TimeCreated, Message",
+    "windowsCmd": "",
+    "flags": [
+      "-n 20: latest 20 entries",
+      "last reboot: show only boot history",
+      "lastb: failed login attempts"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "last",
+      "lastb",
+      "reboot",
+      "login history",
+      "audit"
+    ],
+    "examples": [
+      "last reboot | head -n 10"
+    ]
+  },
+  {
+    "id": "perm-umask",
+    "category": "Permissions & Ownership",
+    "title": "umask: Inspect or set default new-file permissions",
+    "summary": "Check the permission bits masked away whenever new files (666 - umask) or folders (777 - umask) are created.",
+    "linux": "umask -S  # strict session mask: umask 077",
+    "macos": "umask -S  # strict session mask: umask 077",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "022 (default): files 644, dirs 755",
+      "077 (private): files 600, dirs 700",
+      "-S: symbolic rwx display"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "umask",
+      "permissions",
+      "default",
+      "600",
+      "755"
+    ],
+    "examples": [
+      "umask && umask -S"
+    ],
+    "tips": "Run umask 077 before writing temporary secrets or keys in a shell script."
+  },
+  {
+    "id": "perm-passwd",
+    "category": "Permissions & Ownership",
+    "title": "passwd: Change password or inspect lock status",
+    "summary": "Update your local account password safely or check/lock an account's password state as admin.",
+    "linux": "passwd  # check status: passwd -S \"$USER\"",
+    "macos": "passwd",
+    "windowsPs": "Set-LocalUser -Name $env:USERNAME",
+    "windowsCmd": "net user %USERNAME% *",
+    "flags": [
+      "-S (Linux): inspect password status (P=password, L=locked, NP=none)",
+      "-l / -u: lock or unlock user"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "passwd",
+      "password",
+      "account",
+      "lock"
+    ],
+    "examples": [
+      "passwd -S \"$USER\""
+    ]
+  },
+  {
+    "id": "perm-sudo-i",
+    "category": "Permissions & Ownership",
+    "title": "sudo -i: Start clean interactive root login shell",
+    "summary": "Open a root shell with root's own clean HOME and PATH when chaining multiple admin maintenance steps.",
+    "linux": "sudo -i",
+    "macos": "sudo -i",
+    "windowsPs": "Start-Process pwsh -Verb RunAs",
+    "windowsCmd": "",
+    "flags": [
+      "-i: simulate full root login environment",
+      "-s: keep user environment",
+      "-k: invalidate cached sudo timestamp"
+    ],
+    "risk": "elevated",
+    "warning": "Commands inside a root shell run without further prompts; exit promptly when done.",
+    "tags": [
+      "sudo",
+      "sudo -i",
+      "root",
+      "admin",
+      "shell"
+    ],
+    "examples": [
+      "sudo -i",
+      "sudo -k  # lock sudo immediately when done"
+    ]
+  },
+  {
+    "id": "perm-sudo-bang",
+    "category": "Permissions & Ownership",
+    "title": "sudo !!: Re-run last command with root privileges",
+    "summary": "Immediately retry a command that failed with 'Permission denied' by elevating the previous command line.",
+    "linux": "sudo !!",
+    "macos": "sudo !!",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "!! expands to the previous command line in bash/zsh"
+    ],
+    "risk": "elevated",
+    "warning": "Verify what the previous command was before running sudo !!.",
+    "tags": [
+      "sudo !!",
+      "sudo",
+      "repeat",
+      "permission denied"
+    ],
+    "examples": [
+      "systemctl restart nginx  # fails -> sudo !!"
+    ]
+  },
+  {
+    "id": "perm-visudo",
+    "category": "Permissions & Ownership",
+    "title": "visudo: Safely edit sudoers with syntax check",
+    "summary": "Edit /etc/sudoers or drop-in rules in /etc/sudoers.d/ while validating syntax before saving.",
+    "linux": "sudo visudo -f /etc/sudoers.d/custom",
+    "macos": "sudo visudo",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-c: check existing sudoers syntax without editing",
+      "-f <file>: edit modular drop-in instead of main /etc/sudoers"
+    ],
+    "risk": "elevated",
+    "warning": "Never edit /etc/sudoers directly with nano/vim; a syntax typo locks out sudo!",
+    "tags": [
+      "visudo",
+      "sudoers",
+      "sudo",
+      "nopasswd"
+    ],
+    "examples": [
+      "sudo visudo -c"
+    ]
+  },
+  {
+    "id": "sys-uname",
+    "category": "System Info & Logs",
+    "title": "uname -a: Print kernel release & CPU architecture",
+    "summary": "Check running kernel version, machine architecture (x86_64/arm64), and OS hostname in one line.",
+    "linux": "uname -srm  # full: uname -a",
+    "macos": "uname -srm  # full: uname -a",
+    "windowsPs": "[System.Environment]::OSVersion; [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture",
+    "windowsCmd": "ver && echo %PROCESSOR_ARCHITECTURE%",
+    "flags": [
+      "-r: kernel release",
+      "-m: hardware architecture",
+      "-a: all fields"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "uname",
+      "kernel",
+      "arch",
+      "x86_64",
+      "arm64"
+    ],
+    "examples": [
+      "uname -r && uname -m"
+    ]
+  },
+  {
+    "id": "sys-hostnamectl",
+    "category": "System Info & Logs",
+    "title": "hostnamectl: Inspect or set system hostname & chassis",
+    "summary": "View static/pretty hostname, machine ID, kernel, OS version, and virtualization type on systemd hosts.",
+    "linux": "hostnamectl status  # change: sudo hostnamectl set-hostname <new-name>",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "set-hostname: persist new /etc/hostname cleanly",
+      "--static / --pretty: set hostname forms"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "hostnamectl",
+      "hostname",
+      "systemd",
+      "machine-id"
+    ],
+    "examples": [
+      "hostnamectl"
+    ]
+  },
+  {
+    "id": "sys-uptime",
+    "category": "System Info & Logs",
+    "title": "uptime: Check time since boot & CPU load averages",
+    "summary": "See how long the system has been awake plus 1-, 5-, and 15-minute load averages.",
+    "linux": "uptime -p && uptime",
+    "macos": "uptime",
+    "windowsPs": "(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime",
+    "windowsCmd": "net statistics workstation | findstr /C:\"Statistics since\"",
+    "flags": [
+      "-p (Linux): pretty duration",
+      "-s (Linux): exact boot timestamp"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "uptime",
+      "boot",
+      "load average",
+      "reboot"
+    ],
+    "examples": [
+      "uptime -s && uptime -p"
+    ],
+    "tips": "Load average above your CPU core count indicates sustained CPU or disk I/O queueing."
+  },
+  {
+    "id": "sys-free",
+    "category": "System Info & Logs",
+    "title": "free -h: Check RAM, page cache & swap availability",
+    "summary": "Inspect total, used, cache/buffers, and truly 'available' memory in human-readable GiB/MiB.",
+    "linux": "free -h -w",
+    "macos": "vm_stat && sysctl -n hw.memsize",
+    "windowsPs": "Get-CimInstance Win32_OperatingSystem | Select-Object @{N='TotalGB';E={[math]::Round($_.TotalVisibleMemorySize/1MB,1)}}, @{N='FreeGB';E={[math]::Round($_.FreePhysicalMemory/1MB,1)}}",
+    "windowsCmd": "systeminfo | findstr /C:\"Total Physical Memory\" /C:\"Available Physical Memory\"",
+    "flags": [
+      "-h: human units (Gi/Mi)",
+      "-w: split buffers and cache columns",
+      "-s 2: refresh every 2 seconds"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "free",
+      "ram",
+      "memory",
+      "swap",
+      "cache"
+    ],
+    "examples": [
+      "free -h"
+    ],
+    "tips": "Look at the 'available' column; Linux reuses 'buff/cache' RAM automatically whenever apps need it."
+  },
+  {
+    "id": "sys-vmstat",
+    "category": "System Info & Logs",
+    "title": "vmstat: Monitor live CPU, swap & I/O paging",
+    "summary": "Spot CPU saturation (r queue), swap thrashing (si/so), and I/O wait (wa) every second.",
+    "linux": "vmstat -SM 1 5",
+    "macos": "vm_stat 1",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "1 5: sample every 1s for 5 iterations",
+      "-SM: display memory columns in MiB",
+      "si/so > 0: active swap paging"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "vmstat",
+      "swap",
+      "cpu",
+      "iowait",
+      "paging"
+    ],
+    "examples": [
+      "vmstat -SM 1 10"
+    ]
+  },
+  {
+    "id": "sys-lscpu",
+    "category": "System Info & Logs",
+    "title": "lscpu: Inspect CPU model, cores, threads & caches",
+    "summary": "Print clean CPU topology, socket/core/thread counts, clock limits, L1/L2/L3 cache sizes, and virtualization support.",
+    "linux": "lscpu | grep -E 'Model name|CPU\\(s\\)|Thread|Core|L3|Virtualization'",
+    "macos": "sysctl -a | grep -E 'machdep.cpu.(brand_string|core_count|thread_count)'",
+    "windowsPs": "Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed",
+    "windowsCmd": "wmic cpu get Name,NumberOfCores,NumberOfLogicalProcessors",
+    "flags": [
+      "-e: per-core online/frequency table",
+      "--json: structured JSON output"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lscpu",
+      "cpu",
+      "cores",
+      "threads",
+      "cache"
+    ],
+    "examples": [
+      "lscpu -e"
+    ]
+  },
+  {
+    "id": "sys-lsusb",
+    "category": "System Info & Logs",
+    "title": "lsusb: List connected USB devices & bus topology",
+    "summary": "Verify USB hubs, webcams, DACs, keyboards, and vendor:product IDs across USB 2/3 buses.",
+    "linux": "lsusb && lsusb -t",
+    "macos": "system_profiler SPUSBDataType",
+    "windowsPs": "Get-PnpDevice -Class USB -PresentOnly | Format-Table Status, FriendlyName, InstanceId",
+    "windowsCmd": "",
+    "flags": [
+      "-t: tree view showing USB speeds (5000M / 480M)",
+      "-v: detailed USB descriptors"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lsusb",
+      "usb",
+      "hardware",
+      "peripherals"
+    ],
+    "examples": [
+      "lsusb -t"
+    ]
+  },
+  {
+    "id": "sys-lspci",
+    "category": "System Info & Logs",
+    "title": "lspci: List PCIe GPUs, NVMe, Wi-Fi & kernel drivers",
+    "summary": "Inspect attached PCIe hardware along with PCI vendor/device IDs and currently bound kernel drivers.",
+    "linux": "lspci -nnk | grep -A3 -iE 'vga|3d|network|nvme'",
+    "macos": "system_profiler SPPCIDataType",
+    "windowsPs": "Get-PnpDevice -PresentOnly | Where-Object InstanceId -like 'PCI*' | Format-Table Status, FriendlyName",
+    "windowsCmd": "",
+    "flags": [
+      "-nn: show numeric [vendor:device] IDs",
+      "-k: show active kernel driver and available modules"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lspci",
+      "gpu",
+      "nvme",
+      "wifi",
+      "pci",
+      "driver"
+    ],
+    "examples": [
+      "lspci -nnk"
+    ]
+  },
+  {
+    "id": "sys-dmesg",
+    "category": "System Info & Logs",
+    "title": "dmesg: Inspect kernel ring buffer for hardware errors",
+    "summary": "Read timestamped kernel messages to diagnose USB disconnects, GPU resets, NVMe errors, or firmware issues.",
+    "linux": "sudo dmesg -T --level=err,warn | tail -n 40",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-T: human-readable timestamps",
+      "-w: follow live kernel events",
+      "--level=err,warn: filter warnings & errors"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "dmesg",
+      "kernel",
+      "usb",
+      "gpu",
+      "nvme",
+      "errors"
+    ],
+    "examples": [
+      "sudo dmesg -wT"
+    ]
+  },
+  {
+    "id": "sys-fastfetch",
+    "category": "System Info & Logs",
+    "title": "fastfetch: Quick OS, WM, GPU & kernel summary card",
+    "summary": "Display a clean system spec summary (distro, kernel, DE/WM, shell, terminal, CPU, GPU, memory).",
+    "linux": "fastfetch",
+    "macos": "fastfetch",
+    "windowsPs": "fastfetch",
+    "windowsCmd": "fastfetch",
+    "flags": [
+      "--logo none: compact text-only output",
+      "--structure Title:OS:Kernel:WM:Shell:CPU:GPU:Memory"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "fastfetch",
+      "neofetch",
+      "specs",
+      "system info"
+    ],
+    "examples": [
+      "fastfetch --logo none"
+    ]
+  },
+  {
+    "id": "sys-sensors",
+    "category": "System Info & Logs",
+    "title": "sensors: Read CPU, NVMe & GPU temperatures",
+    "summary": "Query lm_sensors thermal probes and fan speeds cleanly from terminal.",
+    "linux": "sensors  # continuous: watch -n 2 sensors",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-f: Fahrenheit instead of Celsius",
+      "-j: JSON output for scripts/bars"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "sensors",
+      "temperature",
+      "cpu temp",
+      "fan",
+      "thermal"
+    ],
+    "examples": [
+      "sensors -j | jq ."
+    ]
+  },
+  {
+    "id": "dsk-lsblk",
+    "category": "Disk, Storage & Mounts",
+    "title": "lsblk: Tree view of disks, partitions & mounts",
+    "summary": "Visualize NVMe/SATA drives, partition sizes, filesystem types, labels, and mountpoints cleanly.",
+    "linux": "lsblk -f -o NAME,SIZE,FSTYPE,LABEL,FSAVAIL,FSUSE%,MOUNTPOINTS",
+    "macos": "diskutil list",
+    "windowsPs": "Get-Disk | Format-Table Number, FriendlyName, @{N='GB';E={[math]::Round($_.Size/1GB,1)}}, PartitionStyle",
+    "windowsCmd": "echo list disk | diskpart",
+    "flags": [
+      "-f: include filesystem type, UUID, label, and usage",
+      "-p: print full /dev/ paths"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lsblk",
+      "disks",
+      "partitions",
+      "nvme",
+      "usb"
+    ],
+    "examples": [
+      "lsblk -f"
+    ],
+    "pkgRef": "pkg-smartctl"
+  },
+  {
+    "id": "dsk-blkid",
+    "category": "Disk, Storage & Mounts",
+    "title": "blkid: Print partition UUIDs & filesystem labels",
+    "summary": "Look up immutable UUID and PARTUUID values needed for safe /etc/fstab and bootloader entries.",
+    "linux": "sudo blkid",
+    "macos": "diskutil info /dev/disk1s1 | grep -i UUID",
+    "windowsPs": "Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, UniqueId",
+    "windowsCmd": "mountvol",
+    "flags": [
+      "lsblk -f also prints UUIDs without sudo for mounted/readable devices"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "blkid",
+      "uuid",
+      "partuuid",
+      "fstab"
+    ],
+    "examples": [
+      "sudo blkid -o list"
+    ]
+  },
+  {
+    "id": "dsk-df",
+    "category": "Disk, Storage & Mounts",
+    "title": "df: Check free disk space & inode usage",
+    "summary": "Report available space per mounted filesystem (-hT) or check inode exhaustion (-i).",
+    "linux": "df -hT -x tmpfs -x devtmpfs  # inodes: df -i",
+    "macos": "df -h",
+    "windowsPs": "Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{N='UsedGB';E={[math]::Round($_.Used/1GB,1)}}, @{N='FreeGB';E={[math]::Round($_.Free/1GB,1)}}",
+    "windowsCmd": "wmic logicaldisk get caption,freespace,size",
+    "flags": [
+      "-h: human sizes",
+      "-T: show ext4/btrfs/xfs type",
+      "-i: check inode exhaustion (100% IUse blocks new files even when GB remain)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "df",
+      "disk space",
+      "inodes",
+      "filesystem"
+    ],
+    "examples": [
+      "df -h .",
+      "df -ih"
+    ]
+  },
+  {
+    "id": "dsk-du",
+    "category": "Disk, Storage & Mounts",
+    "title": "du: Measure folder sizes & find disk hogs",
+    "summary": "Summarize total disk usage of a folder (-sh) or rank level-1 subfolders largest first.",
+    "linux": "du -xhd 1 <dir> | sort -hr | head -n 20",
+    "macos": "du -xhd 1 <dir> | sort -hr | head -n 20",
+    "windowsPs": "Get-ChildItem '<dir>' -Directory | ForEach-Object { [PSCustomObject]@{Name=$_.Name; MB=[math]::Round((Get-ChildItem $_.FullName -Recurse -File -EA 0 | Measure-Object Length -Sum).Sum/1MB,1)} } | Sort-Object MB -Descending",
+    "windowsCmd": "",
+    "flags": [
+      "-s: single summary total",
+      "-h: human units",
+      "-x: stay on one filesystem (skip /proc, /mnt)",
+      "-d 1: max depth 1"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "du",
+      "disk usage",
+      "folder size",
+      "cleanup"
+    ],
+    "examples": [
+      "du -sh ~/.cache ~/.local/share"
+    ]
+  },
+  {
+    "id": "dsk-ncdu",
+    "category": "Disk, Storage & Mounts",
+    "title": "ncdu: Interactive TUI disk space analyzer",
+    "summary": "Scan any directory tree once and drill up/down interactively to inspect and clean giant folders.",
+    "linux": "ncdu -x <dir>",
+    "macos": "ncdu -x <dir>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-x: do not cross filesystem boundaries",
+      "Press ? for shortcuts, d to delete carefully, q to quit"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ncdu",
+      "disk analyzer",
+      "tui",
+      "space"
+    ],
+    "examples": [
+      "ncdu -x ~",
+      "sudo ncdu -x /var"
+    ]
+  },
+  {
+    "id": "dsk-mount",
+    "category": "Disk, Storage & Mounts",
+    "title": "mount / findmnt: Mount devices & inspect mount tree",
+    "summary": "Attach partitions manually, view active mount flags cleanly with findmnt, or verify /etc/fstab before rebooting.",
+    "linux": "findmnt --real  # mount USB: sudo mount -m /dev/sdX1 /mnt/usb  # verify fstab: sudo findmnt --verify",
+    "macos": "diskutil list && diskutil mount /dev/disk2s1",
+    "windowsPs": "Get-Volume; Mount-DiskImage -ImagePath '<image.iso>'",
+    "windowsCmd": "",
+    "flags": [
+      "findmnt: clean hierarchical tree of active mounts",
+      "-m: auto-create mount directory",
+      "--verify: lint /etc/fstab"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "mount",
+      "findmnt",
+      "fstab",
+      "usb",
+      "iso"
+    ],
+    "examples": [
+      "findmnt -t ext4,btrfs,vfat,exfat"
+    ]
+  },
+  {
+    "id": "dsk-umount",
+    "category": "Disk, Storage & Mounts",
+    "title": "umount: Flush & safely unmount drives",
+    "summary": "Sync cached writes and detach a mounted USB/external disk cleanly before unplugging.",
+    "linux": "sync && sudo umount /mnt/usb",
+    "macos": "diskutil unmount /Volumes/<Name>",
+    "windowsPs": "Dismount-DiskImage -ImagePath '<image.iso>'",
+    "windowsCmd": "",
+    "flags": [
+      "-l (lazy): detach when busy target stops being used (use cautiously)",
+      "lsof +f -- /mnt/usb: find what keeps mount busy"
+    ],
+    "risk": "elevated",
+    "warning": "Never yank a mounted drive before umount succeeds or cached writes may corrupt.",
+    "tags": [
+      "umount",
+      "unmount",
+      "eject",
+      "usb",
+      "sync"
+    ],
+    "examples": [
+      "sudo umount /mnt/usb"
+    ]
+  },
+  {
+    "id": "dsk-fstrim",
+    "category": "Disk, Storage & Mounts",
+    "title": "fstrim: Discard unused SSD/NVMe blocks",
+    "summary": "Run manual TRIM on mounted SSDs or verify that systemd's weekly fstrim.timer is active.",
+    "linux": "sudo fstrim -av  # check schedule: systemctl status fstrim.timer",
+    "macos": "",
+    "windowsPs": "Optimize-Volume -DriveLetter C -ReTrim -Verbose",
+    "windowsCmd": "defrag C: /L",
+    "flags": [
+      "-a: trim all mounted filesystems supporting discard",
+      "-v: print trimmed bytes"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "fstrim",
+      "trim",
+      "ssd",
+      "nvme"
+    ],
+    "examples": [
+      "sudo fstrim -av"
+    ]
+  },
+  {
+    "id": "dsk-smartctl",
+    "category": "Disk, Storage & Mounts",
+    "title": "smartctl: Inspect SSD/NVMe SMART health & wear",
+    "summary": "Read drive power-on hours, wear percentage, temperature, and media errors via smartmontools.",
+    "linux": "sudo smartctl -a /dev/nvme0n1",
+    "macos": "sudo smartctl -a /dev/disk0",
+    "windowsPs": "Get-PhysicalDisk | Get-StorageReliabilityCounter | Format-List DeviceId, Temperature, Wear, ReadErrorsTotal",
+    "windowsCmd": "",
+    "flags": [
+      "-H: quick PASS/FAIL health status",
+      "-a: full SMART attributes & error log"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "smartctl",
+      "smart",
+      "nvme",
+      "ssd",
+      "health"
+    ],
+    "examples": [
+      "sudo smartctl -H /dev/nvme0n1"
+    ],
+    "pkgRef": "pkg-smartctl"
+  },
+  {
+    "id": "prc-ps",
+    "category": "Processes & Services",
+    "title": "ps: Snapshot active processes & CPU/RAM hogs",
+    "summary": "List running processes sorted by CPU or memory usage, or inspect parent-child forest hierarchy.",
+    "linux": "ps aux --sort=-%mem | head -n 20",
+    "macos": "ps aux -m | head -n 20",
+    "windowsPs": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 20 Id, ProcessName, CPU, @{N='MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}",
+    "windowsCmd": "tasklist /FO TABLE",
+    "flags": [
+      "aux: all users, user format, including background processes without TTY",
+      "--forest (Linux): show parent/child tree"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ps",
+      "ps aux",
+      "process",
+      "cpu",
+      "ram"
+    ],
+    "examples": [
+      "ps -ef --forest | head -n 40"
+    ]
+  },
+  {
+    "id": "prc-top",
+    "category": "Processes & Services",
+    "title": "top: Classic built-in live process monitor",
+    "summary": "Monitor CPU load, memory, and per-process utilization on any minimal Unix host without installing extras.",
+    "linux": "top -o %CPU",
+    "macos": "top -o cpu",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "Press M to sort by memory, P for CPU, 1 to toggle per-core view, q to quit"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "top",
+      "cpu",
+      "ram",
+      "monitor"
+    ],
+    "examples": [
+      "top -b -n 1 | head -n 20  # batch snapshot for logs"
+    ]
+  },
+  {
+    "id": "prc-htop",
+    "category": "Processes & Services",
+    "title": "htop: Interactive color process & tree viewer",
+    "summary": "Browse processes visually, filter by name (/), inspect process trees (t / F5), and send signals (F9).",
+    "linux": "htop -t",
+    "macos": "htop -t",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "F5 / t: tree view",
+      "F4 / \\: filter by process name",
+      "F9 / k: choose signal to send",
+      "u: filter by user"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "htop",
+      "process",
+      "tree",
+      "monitor",
+      "tui"
+    ],
+    "examples": [
+      "htop -u \"$USER\""
+    ]
+  },
+  {
+    "id": "prc-btop",
+    "category": "Processes & Services",
+    "title": "btop: Modern GPU, CPU, disk & network TUI monitor",
+    "summary": "Rich real-time system dashboard with per-core graphs, memory pressure, disk I/O, and network throughput.",
+    "linux": "btop",
+    "macos": "btop",
+    "windowsPs": "btop",
+    "windowsCmd": "",
+    "flags": [
+      "Press 1-4 to toggle CPU/Mem/Net/Proc boxes, / to filter, k to kill selected process"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "btop",
+      "monitor",
+      "gpu",
+      "cpu",
+      "tui"
+    ],
+    "examples": [
+      "btop"
+    ]
+  },
+  {
+    "id": "prc-pgrep",
+    "category": "Processes & Services",
+    "title": "pgrep: Find PIDs by process name or cmdline",
+    "summary": "Return exact PIDs and full command lines matching a process pattern cleanly without parsing ps | grep.",
+    "linux": "pgrep -af '<pattern>'",
+    "macos": "pgrep -fl '<pattern>'",
+    "windowsPs": "Get-CimInstance Win32_Process | Where-Object CommandLine -like '*<pattern>*' | Select-Object ProcessId, Name, CommandLine",
+    "windowsCmd": "wmic process where \"CommandLine like '%<pattern>%'\" get ProcessId,CommandLine",
+    "flags": [
+      "-a / -l: print command line alongside PID",
+      "-f: match against full cmdline, not just binary name",
+      "-u $USER: restrict to your user"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pgrep",
+      "pid",
+      "find process",
+      "cmdline"
+    ],
+    "examples": [
+      "pgrep -af hellgate"
+    ]
+  },
+  {
+    "id": "prc-pkill",
+    "category": "Processes & Services",
+    "title": "pkill: Send signal to processes by pattern",
+    "summary": "Terminate matching processes cleanly by name/command line pattern; preview with pgrep -af first!",
+    "linux": "pgrep -af '<pattern>' && pkill -15 -f '<pattern>'",
+    "macos": "pgrep -fl '<pattern>' && pkill -15 -f '<pattern>'",
+    "windowsPs": "Get-Process '*<name>*' | Stop-Process -Confirm",
+    "windowsCmd": "taskkill /IM \"<exe>\"",
+    "flags": [
+      "-15 (SIGTERM): clean shutdown",
+      "-9 (SIGKILL): force stop",
+      "-f: match full cmdline",
+      "-x: exact name match only"
+    ],
+    "risk": "elevated",
+    "warning": "Always run pgrep -af '<pattern>' before pkill -f so you do not terminate unrelated processes.",
+    "tags": [
+      "pkill",
+      "signal",
+      "kill",
+      "pattern"
+    ],
+    "examples": [
+      "pkill -USR1 waybar"
+    ]
+  },
+  {
+    "id": "prc-kill",
+    "category": "Processes & Services",
+    "title": "kill: Send SIGTERM/SIGHUP/SIGKILL to a PID",
+    "summary": "Gracefully ask a process to flush and exit (-15), reload config (-1), or force terminate (-9) by PID.",
+    "linux": "kill -15 <pid>  # force only if hung: kill -9 <pid>",
+    "macos": "kill -15 <pid>  # force only if hung: kill -9 <pid>",
+    "windowsPs": "Stop-Process -Id <pid>",
+    "windowsCmd": "taskkill /PID <pid>",
+    "flags": [
+      "-15 (TERM): default clean exit",
+      "-1 (HUP): reload config in many daemons",
+      "-9 (KILL): uncatchable immediate termination",
+      "kill -l: list all signals"
+    ],
+    "risk": "elevated",
+    "warning": "Try kill -15 before kill -9 so databases and editors can save state.",
+    "tags": [
+      "kill",
+      "sigterm",
+      "sigkill",
+      "pid",
+      "signal"
+    ],
+    "examples": [
+      "kill -15 12345",
+      "kill -0 <pid> 2>/dev/null && echo 'alive'"
+    ]
+  },
+  {
+    "id": "prc-killall",
+    "category": "Processes & Services",
+    "title": "killall: Signal all processes matching exact binary name",
+    "summary": "Stop or reload every running instance of an exact binary name (e.g., waybar, dunst, python3).",
+    "linux": "killall -v <process_name>",
+    "macos": "killall <process_name>",
+    "windowsPs": "Stop-Process -Name '<process_name>'",
+    "windowsCmd": "taskkill /IM \"<process_name>.exe\" /T",
+    "flags": [
+      "-v: print each signaled PID",
+      "-q: quiet if none running",
+      "-s SIGUSR2: send custom reload signal"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "killall",
+      "process",
+      "signal",
+      "reload"
+    ],
+    "examples": [
+      "killall -SIGUSR2 waybar"
+    ]
+  },
+  {
+    "id": "prc-nohup",
+    "category": "Processes & Services",
+    "title": "nohup: Run detached command surviving SSH close",
+    "summary": "Start a long-running script immune to SIGHUP when your terminal closes, redirecting output to a log file.",
+    "linux": "nohup <command> > job.log 2>&1 < /dev/null &",
+    "macos": "nohup <command> > job.log 2>&1 < /dev/null &",
+    "windowsPs": "Start-Process -FilePath '<exe>' -ArgumentList '<args>' -WindowStyle Hidden",
+    "windowsCmd": "start /B \"\" <command> > job.log 2>&1",
+    "flags": [
+      "Redirect stdin (< /dev/null) and stdout/stderr (> job.log 2>&1) so SSH exits cleanly without hanging"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nohup",
+      "background",
+      "detach",
+      "ssh",
+      "sighup"
+    ],
+    "examples": [
+      "nohup python3 train.py > train.log 2>&1 < /dev/null &"
+    ]
+  },
+  {
+    "id": "prc-jobs-fg-bg",
+    "category": "Processes & Services",
+    "title": "jobs / fg / bg: Shell job control shortcuts",
+    "summary": "Pause a foreground command with Ctrl+Z, resume it in background (bg), list active jobs, or pull one back (fg).",
+    "linux": "jobs -l  # resume bg: bg %1  # pull fg: fg %1  # detach: disown -h %1",
+    "macos": "jobs -l  # bg %1  # fg %1  # disown -h %1",
+    "windowsPs": "Get-Job  # Receive-Job -Id 1",
+    "windowsCmd": "",
+    "flags": [
+      "Ctrl+Z: suspend foreground job",
+      "bg %N: continue job N in background",
+      "fg %N: bring job N back to foreground",
+      "disown -h %N: keep running after shell exit"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "jobs",
+      "fg",
+      "bg",
+      "disown",
+      "ctrl+z"
+    ],
+    "examples": [
+      "jobs -l",
+      "fg %1"
+    ]
+  },
+  {
+    "id": "prc-lsof",
+    "category": "Processes & Services",
+    "title": "lsof: Inspect open files, deleted locks & sockets",
+    "summary": "Find which process holds a file, port, USB device, or deleted-but-unfreed log file open.",
+    "linux": "lsof -nP -i :<port>  # deleted open files: lsof +L1",
+    "macos": "lsof -nP -i :<port>  # folder locks: lsof +D <dir>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-nP: skip slow DNS and service name resolution",
+      "-i :8765: inspect port holder",
+      "+D <dir>: all open files inside folder",
+      "+L1: unlinked files still consuming disk"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lsof",
+      "open files",
+      "ports",
+      "deleted",
+      "locks"
+    ],
+    "examples": [
+      "lsof -nP -iTCP -sTCP:LISTEN"
+    ]
+  },
+  {
+    "id": "prc-tmux",
+    "category": "Processes & Services",
+    "title": "tmux: Persistent terminal sessions, splits & detach",
+    "summary": "Keep shells and builds alive across disconnects with named sessions, panes, and windows.",
+    "linux": "tmux new -As main  # list: tmux ls  # detach key: Ctrl+b d",
+    "macos": "tmux new -As main  # list: tmux ls  # detach key: Ctrl+b d",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "new -As <name>: attach if exists, else create",
+      "Ctrl+b d: detach cleanly",
+      "Ctrl+b % / \": vertical/horizontal split",
+      "Ctrl+b [: copy/scroll mode"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tmux",
+      "session",
+      "terminal",
+      "multiplexer",
+      "attach"
+    ],
+    "examples": [
+      "tmux new -As dev",
+      "tmux kill-session -t old"
+    ],
+    "pkgRef": "pkg-tmux"
+  },
+  {
+    "id": "prc-systemctl",
+    "category": "Processes & Services",
+    "title": "systemctl: Control systemd system & --user services",
+    "summary": "Start, stop, restart, enable on boot, or check failed units across system and user systemd managers.",
+    "linux": "systemctl status <unit>  # user: systemctl --user restart hellgate.service  # failed: systemctl --failed",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--user: manage per-user units without sudo",
+      "enable --now: enable at boot AND start immediately",
+      "--failed: list broken units"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "systemctl",
+      "systemd",
+      "service",
+      "daemon",
+      "restart"
+    ],
+    "examples": [
+      "systemctl --user status hellgate.service",
+      "sudo systemctl reload nginx"
+    ],
+    "pkgRef": "pkg-systemd"
+  },
+  {
+    "id": "prc-journalctl",
+    "category": "Processes & Services",
+    "title": "journalctl: Query & stream systemd unit logs",
+    "summary": "Filter system and user service logs by unit (-u), current boot (-b), priority (-p), or time window (--since).",
+    "linux": "journalctl -u <unit> -b -n 80 -f  # user unit: journalctl --user -u hellgate.service -f",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-f: stream live logs",
+      "-b: current boot (-b -1 = previous boot!)",
+      "-p err: errors & higher",
+      "--since '15 min ago'",
+      "--disk-usage / --vacuum-time=14d"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "journalctl",
+      "logs",
+      "systemd",
+      "boot",
+      "errors"
+    ],
+    "examples": [
+      "journalctl -b -1 -p err --no-pager | tail -n 50",
+      "journalctl --user -u hellgate.service -n 50"
+    ],
+    "pkgRef": "pkg-systemd"
+  },
+  {
+    "id": "sch-crontab",
+    "category": "Scheduling & Startup",
+    "title": "crontab: List & edit user cron schedules",
+    "summary": "Inspect or edit classic five-field cron jobs (minute hour day month weekday) cleanly.",
+    "linux": "crontab -l  # edit safely: EDITOR=nvim crontab -e",
+    "macos": "crontab -l  # edit safely: EDITOR=nano crontab -e",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-l: print active user crontab",
+      "-e: edit safely with syntax validation",
+      "Always use full binary paths and redirect logs in cron lines"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "crontab",
+      "cron",
+      "schedule",
+      "recurring"
+    ],
+    "examples": [
+      "crontab -l"
+    ],
+    "pkgRef": "pkg-cron-timers"
+  },
+  {
+    "id": "sch-systemd-timers",
+    "category": "Scheduling & Startup",
+    "title": "systemctl list-timers: Inspect systemd timer schedules",
+    "summary": "View active system or --user timers with next trigger time, last run, and associated service unit.",
+    "linux": "systemctl list-timers --all  # user timers: systemctl --user list-timers --all",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--all: include inactive/waiting timers",
+      "Check logs via journalctl -u <name>.service"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "timers",
+      "systemd",
+      "cron",
+      "schedule"
+    ],
+    "examples": [
+      "systemctl --user list-timers --all"
+    ],
+    "pkgRef": "pkg-cron-timers"
+  },
+  {
+    "id": "net-ip-addr",
+    "category": "Networking, Ports & DNS",
+    "title": "ip: Inspect interfaces, IP addresses & routing table",
+    "summary": "View compact interface statuses and IPs (ip -br a), default gateways (ip r), and ARP neighbors (ip neigh).",
+    "linux": "ip -br a && ip route",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-br: brief colorized one-line per interface",
+      "-4 / -6: IPv4 or IPv6 only",
+      "ip route get 1.1.1.1: show exact egress interface"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ip",
+      "ip a",
+      "ip route",
+      "interface",
+      "network"
+    ],
+    "examples": [
+      "ip -br -c a",
+      "ip route get 1.1.1.1"
+    ]
+  },
+  {
+    "id": "net-ss",
+    "category": "Networking, Ports & DNS",
+    "title": "ss: Fast socket & listening port inspector",
+    "summary": "Show listening TCP/UDP sockets, bound addresses, and owning PIDs cleanly via modern netlink.",
+    "linux": "ss -tulpn  # established: ss -tupn state established",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-t/-u: TCP / UDP",
+      "-l: listening sockets only",
+      "-p: process name/PID (sudo sees other users' PIDs)",
+      "-n: numeric ports"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ss",
+      "ports",
+      "sockets",
+      "listen",
+      "tcp",
+      "udp"
+    ],
+    "examples": [
+      "ss -tulpn | grep ':8765'"
+    ]
+  },
+  {
+    "id": "net-ping",
+    "category": "Networking, Ports & DNS",
+    "title": "ping: Test IP reachability & round-trip latency",
+    "summary": "Send ICMP echo requests with a capped count (-c 4 / -n 4) to measure latency and packet loss.",
+    "linux": "ping -c 4 1.1.1.1",
+    "macos": "ping -c 4 1.1.1.1",
+    "windowsPs": "Test-Connection -ComputerName 1.1.1.1 -Count 4",
+    "windowsCmd": "ping -n 4 1.1.1.1",
+    "flags": [
+      "-c 4 (Unix) / -n 4 (Win): stop after 4 packets (Linux ping runs forever without -c!)",
+      "-i 0.2: faster probe interval"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ping",
+      "latency",
+      "icmp",
+      "packet loss",
+      "reachability"
+    ],
+    "examples": [
+      "ping -c 5 github.com"
+    ]
+  },
+  {
+    "id": "net-traceroute",
+    "category": "Networking, Ports & DNS",
+    "title": "traceroute: Trace router hops to destination host",
+    "summary": "Map every network hop along the path to a host to locate where packets stall or drop.",
+    "linux": "traceroute -n <host>",
+    "macos": "traceroute -n <host>",
+    "windowsPs": "tracert -d <host>",
+    "windowsCmd": "tracert -d <host>",
+    "flags": [
+      "-n / -d: skip slow reverse DNS lookups per hop",
+      "-T (Linux): use TCP SYN probes when ICMP is blocked"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "traceroute",
+      "tracert",
+      "hops",
+      "routing",
+      "network"
+    ],
+    "examples": [
+      "traceroute -n 1.1.1.1"
+    ]
+  },
+  {
+    "id": "net-mtr",
+    "category": "Networking, Ports & DNS",
+    "title": "mtr: Live combined ping & traceroute diagnostics",
+    "summary": "Continuously measure per-hop packet loss and latency jitter across the full route in a report or TUI.",
+    "linux": "mtr -rwzbc 20 <host>",
+    "macos": "mtr -rwzbc 20 <host>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-r: print clean summary report and exit",
+      "-w: wide non-truncated hostnames",
+      "-z: show ASN",
+      "-c 20: send 20 cycles"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "mtr",
+      "packet loss",
+      "jitter",
+      "traceroute"
+    ],
+    "examples": [
+      "mtr -rwzbc 20 1.1.1.1"
+    ]
+  },
+  {
+    "id": "net-dig",
+    "category": "Networking, Ports & DNS",
+    "title": "dig: Query DNS records & inspect resolver latency",
+    "summary": "Query A, AAAA, MX, TXT, CNAME, or NS records against default or explicit (@1.1.1.1) DNS servers.",
+    "linux": "dig +short <domain> A @1.1.1.1  # full trace: dig +trace <domain>",
+    "macos": "dig +short <domain> A @1.1.1.1  # full trace: dig +trace <domain>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "+short: clean answer lines only",
+      "@1.1.1.1: bypass local cache and query specific resolver",
+      "+trace: trace from root servers"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "dig",
+      "dns",
+      "mx",
+      "txt",
+      "records"
+    ],
+    "examples": [
+      "dig MX gmail.com +short",
+      "dig TXT example.com +short"
+    ]
+  },
+  {
+    "id": "net-nslookup",
+    "category": "Networking, Ports & DNS",
+    "title": "nslookup: Quick cross-OS DNS hostname lookup",
+    "summary": "Resolve a domain's IP address or query a specific DNS server interactively across Linux, macOS, and Windows.",
+    "linux": "nslookup <domain> 1.1.1.1",
+    "macos": "nslookup <domain> 1.1.1.1",
+    "windowsPs": "Resolve-DnsName '<domain>' -Server 1.1.1.1",
+    "windowsCmd": "nslookup <domain> 1.1.1.1",
+    "flags": [
+      "-type=MX / -Type MX: query mail or TXT records"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nslookup",
+      "dns",
+      "resolve",
+      "lookup"
+    ],
+    "examples": [
+      "nslookup github.com 1.1.1.1"
+    ]
+  },
+  {
+    "id": "net-curl",
+    "category": "Networking, Ports & DNS",
+    "title": "curl: Fetch HTTP endpoints, headers & JSON APIs",
+    "summary": "Send GET/POST requests, inspect response status/headers (-i / -I), follow redirects (-L), and download files (-O).",
+    "linux": "curl -fsSL -w '\\nHTTP %{http_code} (%{time_total}s)\\n' <url>",
+    "macos": "curl -fsSL -w '\\nHTTP %{http_code} (%{time_total}s)\\n' <url>",
+    "windowsPs": "Invoke-RestMethod -Uri '<url>' -Method Get",
+    "windowsCmd": "curl.exe -fsSL \"<url>\"",
+    "flags": [
+      "-f: fail cleanly on HTTP 4xx/5xx",
+      "-sS: silent progress but keep error output",
+      "-L: follow redirects",
+      "-I: HEAD headers only"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "curl",
+      "http",
+      "https",
+      "api",
+      "rest",
+      "headers"
+    ],
+    "examples": [
+      "curl -sSi http://127.0.0.1:8765/api/health",
+      "curl -sS -X POST -H 'Content-Type: application/json' -d '{\"ping\":1}' http://127.0.0.1:8765/api/echo"
+    ]
+  },
+  {
+    "id": "net-wget",
+    "category": "Networking, Ports & DNS",
+    "title": "wget: Reliable resumable HTTP/HTTPS file downloader",
+    "summary": "Download files or mirror assets cleanly with automatic retries and resume (-c) support.",
+    "linux": "wget -c --show-progress <url>",
+    "macos": "wget -c --show-progress <url>",
+    "windowsPs": "Invoke-WebRequest -Uri '<url>' -OutFile '<filename>'",
+    "windowsCmd": "curl.exe -LO \"<url>\"",
+    "flags": [
+      "-c: continue interrupted download",
+      "-O <file>: save with custom filename",
+      "-q: quiet mode for scripts"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "wget",
+      "download",
+      "resume",
+      "http"
+    ],
+    "examples": [
+      "wget -c -O archive.tar.gz https://example.com/archive.tar.gz"
+    ]
+  },
+  {
+    "id": "net-nmcli",
+    "category": "Networking, Ports & DNS",
+    "title": "nmcli: Control Wi-Fi, Ethernet & DNS via NetworkManager",
+    "summary": "Scan Wi-Fi SSIDs, connect to networks, inspect DNS/gateway settings, and toggle radio without a GUI.",
+    "linux": "nmcli device status && nmcli device wifi list  # connect: nmcli device wifi connect '<SSID>' --ask",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--ask: prompt securely for Wi-Fi password instead of putting it in shell history",
+      "nmcli con show --active: active profiles"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nmcli",
+      "wifi",
+      "networkmanager",
+      "ethernet",
+      "dns"
+    ],
+    "examples": [
+      "nmcli device wifi rescan && nmcli device wifi list"
+    ],
+    "pkgRef": "pkg-nmcli"
+  },
+  {
+    "id": "net-ufw",
+    "category": "Networking, Ports & DNS",
+    "title": "ufw: Simple Linux firewall allow/deny & status",
+    "summary": "Inspect active rules, open specific ports safely, and manage default deny-incoming firewall policy.",
+    "linux": "sudo ufw status numbered  # allow port: sudo ufw allow 22/tcp",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "numbered: print rule indexes so you can delete cleanly via sudo ufw delete <num>",
+      "limit 22/tcp: rate-limit SSH brute-force"
+    ],
+    "risk": "elevated",
+    "warning": "Always allow SSH (ufw allow 22/tcp) BEFORE running ufw enable on a remote server!",
+    "tags": [
+      "ufw",
+      "firewall",
+      "ports",
+      "security"
+    ],
+    "examples": [
+      "sudo ufw status verbose"
+    ],
+    "pkgRef": "pkg-ufw"
+  },
+  {
+    "id": "ssh-connect",
+    "category": "SSH, Keys & Tunnels",
+    "title": "ssh: Connect to remote host or ~/.ssh/config alias",
+    "summary": "Open an encrypted remote shell, pass a specific key/port, or run a single remote command directly.",
+    "linux": "ssh -i ~/.ssh/id_ed25519 -p 22 <user>@<host>",
+    "macos": "ssh -i ~/.ssh/id_ed25519 -p 22 <user>@<host>",
+    "windowsPs": "ssh -i $env:USERPROFILE\\.ssh\\id_ed25519 -p 22 <user>@<host>",
+    "windowsCmd": "ssh -p 22 <user>@<host>",
+    "flags": [
+      "-p <port>: non-default SSH port",
+      "-i <key>: explicit private key",
+      "-v: verbose handshake debug",
+      "-J <bastion>: ProxyJump host"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ssh",
+      "remote",
+      "shell",
+      "login"
+    ],
+    "examples": [
+      "ssh prod-server 'uptime && df -h'"
+    ],
+    "pkgRef": "pkg-openssh"
+  },
+  {
+    "id": "ssh-copy-id",
+    "category": "SSH, Keys & Tunnels",
+    "title": "ssh-copy-id: Authorize your SSH public key remotely",
+    "summary": "Append your ~/.ssh/id_ed25519.pub safely to a server's authorized_keys with proper permissions.",
+    "linux": "ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@<host>",
+    "macos": "ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@<host>",
+    "windowsPs": "Get-Content $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh <user>@<host> 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'",
+    "windowsCmd": "",
+    "flags": [
+      "-p <port>: custom SSH port",
+      "-i <pubkey>: choose exact .pub file"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ssh-copy-id",
+      "ssh key",
+      "authorized_keys",
+      "passwordless"
+    ],
+    "examples": [
+      "ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@192.168.1.20"
+    ],
+    "pkgRef": "pkg-openssh"
+  },
+  {
+    "id": "ssh-scp",
+    "category": "SSH, Keys & Tunnels",
+    "title": "scp: Copy files or folders over SSH",
+    "summary": "Transfer files or recursive directories between your machine and a remote SSH host securely.",
+    "linux": "scp -P 22 -r <local_path> <user>@<host>:<remote_path>",
+    "macos": "scp -P 22 -r <local_path> <user>@<host>:<remote_path>",
+    "windowsPs": "scp -P 22 -r '<local_path>' '<user>@<host>:<remote_path>'",
+    "windowsCmd": "scp -P 22 -r \"<local_path>\" <user>@<host>:<remote_path>",
+    "flags": [
+      "-P (uppercase!): specify remote SSH port",
+      "-r: copy directories recursively",
+      "-p: preserve timestamps and modes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "scp",
+      "ssh",
+      "copy",
+      "transfer",
+      "upload"
+    ],
+    "examples": [
+      "scp server:/var/log/app.log ./app.log"
+    ],
+    "pkgRef": "pkg-openssh"
+  },
+  {
+    "id": "ssh-rsync",
+    "category": "SSH, Keys & Tunnels",
+    "title": "rsync: Fast incremental folder sync locally or over SSH",
+    "summary": "Transfer only changed file blocks with progress, compression, and --dry-run preview safety.",
+    "linux": "rsync -avzh --progress -e ssh <src>/ <user>@<host>:<dst>/",
+    "macos": "rsync -avzh --progress -e ssh <src>/ <user>@<host>:<dst>/",
+    "windowsPs": "robocopy '<src>' '<dst>' /MIR /Z /MT:8 /L",
+    "windowsCmd": "robocopy \"<src>\" \"<dst>\" /MIR /L",
+    "flags": [
+      "-a: archive (recursive + permissions + symlinks)",
+      "-n / --dry-run: preview changes safely before writing",
+      "--delete: mirror deletions cleanly"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "rsync",
+      "sync",
+      "mirror",
+      "backup",
+      "ssh"
+    ],
+    "examples": [
+      "rsync -avhn --delete ./build/ user@host:/srv/app/"
+    ],
+    "tips": "Trailing slash on src/ copies contents INTO dst/; omitting it creates dst/src/.",
+    "pkgRef": "pkg-rsync"
+  },
+  {
+    "id": "arc-tar",
+    "category": "Archives & Sync",
+    "title": "tar: Create, list & extract .tar / .tar.gz archives",
+    "summary": "Bundle directory trees cleanly, inspect contents before extracting (-tf), and unpack into a chosen directory (-C).",
+    "linux": "tar -czf archive.tar.gz <dir>/  # list: tar -tf archive.tar.gz  # extract: tar -xzf archive.tar.gz -C <dest/>",
+    "macos": "tar -czf archive.tar.gz <dir>/  # list: tar -tf archive.tar.gz  # extract: tar -xzf archive.tar.gz -C <dest/>",
+    "windowsPs": "tar -czf archive.tar.gz <dir>  # extract: tar -xzf archive.tar.gz -C <dest>",
+    "windowsCmd": "tar.exe -xf archive.tar.gz -C <dest>",
+    "flags": [
+      "-c: create",
+      "-x: extract",
+      "-t: list contents",
+      "-z: gzip",
+      "-f: archive filename",
+      "-C: target directory"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tar",
+      "tar.gz",
+      "archive",
+      "extract",
+      "compress"
+    ],
+    "examples": [
+      "tar -tf download.tar.gz | head -n 25"
+    ]
+  },
+  {
+    "id": "arc-zip",
+    "category": "Archives & Sync",
+    "title": "zip: Create portable .zip bundles",
+    "summary": "Compress files and recursive folders into cross-platform .zip archives while excluding noisy build/git folders.",
+    "linux": "zip -r bundle.zip <dir>/ -x '*.git*' 'node_modules/*'",
+    "macos": "zip -r bundle.zip <dir>/ -x '*.git*' 'node_modules/*'",
+    "windowsPs": "Compress-Archive -Path '<dir>' -DestinationPath 'bundle.zip' -Force",
+    "windowsCmd": "tar.exe -a -cf bundle.zip \"<dir>\"",
+    "flags": [
+      "-r: recurse into directories",
+      "-x: exclude glob patterns",
+      "-9: maximum compression"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "zip",
+      "compress",
+      "archive",
+      "bundle"
+    ],
+    "examples": [
+      "zip -r release.zip ./dist -x '*.DS_Store'"
+    ]
+  },
+  {
+    "id": "arc-unzip",
+    "category": "Archives & Sync",
+    "title": "unzip: Inspect & extract .zip archives cleanly",
+    "summary": "List archive entries (-l) before unpacking, or extract directly into a clean subfolder (-d).",
+    "linux": "unzip -l bundle.zip && unzip bundle.zip -d <dest_dir>/",
+    "macos": "unzip -l bundle.zip && unzip bundle.zip -d <dest_dir>/",
+    "windowsPs": "Expand-Archive -Path 'bundle.zip' -DestinationPath '<dest_dir>'",
+    "windowsCmd": "tar.exe -xf bundle.zip -C \"<dest_dir>\"",
+    "flags": [
+      "-l: list contents without extracting",
+      "-d <dir>: extract into target directory",
+      "-o: overwrite without prompting"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "unzip",
+      "extract",
+      "zip",
+      "expand-archive"
+    ],
+    "examples": [
+      "unzip archive.zip -d ./unpacked"
+    ]
+  },
+  {
+    "id": "arc-gzip",
+    "category": "Archives & Sync",
+    "title": "gzip / gunzip: Compress or inspect .gz files",
+    "summary": "Compress single files quickly, decompress in-place, or read .gz logs directly with zcat/zgrep.",
+    "linux": "gzip -k <file>  # view without extracting: zcat <file.gz> | head",
+    "macos": "gzip -k <file>  # view without extracting: gzcat <file.gz> | head",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-k: keep original file alongside .gz",
+      "-d: decompress (same as gunzip)",
+      "zgrep: grep inside compressed .gz logs"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "gzip",
+      "gunzip",
+      "zcat",
+      "zgrep",
+      "gz"
+    ],
+    "examples": [
+      "zgrep -i error /var/log/syslog.2.gz"
+    ]
+  },
+  {
+    "id": "arc-xz",
+    "category": "Archives & Sync",
+    "title": "xz / unxz: High-ratio .xz compression",
+    "summary": "Compress/decompress .xz and .tar.xz release tarballs cleanly using all CPU threads (-T0).",
+    "linux": "xz -T0 -k <file>  # extract .tar.xz: tar -xJf <archive.tar.xz>",
+    "macos": "xz -T0 -k <file>  # extract .tar.xz: tar -xJf <archive.tar.xz>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-T0: auto-detect and use all CPU cores",
+      "-d: decompress",
+      "-k: keep original file"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "xz",
+      "unxz",
+      "tar.xz",
+      "compress"
+    ],
+    "examples": [
+      "tar -xJf linux-archive.tar.xz"
+    ]
+  },
+  {
+    "id": "arc-zstd",
+    "category": "Archives & Sync",
+    "title": "zstd: Ultra-fast modern Zstandard compression",
+    "summary": "Compress and decompress gigabytes at near-disk speeds with multi-threading (-T0) and .tar.zst support.",
+    "linux": "zstd -T0 --rm <file>  # decompress: zstd -d <file.zst>  # tar: tar -I zstd -xf <file.tar.zst>",
+    "macos": "zstd -T0 --rm <file>  # decompress: zstd -d <file.zst>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-T0: multi-threaded compression",
+      "-1..-19: compression level",
+      "--ultra -22: max ratio",
+      "-d: decompress"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "zstd",
+      "unzstd",
+      "tar.zst",
+      "compression",
+      "fast"
+    ],
+    "examples": [
+      "tar -I 'zstd -T0' -cf backup.tar.zst ./data"
+    ]
+  },
+  {
+    "id": "sec-sha256sum",
+    "category": "Security, TLS & Checksums",
+    "title": "sha256sum: Verify file & download integrity",
+    "summary": "Compute SHA-256 digests or verify release files against a published checksum manifest (-c).",
+    "linux": "sha256sum <file>  # check manifest: sha256sum -c SHA256SUMS --ignore-missing",
+    "macos": "shasum -a 256 <file>  # check manifest: shasum -a 256 -c SHA256SUMS",
+    "windowsPs": "Get-FileHash '<file>' -Algorithm SHA256",
+    "windowsCmd": "certutil -hashfile \"<file>\" SHA256",
+    "flags": [
+      "-c: verify hashes listed in a manifest file",
+      "--ignore-missing: verify only files downloaded locally"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "sha256sum",
+      "shasum",
+      "hash",
+      "checksum",
+      "verify"
+    ],
+    "examples": [
+      "sha256sum -c SHA256SUMS.txt"
+    ]
+  },
+  {
+    "id": "sec-gpg",
+    "category": "Security, TLS & Checksums",
+    "title": "gpg: Encrypt, decrypt, sign & verify signatures",
+    "summary": "Verify detached software signatures (.asc/.sig), symmetrically encrypt files (-c), or manage GPG keys.",
+    "linux": "gpg --verify <file.sig> <file>  # encrypt file: gpg -c <secret.txt>",
+    "macos": "gpg --verify <file.sig> <file>  # encrypt file: gpg -c <secret.txt>",
+    "windowsPs": "gpg --verify '<file.sig>' '<file>'",
+    "windowsCmd": "",
+    "flags": [
+      "--verify: validate detached signature",
+      "-c / --symmetric: passphrase-encrypt one file",
+      "-d: decrypt",
+      "--list-keys: show keyring"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "gpg",
+      "pgp",
+      "encrypt",
+      "decrypt",
+      "signature"
+    ],
+    "examples": [
+      "gpg --symmetric --cipher-algo AES256 notes.txt",
+      "gpg -d notes.txt.gpg > notes.txt"
+    ],
+    "pkgRef": "pkg-openssl-gpg"
+  },
+  {
+    "id": "sec-openssl-rand",
+    "category": "Security, TLS & Checksums",
+    "title": "openssl rand: Generate strong random tokens & secrets",
+    "summary": "Create cryptographically random hex or base64 API keys, session secrets, and passwords locally.",
+    "linux": "openssl rand -hex 32",
+    "macos": "openssl rand -hex 32",
+    "windowsPs": "[Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()",
+    "windowsCmd": "",
+    "flags": [
+      "-hex 32: 64-character hex string (256 bits)",
+      "-base64 32: compact base64 token"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "openssl",
+      "random",
+      "secret",
+      "token",
+      "keygen"
+    ],
+    "examples": [
+      "openssl rand -base64 24"
+    ],
+    "pkgRef": "pkg-openssl-gpg"
+  },
+  {
+    "id": "git-status",
+    "category": "Git & GitHub CLI",
+    "title": "git status: Inspect branch, staged & untracked files",
+    "summary": "Check modified, staged, untracked, and ahead/behind remote branch status cleanly.",
+    "linux": "git status -sb",
+    "macos": "git status -sb",
+    "windowsPs": "git status -sb",
+    "windowsCmd": "git status -sb",
+    "flags": [
+      "-s: compact short format",
+      "-b: show branch and upstream ahead/behind counts",
+      "-uall: list individual untracked files"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git status",
+      "branch",
+      "staged"
+    ],
+    "examples": [
+      "git status -sb"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-diff",
+    "category": "Git & GitHub CLI",
+    "title": "git diff: Review unstaged & staged changes",
+    "summary": "Inspect exact line-by-line edits before committing, or compare differences against main.",
+    "linux": "git diff  # staged: git diff --staged  # stats: git diff --stat",
+    "macos": "git diff  # staged: git diff --staged  # stats: git diff --stat",
+    "windowsPs": "git diff; git diff --staged",
+    "windowsCmd": "git diff --stat",
+    "flags": [
+      "--staged (--cached): diff staged changes ready to commit",
+      "--stat: file summary counts",
+      "main...HEAD: changes on current branch since branching"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git diff",
+      "staged",
+      "changes"
+    ],
+    "examples": [
+      "git diff --staged --stat"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-log",
+    "category": "Git & GitHub CLI",
+    "title": "git log: View concise commit history & branch graph",
+    "summary": "Browse recent commits cleanly with one-line graph view, file stats, or patch diffs.",
+    "linux": "git log --oneline --graph --decorate -n 20",
+    "macos": "git log --oneline --graph --decorate -n 20",
+    "windowsPs": "git log --oneline --graph --decorate -n 20",
+    "windowsCmd": "git log --oneline -n 20",
+    "flags": [
+      "-n 20: last 20 commits",
+      "-p -n 3: show full patches for last 3 commits",
+      "--grep='word': filter commit messages",
+      "-S 'symbol': pickaxe search when code was added/removed"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git log",
+      "history",
+      "graph",
+      "commits"
+    ],
+    "examples": [
+      "git log --oneline -n 10 -- src/hellgate/commands.py"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-switch",
+    "category": "Git & GitHub CLI",
+    "title": "git switch: Switch branches or create new branch",
+    "summary": "Modern replacement for checkout focused strictly on switching/creating branches safely.",
+    "linux": "git switch <branch>  # create new: git switch -c <new-branch>  # previous: git switch -",
+    "macos": "git switch <branch>  # create new: git switch -c <new-branch>  # previous: git switch -",
+    "windowsPs": "git switch <branch>  # new: git switch -c <new-branch>",
+    "windowsCmd": "git switch <branch>",
+    "flags": [
+      "-c: create and switch to new branch",
+      "-: switch back to previous branch (like cd -)",
+      "--track origin/<br>: checkout remote branch"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git switch",
+      "branch",
+      "checkout"
+    ],
+    "examples": [
+      "git switch -c feat/os-filter main"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-stash",
+    "category": "Git & GitHub CLI",
+    "title": "git stash: Shelve dirty edits & restore cleanly",
+    "summary": "Temporarily save uncommitted changes (including untracked files with -u) so you can pull or switch branches.",
+    "linux": "git stash push -u -m '<label>'  # list: git stash list  # apply & drop: git stash pop",
+    "macos": "git stash push -u -m '<label>'  # list: git stash list  # apply & drop: git stash pop",
+    "windowsPs": "git stash push -u -m '<label>'; git stash list",
+    "windowsCmd": "git stash push -u -m \"<label>\"",
+    "flags": [
+      "-u: include untracked new files",
+      "pop: restore latest stash and remove it",
+      "apply stash@{1}: keep stash after applying",
+      "show -p: inspect stashed diff"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git stash",
+      "shelve",
+      "wip"
+    ],
+    "examples": [
+      "git stash push -u -m 'wip: sidebar'",
+      "git stash pop"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-reflog",
+    "category": "Git & GitHub CLI",
+    "title": "git reflog: Recover lost commits after reset or rebase",
+    "summary": "Inspect Git's local HEAD movement history so you can rescue accidentally reset or rebased commits within 30+ days.",
+    "linux": "git reflog -n 20 --date=relative  # rescue: git switch -c rescue <sha>",
+    "macos": "git reflog -n 20 --date=relative  # rescue: git switch -c rescue <sha>",
+    "windowsPs": "git reflog -n 20 --date=relative",
+    "windowsCmd": "git reflog -n 20",
+    "flags": [
+      "Every local commit, rebase, reset, and checkout is recorded in reflog before GC"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "git reflog",
+      "recover",
+      "rescue",
+      "undo"
+    ],
+    "examples": [
+      "git reflog -n 15 && git cherry-pick HEAD@{2}"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-reset",
+    "category": "Git & GitHub CLI",
+    "title": "git reset / git restore: Unstage or rewind commits",
+    "summary": "Unstage files safely (git restore --staged), undo the last commit keeping edits (--soft), or hard-reset.",
+    "linux": "git restore --staged <file>  # undo last commit keep changes: git reset --soft HEAD~1",
+    "macos": "git restore --staged <file>  # undo last commit keep changes: git reset --soft HEAD~1",
+    "windowsPs": "git restore --staged '<file>'; git reset --soft HEAD~1",
+    "windowsCmd": "git reset --soft HEAD~1",
+    "flags": [
+      "--soft HEAD~1: keep all changes staged",
+      "--mixed (default): keep changes unstaged",
+      "--hard: discard tracked changes permanently",
+      "git restore <file>: discard unstaged edits in 1 file"
+    ],
+    "risk": "destructive",
+    "warning": "git reset --hard and git restore <file> discard uncommitted edits permanently!",
+    "tags": [
+      "git",
+      "git reset",
+      "git restore",
+      "unstage",
+      "undo"
+    ],
+    "examples": [
+      "git restore --staged .",
+      "git reset --soft HEAD~1"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-gh-pr",
+    "category": "Git & GitHub CLI",
+    "title": "gh: Create, review & check GitHub PRs and issues",
+    "summary": "Work with Pull Requests, CI status checks, and Issues right from terminal using the GitHub CLI.",
+    "linux": "gh pr status && gh pr checks --watch  # create: gh pr create --fill",
+    "macos": "gh pr status && gh pr checks --watch  # create: gh pr create --fill",
+    "windowsPs": "gh pr status; gh pr checks --watch",
+    "windowsCmd": "gh pr status && gh pr checks",
+    "flags": [
+      "gh pr checkout <num>: pull PR locally",
+      "gh issue list: open issues",
+      "gh auth status: verify logged-in account"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "gh",
+      "github",
+      "pr",
+      "pull request",
+      "ci"
+    ],
+    "examples": [
+      "gh pr view --web",
+      "gh run view --log-failed"
+    ],
+    "pkgRef": "pkg-gh"
+  },
+  {
+    "id": "dev-python-venv",
+    "category": "Python, Dev & AI CLIs",
+    "title": "python -m venv: Create & activate isolated Python env",
+    "summary": "Set up a clean standard-library virtual environment without touching system Python packages.",
+    "linux": "python3 -m venv .venv && source .venv/bin/activate",
+    "macos": "python3 -m venv .venv && source .venv/bin/activate",
+    "windowsPs": "py -3 -m venv .venv; .\\.venv\\Scripts\\Activate.ps1",
+    "windowsCmd": "py -3 -m venv .venv && .\\.venv\\Scripts\\activate.bat",
+    "flags": [
+      "deactivate: exit active venv",
+      "which python: confirm active venv path"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "python",
+      "venv",
+      "virtualenv",
+      "environment"
+    ],
+    "examples": [
+      "python3 -m venv .venv && source .venv/bin/activate && python -m pip install -e ."
+    ]
+  },
+  {
+    "id": "dev-uv",
+    "category": "Python, Dev & AI CLIs",
+    "title": "uv: Fast Python envs, dependency sync & isolated tools",
+    "summary": "Create virtualenvs, run one-off tools (uvx), sync lockfiles, and install standalone CLI apps in milliseconds.",
+    "linux": "uv sync && uv run pytest -q  # isolated CLI tool: uvx ruff check .",
+    "macos": "uv sync && uv run pytest -q  # isolated CLI tool: uvx ruff check .",
+    "windowsPs": "uv sync; uv run pytest -q  # tool: uvx ruff check .",
+    "windowsCmd": "uv sync && uv run pytest -q",
+    "flags": [
+      "uvx <tool>: run CLI tool without permanent install",
+      "uv tool install <pkg>: global isolated CLI",
+      "uv python install 3.12: manage Python versions"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "uv",
+      "uvx",
+      "python",
+      "pip",
+      "venv"
+    ],
+    "examples": [
+      "uv venv && uv pip install pytest",
+      "uvx ruff check src tests"
+    ],
+    "pkgRef": "pkg-uv"
+  },
+  {
+    "id": "dev-node",
+    "category": "Python, Dev & AI CLIs",
+    "title": "node / npm: Run scripts, check syntax & audit packages",
+    "summary": "Verify Node runtime version, syntax-check JS files (node --check), run npm scripts, and audit CVEs.",
+    "linux": "node --check <app.js> && npm run test  # audit: npm audit --omit=dev",
+    "macos": "node --check <app.js> && npm run test  # audit: npm audit --omit=dev",
+    "windowsPs": "node --check '<app.js>'; npm run test",
+    "windowsCmd": "node --check \"<app.js>\" && npm run test",
+    "flags": [
+      "node --check: syntax-check JS without executing",
+      "npm ci: clean reproducible lockfile install",
+      "npx: run package binary once"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "node",
+      "nodejs",
+      "npm",
+      "javascript",
+      "syntax check"
+    ],
+    "examples": [
+      "node -v && node --check src/hellgate/static/app.js"
+    ],
+    "pkgRef": "pkg-nodejs"
+  },
+  {
+    "id": "dev-sqlite3",
+    "category": "Python, Dev & AI CLIs",
+    "title": "sqlite3: Inspect SQLite tables, schemas & queries",
+    "summary": "Open local .db files cleanly, list tables (.tables), inspect schemas (.schema), and query rows.",
+    "linux": "sqlite3 -readonly <app.db> '.tables'  # query: sqlite3 -header -column <app.db> 'SELECT * FROM items LIMIT 10;'",
+    "macos": "sqlite3 -readonly <app.db> '.tables'",
+    "windowsPs": "sqlite3 -readonly '<app.db>' '.tables'",
+    "windowsCmd": "",
+    "flags": [
+      "-readonly: prevent accidental writes when inspecting live app DBs",
+      "-header -column: clean aligned output"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "sqlite3",
+      "sql",
+      "database",
+      "schema",
+      "query"
+    ],
+    "examples": [
+      "sqlite3 -readonly hellgate.db '.schema'"
+    ]
+  },
+  {
+    "id": "dev-python-http",
+    "category": "Python, Dev & AI CLIs",
+    "title": "python -m http.server: Serve any folder locally",
+    "summary": "Spin up an instant loopback HTTP static file server in one command with zero external tools.",
+    "linux": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "macos": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "windowsPs": "py -3 -m http.server 8000 --bind 127.0.0.1",
+    "windowsCmd": "py -3 -m http.server 8000 --bind 127.0.0.1",
+    "flags": [
+      "--bind 127.0.0.1: restrict strictly to localhost instead of 0.0.0.0",
+      "-d <dir>: serve specific subfolder"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "http.server",
+      "python",
+      "static server",
+      "localhost"
+    ],
+    "examples": [
+      "python3 -m http.server 8080 --bind 127.0.0.1 -d ./dist"
+    ]
+  },
+  {
+    "id": "desk-clipboard",
+    "category": "Desktop & Wayland Rice",
+    "title": "Clipboard pipe: Copy & paste text from terminal",
+    "summary": "Send file contents or command output straight to the OS clipboard or read clipboard text back to stdout.",
+    "linux": "wl-copy < <file>  # paste: wl-paste",
+    "macos": "pbcopy < <file>  # paste: pbpaste",
+    "windowsPs": "Get-Content '<file>' -Raw | Set-Clipboard  # paste: Get-Clipboard",
+    "windowsCmd": "clip < \"<file>\"",
+    "flags": [
+      "On X11 instead of Wayland: xclip -selection clipboard"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "clipboard",
+      "copy",
+      "paste",
+      "wl-copy",
+      "pbcopy"
+    ],
+    "examples": [
+      "cat ~/.ssh/id_ed25519.pub | wl-copy"
+    ]
+  },
+  {
+    "id": "desk-screenshot",
+    "category": "Desktop & Wayland Rice",
+    "title": "Screenshot CLI: Capture screen region to clipboard",
+    "summary": "Grab a mouse-selected screen region directly into your clipboard or save as PNG cleanly.",
+    "linux": "grim -g \"$(slurp)\" - | wl-copy",
+    "macos": "screencapture -i -c",
+    "windowsPs": "Start-Process ms-screenclip:",
+    "windowsCmd": "snippingtool /clip",
+    "flags": [
+      "-i -c (macOS): interactive selection to clipboard",
+      "grim -g (Wayland): capture selected box"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "screenshot",
+      "capture",
+      "grim",
+      "slurp",
+      "screencapture"
+    ],
+    "examples": [
+      "grim -g \"$(slurp)\" ~/Pictures/shot.png"
+    ]
+  },
+  {
+    "id": "wl-hyprctl",
+    "category": "Desktop & Wayland Rice",
+    "title": "hyprctl: Inspect & reload Hyprland compositor live",
+    "summary": "Query monitors, active windows, workspaces, config errors, and trigger reloads or keyword overrides in Hyprland.",
+    "linux": "hyprctl monitors all && hyprctl activewindow && hyprctl configerrors",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-j: emit JSON for jq parsing",
+      "hyprctl reload: reload config",
+      "hyprctl dispatch: invoke keybind dispatchers"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "hyprctl",
+      "hyprland",
+      "wayland",
+      "monitors",
+      "windows"
+    ],
+    "examples": [
+      "hyprctl clients -j | jq -r '.[] | \"\\(.class) -> ws:\\(.workspace.name)\"'"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-copy",
+    "category": "Desktop & Wayland Rice",
+    "title": "wl-copy: Copy terminal text or files to Wayland clipboard",
+    "summary": "Pipe stdout directly into the Wayland clipboard without highlighting with a mouse.",
+    "linux": "echo 'hello' | wl-copy  # file: wl-copy < <file>  # clear: wl-copy --clear",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-n: trim trailing newline",
+      "--type image/png: copy binary image data cleanly"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "wl-copy",
+      "wl-clipboard",
+      "wayland",
+      "clipboard"
+    ],
+    "examples": [
+      "wl-copy < ~/.ssh/id_ed25519.pub"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-paste",
+    "category": "Desktop & Wayland Rice",
+    "title": "wl-paste: Read or watch Wayland clipboard contents",
+    "summary": "Print clipboard text to stdout, inspect offered MIME types, or save a copied screenshot PNG to disk.",
+    "linux": "wl-paste  # check MIME types: wl-paste --list-types  # save image: wl-paste -t image/png > clip.png",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--list-types: see exact formats stored in clipboard",
+      "--watch <cmd>: run command whenever clipboard changes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "wl-paste",
+      "wl-clipboard",
+      "wayland",
+      "clipboard"
+    ],
+    "examples": [
+      "wl-paste -n | jq ."
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-grim-slurp",
+    "category": "Desktop & Wayland Rice",
+    "title": "grim / slurp: Capture Wayland region or monitor PNG",
+    "summary": "Select a rectangular region with slurp and capture pixel-accurate Wayland output with grim.",
+    "linux": "grim -g \"$(slurp)\" \"~/Pictures/shot-$(date +%F_%H-%M-%S).png\"",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-o <DP-1>: capture whole named output",
+      "slurp -d: show pixel dimensions while dragging",
+      "- | wl-copy: copy straight to clipboard"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "grim",
+      "slurp",
+      "wayland",
+      "screenshot"
+    ],
+    "examples": [
+      "grim -o DP-1 ~/Pictures/monitor.png"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-waybar",
+    "category": "Desktop & Wayland Rice",
+    "title": "waybar: Reload Waybar & debug CSS interactively",
+    "summary": "Hot-reload Waybar without restarting Hyprland/niri or launch Waybar with GTK CSS Inspector.",
+    "linux": "killall -SIGUSR2 waybar  # CSS inspector: GTK_DEBUG=interactive waybar",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "SIGUSR2: reload Waybar config and style.css live",
+      "SIGUSR1: toggle bar visibility"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "waybar",
+      "wayland",
+      "bar",
+      "gtk",
+      "rice"
+    ],
+    "examples": [
+      "waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-swaync",
+    "category": "Desktop & Wayland Rice",
+    "title": "swaync: Reload SwayNC notifications & toggle DND",
+    "summary": "Reload SwayNC config/CSS, toggle Notification Center panel, or check Do Not Disturb mode.",
+    "linux": "swaync-client -R && swaync-client -rs  # toggle DND: swaync-client -d",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-R: reload config.json",
+      "-rs: reload style.css",
+      "-t: toggle panel",
+      "-d: toggle Do Not Disturb"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "swaync",
+      "notifications",
+      "dnd",
+      "wayland",
+      "rice"
+    ],
+    "examples": [
+      "swaync-client -swb"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-pipewire",
+    "category": "Desktop & Wayland Rice",
+    "title": "PipeWire (wpctl / pw-top): Audio volume, sinks & latency",
+    "summary": "Inspect audio nodes, adjust volume, switch default output sinks, and monitor live PipeWire DSP load.",
+    "linux": "wpctl status && wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+  # live monitor: pw-top",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "wpctl set-default <id>: switch active speaker/headphone sink",
+      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle: mute mic"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pipewire",
+      "wpctl",
+      "pw-top",
+      "wireplumber",
+      "audio"
+    ],
+    "examples": [
+      "wpctl status",
+      "systemctl --user restart wireplumber pipewire pipewire-pulse"
+    ],
+    "pkgRef": "pkg-pipewire"
+  },
+  {
+    "id": "pm-pacman",
+    "category": "Package Managers",
+    "title": "pacman: Arch/CachyOS install, upgrade & orphan cleanup",
+    "summary": "Sync repos and upgrade (-Syu), search (-Ss), find which package owns a file (-Qo), and remove cleanly (-Rns).",
+    "linux": "sudo pacman -Syu && pacman -Ss <pkg>  # remove: sudo pacman -Rns <pkg>  # owner: pacman -Qo <file>",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-Syu: full sync & upgrade (never partial-upgrade with -Sy!)",
+      "-Rns: remove pkg + unused deps + backup configs",
+      "-Qdtq: list orphan deps"
+    ],
+    "risk": "elevated",
+    "warning": "Never run pacman -Sy <pkg> without full -Syu; partial upgrades break shared libraries.",
+    "tags": [
+      "pacman",
+      "arch",
+      "cachyos",
+      "install",
+      "orphans"
+    ],
+    "examples": [
+      "pacman -Qo $(which rg)",
+      "sudo paccache -rk2"
+    ],
+    "pkgRef": "pkg-pacman"
+  },
+  {
+    "id": "pm-yay-paru",
+    "category": "Package Managers",
+    "title": "yay / paru: Install & update Arch AUR packages",
+    "summary": "Search and build AUR packages cleanly alongside official repo upgrades while reviewing PKGBUILDs.",
+    "linux": "paru -Syu  # search/install: paru -S <aur-pkg>  # clean cache: paru -Sc",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "paru / yay run pacman -Syu plus AUR updates together",
+      "-G <pkg>: download PKGBUILD to inspect first"
+    ],
+    "risk": "elevated",
+    "warning": "Always inspect unfamiliar AUR PKGBUILDs before building.",
+    "tags": [
+      "yay",
+      "paru",
+      "aur",
+      "arch",
+      "packages"
+    ],
+    "examples": [
+      "yay -Sua  # update AUR packages only",
+      "paru -Ps  # print system & AUR package stats"
+    ],
+    "pkgRef": "pkg-yay"
+  },
+  {
+    "id": "pm-flatpak",
+    "category": "Package Managers",
+    "title": "flatpak: Install, update & sandbox desktop apps",
+    "summary": "Search Flathub, upgrade sandboxed Linux desktop apps, and clean unused runtimes cleanly.",
+    "linux": "flatpak search <app> && flatpak install flathub <app_id>  # update: flatpak update && flatpak uninstall --unused",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "flatpak list --app: show installed GUI apps",
+      "flatpak override --user <id> --filesystem=...: adjust sandbox access"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "flatpak",
+      "flathub",
+      "apps",
+      "sandbox",
+      "linux"
+    ],
+    "examples": [
+      "flatpak update -y && flatpak uninstall --unused"
+    ],
+    "pkgRef": "pkg-flatpak"
+  },
+  {
+    "id": "pm-apt",
+    "category": "Package Managers",
+    "title": "apt: Debian/Ubuntu update, install & autoremove",
+    "summary": "Refresh apt indices, install packages, search metadata, and reclaim space with autoremove.",
+    "linux": "sudo apt update && sudo apt upgrade && sudo apt install <pkg>  # cleanup: sudo apt autoremove",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "apt search <term>",
+      "apt show <pkg>",
+      "dpkg -S <file>: find which package owns a file"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "apt",
+      "debian",
+      "ubuntu",
+      "install",
+      "upgrade"
+    ],
+    "examples": [
+      "sudo apt update && sudo apt full-upgrade"
+    ],
+    "pkgRef": "pkg-apt"
+  },
+  {
+    "id": "pm-dnf",
+    "category": "Package Managers",
+    "title": "dnf: Fedora/RHEL install, upgrade & history rollback",
+    "summary": "Search, install, upgrade packages, find file providers (dnf provides), or undo transactions.",
+    "linux": "sudo dnf upgrade --refresh && sudo dnf install <pkg>  # owner: dnf provides '*/<file>'",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--refresh: force metadata sync",
+      "dnf history list / undo <id>: roll back package changes"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "dnf",
+      "fedora",
+      "rhel",
+      "install",
+      "rollback"
+    ],
+    "examples": [
+      "dnf repoquery --userinstalled"
+    ],
+    "pkgRef": "pkg-dnf"
+  },
+  {
+    "id": "pm-brew",
+    "category": "Package Managers",
+    "title": "brew: macOS Homebrew formulas & GUI casks",
+    "summary": "Install CLI formulas, GUI macOS .app casks, check brew doctor diagnostics, and clean old versions.",
+    "linux": "",
+    "macos": "brew update && brew upgrade && brew install <formula>  # GUI app: brew install --cask <app>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "--cask: install macOS GUI applications",
+      "brew doctor: diagnose PATH/permission issues",
+      "brew cleanup: remove old downloads"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "brew",
+      "homebrew",
+      "macos",
+      "cask",
+      "install"
+    ],
+    "examples": [
+      "brew bundle dump --describe --force",
+      "brew outdated"
+    ]
+  },
+  {
+    "id": "pm-winget",
+    "category": "Package Managers",
+    "title": "winget: Windows Package Manager install & upgrade",
+    "summary": "Search verified Windows apps by exact ID, install cleanly, upgrade everything, or export your setup JSON.",
+    "linux": "",
+    "macos": "",
+    "windowsPs": "winget search '<app>'; winget install --id <Vendor.App> -e  # upgrade all: winget upgrade --all",
+    "windowsCmd": "winget search \"<app>\" && winget upgrade --all",
+    "flags": [
+      "-e (--exact): exact ID match",
+      "--silent: unattended install",
+      "winget export -o apps.json: backup installed apps"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "winget",
+      "windows",
+      "install",
+      "upgrade",
+      "apps"
+    ],
+    "examples": [
+      "winget upgrade --all --include-unknown"
+    ]
+  },
+  {
+    "id": "cnt-podman",
+    "category": "Containers & Virtualization",
+    "title": "podman: Rootless containers & pods without daemon",
+    "summary": "Run OCI containers and Compose stacks safely under your regular user account without a root daemon.",
+    "linux": "podman ps -a && podman logs -f --tail 100 <ctr>",
+    "macos": "podman machine start && podman ps -a",
+    "windowsPs": "podman machine start; podman ps -a",
+    "windowsCmd": "",
+    "flags": [
+      "--rm: auto-remove ephemeral container on exit",
+      ":Z: relabel SELinux bind mounts cleanly on Fedora"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "podman",
+      "containers",
+      "rootless",
+      "oci"
+    ],
+    "examples": [
+      "podman run --rm -it alpine sh"
+    ],
+    "pkgRef": "pkg-podman"
+  },
+  {
+    "id": "cnt-docker-compose",
+    "category": "Containers & Virtualization",
+    "title": "docker compose: Manage multi-service container stacks",
+    "summary": "Start detached stacks (up -d), tail service logs, restart single services, or tear down cleanly.",
+    "linux": "docker compose up -d && docker compose logs -f --tail 100",
+    "macos": "docker compose up -d && docker compose logs -f --tail 100",
+    "windowsPs": "docker compose up -d; docker compose logs -f --tail 100",
+    "windowsCmd": "docker compose up -d && docker compose ps",
+    "flags": [
+      "--build: rebuild images before starting",
+      "down: stop & remove containers/networks (keeps named volumes)",
+      "exec <svc> sh: open shell inside service"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "docker compose",
+      "compose",
+      "containers",
+      "logs"
+    ],
+    "examples": [
+      "docker compose ps && docker compose restart api"
+    ],
+    "pkgRef": "pkg-docker"
+  },
+  {
+    "id": "nav-wc-files",
+    "category": "Files & Navigation",
+    "title": "Count files in directory cleanly",
+    "summary": "Count visible files or recursive file totals cleanly without tripping over filenames with spaces.",
+    "linux": "find <dir> -maxdepth 1 -type f | wc -l",
+    "macos": "find <dir> -maxdepth 1 -type f | wc -l",
+    "windowsPs": "(Get-ChildItem '<dir>' -File).Count",
+    "windowsCmd": "dir /A-D /B \"<dir>\" | find /c /v \"\"",
+    "flags": [
+      "-maxdepth 1: current folder only; remove for recursive total"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "count",
+      "files",
+      "wc",
+      "find"
+    ],
+    "examples": [
+      "find . -type f -not -path '*/.git/*' | wc -l"
+    ]
+  },
+  {
+    "id": "nav-compare-dirs",
+    "category": "Files & Navigation",
+    "title": "diff -rq: Find files missing or differing between folders",
+    "summary": "Compare two directory trees quickly to see only which files differ or exist on only one side.",
+    "linux": "diff -rq <dir_a> <dir_b>",
+    "macos": "diff -rq <dir_a> <dir_b>",
+    "windowsPs": "Compare-Object (Get-ChildItem '<dir_a>' -Recurse).Name (Get-ChildItem '<dir_b>' -Recurse).Name",
+    "windowsCmd": "",
+    "flags": [
+      "-r: recursive",
+      "-q: brief summary (only report differing/missing files)"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "diff",
+      "compare",
+      "folders",
+      "directories"
+    ],
+    "examples": [
+      "diff -rq ./backup ./live"
+    ]
+  },
+  {
+    "id": "txt-awk-print",
+    "category": "Text, Search & Diff",
+    "title": "awk: Filter rows & print whitespace/delimited columns",
+    "summary": "Extract columns ($1, $NF for last field), filter numeric thresholds, or sum values in one pipeline.",
+    "linux": "awk '{print $1, $NF}' <file>  # sum col 2: awk '{sum+=$2} END {print sum}' <file>",
+    "macos": "awk '{print $1, $NF}' <file>  # sum col 2: awk '{sum+=$2} END {print sum}' <file>",
+    "windowsPs": "Get-Content '<file>' | ForEach-Object { $p = $_ -split '\\s+'; \"$($p[0]) $($p[-1])\" }",
+    "windowsCmd": "",
+    "flags": [
+      "-F':': set field separator",
+      "$NF: last column on each line",
+      "NR>1: skip header row"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "awk",
+      "columns",
+      "sum",
+      "filter",
+      "text"
+    ],
+    "examples": [
+      "df -h | awk 'NR>1 && int($5)>80 {print $6, $5}'"
+    ]
+  },
+  {
+    "id": "txt-sed-print",
+    "category": "Text, Search & Diff",
+    "title": "sed -n: Extract exact line range from a file",
+    "summary": "Print lines M through N from huge files or logs without loading the whole file in an editor.",
+    "linux": "sed -n '120,160p' <file>",
+    "macos": "sed -n '120,160p' <file>",
+    "windowsPs": "Get-Content '<file>' | Select-Object -Index (119..159)",
+    "windowsCmd": "",
+    "flags": [
+      "-n: suppress default line printing",
+      "'120,160p': print lines 120..160 only",
+      "161q: stop reading immediately at line 161 on multi-GB files!"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "sed",
+      "lines",
+      "range",
+      "slice",
+      "logs"
+    ],
+    "examples": [
+      "sed -n '1,40p;41q' huge.sql"
+    ]
+  },
+  {
+    "id": "txt-yq",
+    "category": "Text, Search & Diff",
+    "title": "yq: Query & edit YAML/TOML configs from CLI",
+    "summary": "Inspect or cleanly patch YAML/TOML fields in CI pipelines, Compose files, and Kubernetes manifests.",
+    "linux": "yq '.services | keys' compose.yml",
+    "macos": "yq '.services | keys' compose.yml",
+    "windowsPs": "yq '.services | keys' compose.yml",
+    "windowsCmd": "",
+    "flags": [
+      "-i: update YAML file in place",
+      "-o=json: convert YAML cleanly to JSON"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "yq",
+      "yaml",
+      "toml",
+      "config",
+      "json"
+    ],
+    "examples": [
+      "yq -o=json '.' config.yaml | jq ."
+    ]
+  },
+  {
+    "id": "txt-iconv-crlf",
+    "category": "Text, Search & Diff",
+    "title": "dos2unix / iconv: Fix CRLF line endings & text encoding",
+    "summary": "Strip Windows ^M (\\r) line endings that break Linux shebangs, or convert UTF-16/Latin-1 to UTF-8.",
+    "linux": "dos2unix <script.sh>  # or: sed -i 's/\\r$//' <script.sh>  # charset: iconv -f ISO-8859-1 -t UTF-8 <in> -o <out>",
+    "macos": "sed -i '' $'s/\\r$//' <script.sh>  # charset: iconv -f ISO-8859-1 -t UTF-8 <in> -o <out>",
+    "windowsPs": "(Get-Content '<script.sh>' -Raw) -replace \"`r`n\",\"`n\" | Set-Content -NoNewline '<script.sh>'",
+    "windowsCmd": "",
+    "flags": [
+      "Fixes '/usr/bin/env: bash\\r: No such file or directory' errors immediately"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "dos2unix",
+      "crlf",
+      "iconv",
+      "utf-8",
+      "encoding"
+    ],
+    "examples": [
+      "file script.sh && sed -i 's/\\r$//' script.sh"
+    ]
+  },
+  {
+    "id": "env-sleep-timeout",
+    "category": "Environment & Shells",
+    "title": "timeout: Cap maximum runtime of a hanging command",
+    "summary": "Abort any command automatically after N seconds so hung network calls never stall scripts.",
+    "linux": "timeout 10s <command>",
+    "macos": "gtimeout 10s <command>",
+    "windowsPs": "$j = Start-Job { <command> }; Wait-Job $j -Timeout 10 | Out-Null; Stop-Job $j",
+    "windowsCmd": "",
+    "flags": [
+      "-k 5s: follow SIGTERM with SIGKILL 5s later if ignored",
+      "Exit code 124 means timed out"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "timeout",
+      "hang",
+      "limit",
+      "seconds"
+    ],
+    "examples": [
+      "timeout 5s curl -s https://example.com"
+    ]
+  },
+  {
+    "id": "env-source-rc",
+    "category": "Environment & Shells",
+    "title": "source / exec $SHELL: Reload shell configuration",
+    "summary": "Apply edits made to ~/.bashrc, ~/.zshrc, or PowerShell $PROFILE cleanly in your active terminal.",
+    "linux": "exec \"$SHELL\"  # or: source ~/.bashrc",
+    "macos": "exec \"$SHELL\"  # or: source ~/.zshrc",
+    "windowsPs": ". $PROFILE",
+    "windowsCmd": "",
+    "flags": [
+      "exec $SHELL cleanly resets functions/aliases/env without stacking duplicate PATH entries"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "source",
+      "bashrc",
+      "zshrc",
+      "reload",
+      "shell"
+    ],
+    "examples": [
+      "source ~/.bashrc && echo \"$PATH\""
+    ]
+  },
+  {
+    "id": "perm-su",
+    "category": "Permissions & Ownership",
+    "title": "su -: Switch to another user account cleanly",
+    "summary": "Start a login shell as a target user account (e.g. postgres or build user) with their full environment.",
+    "linux": "sudo su - <username>",
+    "macos": "sudo su - <username>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "- (hyphen): reset PATH, HOME, and USER to target account's login environment"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "su",
+      "switch user",
+      "sudo -u",
+      "login"
+    ],
+    "examples": [
+      "sudo -u postgres psql"
+    ]
+  },
+  {
+    "id": "perm-getfacl",
+    "category": "Permissions & Ownership",
+    "title": "getfacl / setfacl: Inspect & grant fine-grained ACLs",
+    "summary": "Grant a specific user or service read/write access to a folder without altering primary owner/group.",
+    "linux": "getfacl <path>  # grant read/exec: sudo setfacl -m u:<user>:rx <path>",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-m: modify ACL",
+      "-R: recursive",
+      "-d: default ACL inherited by new files"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "getfacl",
+      "setfacl",
+      "acl",
+      "permissions"
+    ],
+    "examples": [
+      "getfacl /var/log/nginx"
+    ]
+  },
+  {
+    "id": "sys-os-release",
+    "category": "System Info & Logs",
+    "title": "/etc/os-release: Check exact Linux distribution & version",
+    "summary": "Read distro name, ID_LIKE base (arch/debian/fedora), and version metadata reliably.",
+    "linux": "cat /etc/os-release",
+    "macos": "sw_vers",
+    "windowsPs": "Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber",
+    "windowsCmd": "winver",
+    "flags": [
+      "Works uniformly across Arch, CachyOS, Ubuntu, Debian, Fedora, and containers"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "os-release",
+      "distro",
+      "sw_vers",
+      "version"
+    ],
+    "examples": [
+      "grep -E '^(NAME|VERSION|ID)=' /etc/os-release"
+    ]
+  },
+  {
+    "id": "sys-timedatectl",
+    "category": "System Info & Logs",
+    "title": "timedatectl: Check system clock, timezone & NTP sync",
+    "summary": "Verify local timezone, hardware RTC clock mode, and active NTP synchronization on Linux.",
+    "linux": "timedatectl status  # set tz: sudo timedatectl set-timezone Asia/Kolkata",
+    "macos": "sudo systemsetup -gettimezone",
+    "windowsPs": "Get-TimeZone; w32tm /query /status",
+    "windowsCmd": "tzutil /g",
+    "flags": [
+      "list-timezones: search valid IANA zones",
+      "NTP synchronized: yes prevents TLS/auth token failures"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "timedatectl",
+      "timezone",
+      "ntp",
+      "clock"
+    ],
+    "examples": [
+      "timedatectl list-timezones | grep -i asia"
+    ]
+  },
+  {
+    "id": "sys-lsmod",
+    "category": "System Info & Logs",
+    "title": "lsmod / modinfo: Inspect loaded Linux kernel modules",
+    "summary": "Check whether Wi-Fi, GPU, Bluetooth, or USB kernel drivers are loaded and view module parameters.",
+    "linux": "lsmod | grep -iE 'amdgpu|nvidia|iwlwifi|btusb'  # details: modinfo <module>",
+    "macos": "kmutil showloaded | head -n 30",
+    "windowsPs": "Get-WindowsDriver -Online | Select-Object ProviderName, ClassName, Version",
+    "windowsCmd": "",
+    "flags": [
+      "modinfo <name>: inspect firmware files, parameters, and license"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "lsmod",
+      "modinfo",
+      "kernel module",
+      "driver"
+    ],
+    "examples": [
+      "modinfo amdgpu | head -n 25"
+    ]
+  },
+  {
+    "id": "prc-pstree",
+    "category": "Processes & Services",
+    "title": "pstree: Visualize running process parent-child tree",
+    "summary": "See which daemon, terminal, or launcher spawned a process along with PIDs (-p) and args (-a).",
+    "linux": "pstree -ps <pid>  # full user tree: pstree -pa \"$USER\"",
+    "macos": "pstree -p <pid>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-p: show PIDs",
+      "-s: show parents and children of single PID",
+      "-a: show command line arguments"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pstree",
+      "tree",
+      "parent",
+      "pid"
+    ],
+    "examples": [
+      "pstree -ps $$"
+    ]
+  },
+  {
+    "id": "prc-nice-renice",
+    "category": "Processes & Services",
+    "title": "nice / ionice: Lower CPU & disk priority of heavy jobs",
+    "summary": "Run backups, builds, or transcodes at low priority so desktop UI and audio stay silky smooth.",
+    "linux": "nice -n 15 ionice -c 3 <heavy_cmd>",
+    "macos": "nice -n 15 <heavy_cmd>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "nice -n 19: lowest CPU priority",
+      "ionice -c 3: idle disk I/O class (only touches disk when idle)",
+      "renice +10 -p <pid>: lower priority of running job"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nice",
+      "renice",
+      "ionice",
+      "priority",
+      "cpu"
+    ],
+    "examples": [
+      "nice -n 15 ionice -c 3 tar -I zstd -cf backup.tar.zst ~/Projects"
+    ]
+  },
+  {
+    "id": "prc-strace",
+    "category": "Processes & Services",
+    "title": "strace: Trace files & syscalls of a failing command",
+    "summary": "See which missing config file, library, or permission error causes an app to crash immediately.",
+    "linux": "strace -f -e trace=file <command> 2>&1 | tail -n 50",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-f: follow child processes",
+      "-e trace=file / network: filter syscall class",
+      "-p <pid>: attach to hung process"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "strace",
+      "debug",
+      "syscalls",
+      "enoent"
+    ],
+    "examples": [
+      "strace -e trace=openat <binary> 2>&1 | grep -i enoent"
+    ]
+  },
+  {
+    "id": "net-nc",
+    "category": "Networking, Ports & DNS",
+    "title": "nc (netcat): Probe TCP port connectivity cleanly",
+    "summary": "Test immediately whether a local or remote TCP port accepts connections without using a full browser.",
+    "linux": "nc -zv -w 3 127.0.0.1 8765",
+    "macos": "nc -zv -G 3 127.0.0.1 8765",
+    "windowsPs": "Test-NetConnection -ComputerName 127.0.0.1 -Port 8765",
+    "windowsCmd": "",
+    "flags": [
+      "-z: scan only without sending data",
+      "-v: verbose status",
+      "-w 3: 3-second timeout"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "nc",
+      "netcat",
+      "port",
+      "tcp",
+      "probe"
+    ],
+    "examples": [
+      "nc -zv 127.0.0.1 8765"
+    ]
+  },
+  {
+    "id": "net-arp-neigh",
+    "category": "Networking, Ports & DNS",
+    "title": "ip neigh / arp: Inspect LAN MAC addresses & neighbors",
+    "summary": "List devices discovered on your local subnet along with their IP, MAC address, and reachability state.",
+    "linux": "ip neigh show",
+    "macos": "arp -a",
+    "windowsPs": "Get-NetNeighbor | Where-Object State -ne 'Unreachable' | Format-Table IPAddress, LinkLayerAddress, State",
+    "windowsCmd": "arp -a",
+    "flags": [
+      "REACHABLE / STALE / FAILED indicates neighbor ARP cache state"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "arp",
+      "ip neigh",
+      "mac",
+      "lan",
+      "neighbors"
+    ],
+    "examples": [
+      "ip neigh show | grep -v FAILED"
+    ]
+  },
+  {
+    "id": "net-resolvectl",
+    "category": "Networking, Ports & DNS",
+    "title": "resolvectl: Inspect active DNS servers & flush cache",
+    "summary": "Verify per-link systemd-resolved DNS servers, DNS-over-TLS status, and flush stale DNS caches.",
+    "linux": "resolvectl status && sudo resolvectl flush-caches",
+    "macos": "scutil --dns | head -n 40 && sudo dscacheutil -flushcache",
+    "windowsPs": "Get-DnsClientServerAddress; Clear-DnsClientCache",
+    "windowsCmd": "ipconfig /flushdns",
+    "flags": [
+      "resolvectl query <host>: test exact resolver path used by glibc apps"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "resolvectl",
+      "dns",
+      "flush",
+      "systemd-resolved"
+    ],
+    "examples": [
+      "resolvectl query github.com"
+    ]
+  },
+  {
+    "id": "net-tailscale",
+    "category": "Networking, Ports & DNS",
+    "title": "tailscale: Check mesh VPN status, peers & ping",
+    "summary": "Inspect connected Tailscale nodes, exit nodes, and direct vs DERP-relayed peer latency.",
+    "linux": "tailscale status && tailscale ping <peer>",
+    "macos": "tailscale status && tailscale ping <peer>",
+    "windowsPs": "tailscale status; tailscale ping <peer>",
+    "windowsCmd": "tailscale status",
+    "flags": [
+      "tailscale ip -4: print your Tailnet IPv4",
+      "tailscale netcheck: inspect NAT & DERP latency"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "tailscale",
+      "vpn",
+      "mesh",
+      "wireguard"
+    ],
+    "examples": [
+      "tailscale status"
+    ],
+    "pkgRef": "pkg-tailscale"
+  },
+  {
+    "id": "git-worktree",
+    "category": "Git & GitHub CLI",
+    "title": "git worktree: Work on multiple branches simultaneously",
+    "summary": "Check out a second branch into a sibling folder so builds/tests or AI agents run in parallel without stashing.",
+    "linux": "git worktree add ../wt-fix -b fix/issue main  # list: git worktree list",
+    "macos": "git worktree add ../wt-fix -b fix/issue main  # list: git worktree list",
+    "windowsPs": "git worktree add ..\\wt-fix -b fix/issue main; git worktree list",
+    "windowsCmd": "git worktree add ..\\wt-fix -b fix/issue main",
+    "flags": [
+      "git worktree remove <path>: clean up finished worktree",
+      "git worktree prune: purge stale refs"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "worktree",
+      "parallel",
+      "branches"
+    ],
+    "examples": [
+      "git worktree list"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-commit-amend",
+    "category": "Git & GitHub CLI",
+    "title": "git commit --amend: Fix last unpushed commit",
+    "summary": "Fold forgotten changes or update the commit message of the latest local commit before pushing.",
+    "linux": "git add <file> && git commit --amend --no-edit",
+    "macos": "git add <file> && git commit --amend --no-edit",
+    "windowsPs": "git add '<file>'; git commit --amend --no-edit",
+    "windowsCmd": "git add \"<file>\" && git commit --amend --no-edit",
+    "flags": [
+      "--no-edit: keep existing commit message",
+      "Omit --no-edit to reword the commit message"
+    ],
+    "risk": "elevated",
+    "warning": "Avoid amending commits already pushed to shared branches.",
+    "tags": [
+      "git",
+      "amend",
+      "commit",
+      "message"
+    ],
+    "examples": [
+      "git commit --amend -m 'feat(cli): handle --os auto'"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-cherry-pick",
+    "category": "Git & GitHub CLI",
+    "title": "git cherry-pick: Copy a specific commit onto current branch",
+    "summary": "Apply one targeted commit hash from another branch or reflog cleanly without merging the entire branch.",
+    "linux": "git cherry-pick <sha>",
+    "macos": "git cherry-pick <sha>",
+    "windowsPs": "git cherry-pick <sha>",
+    "windowsCmd": "git cherry-pick <sha>",
+    "flags": [
+      "-n (--no-commit): apply changes to staging area without committing",
+      "--abort: cancel on conflict"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "git",
+      "cherry-pick",
+      "commit",
+      "port"
+    ],
+    "examples": [
+      "git cherry-pick a1b2c3d"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "git-clean",
+    "category": "Git & GitHub CLI",
+    "title": "git clean -nd: Preview & remove untracked files",
+    "summary": "Always dry-run with -n first before removing untracked build artifacts or leftover temporary files.",
+    "linux": "git clean -nd  # execute only after inspecting output: git clean -fd",
+    "macos": "git clean -nd  # execute only after inspecting output: git clean -fd",
+    "windowsPs": "git clean -nd",
+    "windowsCmd": "git clean -nd",
+    "flags": [
+      "-n: DRY RUN (always run first!)",
+      "-d: include untracked directories",
+      "-x: also delete gitignored files (dangerous for .env!)"
+    ],
+    "risk": "destructive",
+    "warning": "git clean -fdx deletes .env and local secret files listed in .gitignore!",
+    "tags": [
+      "git",
+      "git clean",
+      "untracked",
+      "cleanup"
+    ],
+    "examples": [
+      "git clean -nd"
+    ],
+    "pkgRef": "pkg-git"
+  },
+  {
+    "id": "dev-pytest",
+    "category": "Python, Dev & AI CLIs",
+    "title": "pytest: Run & filter Python test suites cleanly",
+    "summary": "Execute targeted tests by keyword (-k), stop at first failure (-x), and inspect print output (-s).",
+    "linux": "PYTHONPATH=src pytest -v -k '<test_name>' -x",
+    "macos": "PYTHONPATH=src pytest -v -k '<test_name>' -x",
+    "windowsPs": "$env:PYTHONPATH='src'; pytest -v -k '<test_name>' -x",
+    "windowsCmd": "set PYTHONPATH=src && pytest -v -k \"<test_name>\" -x",
+    "flags": [
+      "-k expr: filter test names",
+      "-x: stop on first failure",
+      "--lf: rerun only last failed tests",
+      "-q: quiet compact output"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pytest",
+      "python",
+      "tests",
+      "unit"
+    ],
+    "examples": [
+      "PYTHONPATH=src pytest -q --lf"
+    ]
+  },
+  {
+    "id": "dev-ruff",
+    "category": "Python, Dev & AI CLIs",
+    "title": "ruff: Ultra-fast Python linter & code formatter",
+    "summary": "Check style/bugs across src & tests and auto-fix safe imports/formatting in milliseconds.",
+    "linux": "ruff check src tests && ruff format --check src tests",
+    "macos": "ruff check src tests && ruff format --check src tests",
+    "windowsPs": "ruff check src tests; ruff format --check src tests",
+    "windowsCmd": "ruff check src tests",
+    "flags": [
+      "--fix: apply safe automatic lint fixes",
+      "--diff: preview formatting changes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "ruff",
+      "lint",
+      "format",
+      "python"
+    ],
+    "examples": [
+      "uvx ruff check --fix src tests"
+    ]
+  },
+  {
+    "id": "wl-rofi-wofi",
+    "category": "Desktop & Wayland Rice",
+    "title": "rofi / fuzzel: Test Wayland app launcher & dmenu scripts",
+    "summary": "Launch interactive dmenu filters or inspect desktop entry launching cleanly on Hyprland/niri.",
+    "linux": "printf 'Option A\\nOption B\\nOption C' | rofi -dmenu -p 'Pick'  # or fuzzel --dmenu",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "rofi -show drun: open application launcher",
+      "-dmenu: turn stdin lines into selectable menu"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "rofi",
+      "wofi",
+      "fuzzel",
+      "dmenu",
+      "wayland"
+    ],
+    "examples": [
+      "fuzzel --dmenu < choices.txt"
+    ],
+    "pkgRef": "pkg-hyprland"
+  },
+  {
+    "id": "wl-fc-list",
+    "category": "Desktop & Wayland Rice",
+    "title": "fc-list / fc-cache: Verify installed fonts & rebuild cache",
+    "summary": "Confirm Nerd Fonts, monospace, and serif font families are registered after copying fonts to ~/.local/share/fonts.",
+    "linux": "fc-cache -fv && fc-list : family | sort -u | grep -iE 'plex|mono|nerd|serif'",
+    "macos": "atsutil databases -removeUser && system_profiler SPFontsDataType | grep 'Full Name:' | head -n 30",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "fc-match monospace: check which font resolves as default monospace"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "fc-list",
+      "fc-cache",
+      "fonts",
+      "nerd font"
+    ],
+    "examples": [
+      "fc-match 'IBM Plex Sans'"
+    ]
+  },
+  {
+    "id": "wl-xdg-mime",
+    "category": "Desktop & Wayland Rice",
+    "title": "xdg-mime / xdg-open: Open files & inspect default apps",
+    "summary": "Launch any URL/file with your default desktop app or fix which browser/editor handles a MIME type.",
+    "linux": "xdg-open <file_or_url>  # check default: xdg-mime query default x-scheme-handler/https",
+    "macos": "open <file_or_url>  # reveal in Finder: open -R <file>",
+    "windowsPs": "Start-Process '<file_or_url>'",
+    "windowsCmd": "start \"\" \"<file_or_url>\"",
+    "flags": [
+      "xdg-mime default <desktop_file> <mime>: set persistent default app handler"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "xdg-open",
+      "xdg-mime",
+      "default app",
+      "open"
+    ],
+    "examples": [
+      "xdg-open .",
+      "xdg-mime query default text/plain"
+    ]
+  },
+  {
+    "id": "mac-caffeinate-open",
+    "category": "Desktop & Wayland Rice",
+    "title": "caffeinate: Keep macOS awake during long builds/downloads",
+    "summary": "Prevent Mac display or system sleep until a specific PID exits or for N seconds.",
+    "linux": "",
+    "macos": "caffeinate -dims -t 3600  # while cmd runs: caffeinate -dims <command>",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "-d: prevent display sleep",
+      "-i: prevent system idle sleep",
+      "-w <pid>: stay awake until PID finishes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "caffeinate",
+      "macos",
+      "sleep",
+      "awake"
+    ],
+    "examples": [
+      "caffeinate -i uv run pytest"
+    ]
+  },
+  {
+    "id": "win-wsl-manage",
+    "category": "Containers & Virtualization",
+    "title": "wsl: Manage Windows Subsystem for Linux distros",
+    "summary": "List installed WSL2 distributions, launch a shell, check kernel status, or shut down WSL cleanly to reclaim RAM.",
+    "linux": "",
+    "macos": "",
+    "windowsPs": "wsl --list --verbose  # update: wsl --update  # shutdown: wsl --shutdown",
+    "windowsCmd": "wsl --list --verbose && wsl --status",
+    "flags": [
+      "--list --verbose: show distro name, running state, and WSL1/WSL2 version",
+      "--shutdown: stop WSL VM immediately"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "wsl",
+      "wsl2",
+      "windows",
+      "linux",
+      "ubuntu"
+    ],
+    "examples": [
+      "wsl -d Ubuntu -- bash -lc 'uname -r && free -h'"
+    ]
+  },
+  {
+    "id": "sec-base64",
+    "category": "Security, TLS & Checksums",
+    "title": "base64: Encode or decode Base64 strings & payloads",
+    "summary": "Decode JWT segments, Kubernetes Secrets, or encode binary configs cleanly without line wrapping (-w0).",
+    "linux": "echo -n '<text>' | base64 -w0  # decode: echo '<b64>' | base64 -d",
+    "macos": "echo -n '<text>' | base64  # decode: echo '<b64>' | base64 -D",
+    "windowsPs": "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<text>'))",
+    "windowsCmd": "",
+    "flags": [
+      "-w0 (GNU): single-line output without 76-char line breaks",
+      "-d / -D: decode Base64 back to original bytes"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "base64",
+      "encode",
+      "decode",
+      "jwt"
+    ],
+    "examples": [
+      "printf 'hello' | base64 && printf 'aGVsbG8=' | base64 -d"
+    ]
+  },
+  {
+    "id": "sys-dmesg-boot",
+    "category": "System Info & Logs",
+    "title": "systemd-analyze: Measure Linux boot & service startup time",
+    "summary": "Pinpoint which kernel step or slow systemd unit adds seconds to boot.",
+    "linux": "systemd-analyze && systemd-analyze blame | head -n 15",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "critical-chain: show sequential blocking startup dependencies"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "systemd-analyze",
+      "boot time",
+      "blame",
+      "performance"
+    ],
+    "examples": [
+      "systemd-analyze critical-chain"
+    ],
+    "pkgRef": "pkg-systemd"
+  },
+  {
+    "id": "dsk-btrfs-usage",
+    "category": "Disk, Storage & Mounts",
+    "title": "btrfs filesystem usage: Inspect true Btrfs space & snapshots",
+    "summary": "Check real allocated vs unallocated Btrfs metadata/data chunks (more accurate than df on Btrfs!).",
+    "linux": "sudo btrfs filesystem usage /  # snapshots: sudo snapper list",
+    "macos": "",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "df can misreport free space when Btrfs metadata chunks fill up; btrfs filesystem usage shows exact allocation"
+    ],
+    "risk": "elevated",
+    "warning": "",
+    "tags": [
+      "btrfs",
+      "snapper",
+      "snapshots",
+      "disk",
+      "cachyos"
+    ],
+    "examples": [
+      "sudo btrfs filesystem df /"
+    ],
+    "pkgRef": "pkg-btrfs"
+  },
+  {
+    "id": "net-curl-post",
+    "category": "Networking, Ports & DNS",
+    "title": "curl -X POST: Send JSON payloads & inspect response",
+    "summary": "Test REST APIs with Content-Type: application/json headers, bearer auth, and formatted jq output.",
+    "linux": "curl -sS -X POST -H 'Content-Type: application/json' -d '{\"key\":\"val\"}' <url> | jq .",
+    "macos": "curl -sS -X POST -H 'Content-Type: application/json' -d '{\"key\":\"val\"}' <url> | jq .",
+    "windowsPs": "Invoke-RestMethod -Uri '<url>' -Method Post -ContentType 'application/json' -Body '{\"key\":\"val\"}'",
+    "windowsCmd": "curl.exe -sS -X POST -H \"Content-Type: application/json\" -d \"{\\\"key\\\":\\\"val\\\"}\" \"<url>\"",
+    "flags": [
+      "-d @payload.json: read JSON body from file cleanly",
+      "-H 'Authorization: Bearer ...': pass auth header"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "curl",
+      "post",
+      "json",
+      "api",
+      "rest"
+    ],
+    "examples": [
+      "curl -sS -X POST -H 'Content-Type: application/json' -d @req.json http://127.0.0.1:8765/api/commands/favorite"
+    ]
+  },
+  {
+    "id": "env-shell-shortcuts",
+    "category": "Linux Essentials & Beginners",
+    "title": "Terminal editing shortcuts (Ctrl+A/E/W/U/K/R/C/Z)",
+    "summary": "Essential readline line-editing and process signals that work inside bash, zsh, and Python REPLs.",
+    "linux": "stty -a && bind -P 2>/dev/null | head -n 20  # Ctrl+A start | Ctrl+E end | Ctrl+W del word | Ctrl+R search",
+    "macos": "stty -a && bindkey 2>/dev/null | head -n 20  # Ctrl+A start | Ctrl+E end | Ctrl+W del word | Ctrl+R search",
+    "windowsPs": "",
+    "windowsCmd": "",
+    "flags": [
+      "Alt+B / Alt+F: jump word backward/forward",
+      "Ctrl+L: clear screen keeping typed line"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "shortcuts",
+      "ctrl+c",
+      "ctrl+r",
+      "ctrl+a",
+      "readline",
+      "beginner"
+    ],
+    "examples": [
+      "Ctrl+R then type 'pytest' to recall last test run"
+    ]
+  },
+  {
+    "id": "env-redirection",
+    "category": "Linux Essentials & Beginners",
+    "title": "Pipes & Redirection (|, >, >>, 2>&1, /dev/null)",
+    "summary": "Chain command outputs, overwrite or append to files, combine stderr+stdout, or silence noisy output.",
+    "linux": "<cmd1> | <cmd2>  # overwrite: > out.txt  # append: >> out.txt  # merge err: 2>&1  # silence: >/dev/null 2>&1",
+    "macos": "<cmd1> | <cmd2>  # overwrite: > out.txt  # append: >> out.txt  # merge err: 2>&1  # silence: >/dev/null 2>&1",
+    "windowsPs": "<cmd1> | <cmd2>  # overwrite: > out.txt  # append: >> out.txt  # merge err: *>&1  # silence: *> $null",
+    "windowsCmd": "<cmd1> | <cmd2>  & REM merge err: > out.txt 2>&1  & REM silence: >nul 2>&1",
+    "flags": [
+      "FD 1 = stdout, FD 2 = stderr",
+      "Order matters: > file.log 2>&1 redirects stderr into file.log too"
+    ],
+    "risk": "safe",
+    "warning": "",
+    "tags": [
+      "pipe",
+      "redirect",
+      "stderr",
+      "stdout",
+      "dev/null",
+      "beginner"
+    ],
+    "examples": [
+      "python3 build.py > build.log 2>&1"
     ]
   }
 ]

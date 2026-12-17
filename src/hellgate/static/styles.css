@@ -3445,6 +3445,12 @@ html.hg-gate-part .gate-keystone-wrap {
   flex-wrap: wrap;
 }
 
+.cmd-os-select {
+  width: auto;
+  min-width: 196px;
+  flex-shrink: 0;
+}
+
 .cmd-os-seg {
   display: inline-flex;
   flex-wrap: wrap;
@@ -3481,6 +3487,16 @@ html.hg-gate-part .gate-keystone-wrap {
   font-size: 16px;
   line-height: 1.3;
   letter-spacing: -0.01em;
+}
+
+.cmd-single-row {
+  background: rgba(12, 11, 11, 0.56);
+  border-radius: 8px;
+  padding: 9px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
 }
 
 .cmd-os-stack {
@@ -3557,8 +3573,7 @@ html.hg-gate-part .gate-keystone-wrap {
 }
 
 .cmd-details-box {
-  background: var(--bg-deep);
-  border: 1px solid var(--border);
+  background: rgba(12, 11, 11, 0.56);
   border-radius: 8px;
   padding: 10px 12px;
   display: flex;
@@ -3855,6 +3870,9 @@ html.hg-gate-part .gate-keystone-wrap {
   .gs-step { border-left: none; border-top: 1px solid var(--border); padding: 12px 4px; }
   .gs-step:first-child { border-top: none; padding-top: 4px; }
   .cmd-os-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cmd-os-select { flex: 1 1 220px; min-width: 0; max-width: 100%; }
+  #cmd-risk-filter { flex: 1 1 140px; min-width: 0; max-width: 100%; }
+  .cmd-single-row .btn.sm { min-width: 56px; }
   .graph-canvas-card { height: 500px; }
   .graph-side-card { height: 460px; }
   .graph-studio.is-fullscreen { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
@@ -3869,10 +3887,10 @@ html.hg-gate-part .gate-keystone-wrap {
   .vault-workbench.is-fullscreen .vault-tree-pane { height: 240px; }
   .vault-workbench.is-fullscreen .vault-reader-pane { height: auto; min-height: 0; }
   .vault-workbench.is-fullscreen .vault-reader-scroll { padding: 18px 16px 32px; }
-  .btn, .btn.sm, .status-toggle, .subtab, .day-pill, .seg-btn, .vault-cats .chip, input[type="text"], input[type="password"], input[type="date"], input[type="number"], select {
+  .btn, .btn.sm, .status-toggle, .subtab, .day-pill, .seg-btn, .vault-cats .chip, #cmd-cat-pills .chip, input[type="text"], input[type="password"], input[type="date"], input[type="number"], select {
     min-height: 44px;
   }
-  .vault-cats .chip { display: inline-flex; align-items: center; }
+  .vault-cats .chip, #cmd-cat-pills .chip { display: inline-flex; align-items: center; }
   .seg-group {
     width: 100%;
     display: grid;
@@ -3880,7 +3898,7 @@ html.hg-gate-part .gate-keystone-wrap {
     gap: 8px;
     padding: 6px;
   }
-  .cmd-os-seg {
+  #cmd-view-seg, .cmd-os-seg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .vault-reader-head .seg-group {

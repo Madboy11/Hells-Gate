@@ -17,7 +17,7 @@ let VAULT_VIEW = "reader";
 let LAUNCH_CWD = "";
 let CWD_MODAL_DIR = "~";
 let PENDING_LAUNCH = null;
-let CMD_OS = "all";
+let CMD_OS = "auto";
 let CMD_CAT = "all";
 let CMD_FAVS = false;
 let CMD_VIEW = "commands";
@@ -66,9 +66,9 @@ const TAB_HEADERS = {
     sub: "Browse Markdown vaults, Canvas diagrams, and queued web clippings",
   },
   commands: {
-    eyebrow: "Linux · macOS · Windows",
+    eyebrow: "Host-OS command studio",
     title: "Command dictionary",
-    sub: "Cross-OS command reference, custom snippets, safety flags, and plugin command packs",
+    sub: "Everyday host-OS commands, custom snippets, safety flags, and clickable package playbooks",
   },
   agents: {
     eyebrow: "Multi-account foundry",
@@ -528,9 +528,9 @@ function getGuideSpec(tabId) {
       steps: [
         {
           num: "01",
-          title: "Compare shells or explore 33 package suites",
-          desc: "Switch between Linux, macOS, PowerShell, Win CMD, or open Packages & tools to inspect full install-to-uninstall playbooks.",
-          done: CMD_OS !== "all" || CMD_VIEW === "packages",
+          title: "Explore host commands or package suites",
+          desc: "Browse auto-detected host OS commands, switch OS in the dropdown if needed, or open Packages & tools for full playbooks.",
+          done: CMD_OS !== "auto" || CMD_VIEW === "packages",
           btnLabel: "Open Package Playbooks",
           targetSel: "#pkg-cards-grid",
           onClick: () => spotlightTarget("#pkg-cards-grid", () => {
@@ -913,8 +913,6 @@ function renderAll() {
   document.getElementById("nav-ov").textContent = `${pathways.length}p`;
   document.getElementById("nav-study").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
   document.getElementById("nav-raw").textContent = String(STATE.totalRaw || 0);
-  const navCmds = document.getElementById("nav-cmds");
-  if (navCmds) navCmds.textContent = String((STATE.commands && STATE.commands.total) || 0);
   document.getElementById("nav-agents").textContent = `${connPlats.length}/${installedPlats.length}`;
   document.getElementById("nav-port").textContent = String(STATE.system.port);
 
@@ -4116,30 +4114,52 @@ function openPkgModalById(pkgId) {
   modal.style.display = "flex";
 }
 
+const CMD_OS_LABELS = {
+  linux: "Linux",
+  macos: "macOS",
+  windowsPs: "Win PowerShell",
+  windowsCmd: "Win CMD",
+};
+
+function hasRealCmd(val) {
+  const s = String(val || "").trim();
+  return Boolean(s) && !s.startsWith("#") && !/^rem(?:\s|$)/i.test(s);
+}
+
 function renderCommandsTab() {
   const host = document.getElementById("cmd-cards-grid");
   const pkgHost = document.getElementById("pkg-cards-grid");
   const catBox = document.getElementById("cmd-cat-pills");
   const totalLbl = document.getElementById("cmd-total-count");
-  const osSeg = document.getElementById("cmd-os-seg");
-  if (!host || !catBox) return;
+  const osSelect = document.getElementById("cmd-os-select");
 
   const pack = (STATE && STATE.commands) || { hostOs: "linux", categories: [], packageCategories: [], total: 0, commands: [], packages: [] };
+  const hostOs = pack.hostOs || "linux";
+  const activeOs = (!CMD_OS || CMD_OS === "auto") ? hostOs : CMD_OS;
   const allCmds = pack.commands || [];
   const allPkgs = pack.packages || [];
-  const rawCats = CMD_VIEW === "packages" ? (pack.packageCategories || []) : (pack.categories || []);
+  const osEligibleCmds = activeOs === "all" ? allCmds : allCmds.filter(it => hasRealCmd(it[activeOs]));
+  const navCmds = document.getElementById("nav-cmds");
+  if (navCmds) navCmds.textContent = String(osEligibleCmds.length);
+  if (!host || !catBox) return;
+  const rawCats = CMD_VIEW === "packages"
+    ? (pack.packageCategories || [])
+    : (activeOs === "all"
+        ? (pack.categories || [])
+        : (pack.categories || []).filter(cat => osEligibleCmds.some(it => it.category === cat)));
   const cats = ["all", ...rawCats];
   if (CMD_CAT !== "all" && !cats.includes(CMD_CAT)) CMD_CAT = "all";
 
-  if (totalLbl) {
-    totalLbl.textContent = CMD_VIEW === "packages"
-      ? `${allPkgs.length} packages (${allCmds.length} commands)`
-      : `${allCmds.length} commands · ${allPkgs.length} packages`;
+  if (osSelect) {
+    osSelect.style.display = CMD_VIEW === "packages" ? "none" : "inline-block";
+    const autoOpt = osSelect.querySelector('option[value="auto"]');
+    if (autoOpt) autoOpt.textContent = `Host OS: ${CMD_OS_LABELS[hostOs] || hostOs} (detected)`;
+    if (osSelect.value !== CMD_OS) osSelect.value = CMD_OS;
   }
+
   document.querySelectorAll("#cmd-view-seg [data-cmdview]").forEach(b => {
     b.classList.toggle("active", b.dataset.cmdview === CMD_VIEW);
   });
-  if (osSeg) osSeg.style.display = CMD_VIEW === "packages" ? "none" : "inline-flex";
 
   clearNode(catBox);
   cats.forEach(c => {
@@ -4176,6 +4196,9 @@ function renderCommandsTab() {
       }
       return true;
     });
+    if (totalLbl) {
+      totalLbl.textContent = `${filteredPkgs.length} of ${allPkgs.length} packages · ${osEligibleCmds.length} ${CMD_OS_LABELS[activeOs] || "OS"} cmds`;
+    }
     clearNode(pkgHost);
     if (!filteredPkgs.length) {
       pkgHost.appendChild(el("div", { className: "card", style: "grid-column:1 / -1;" }, [
@@ -4225,17 +4248,23 @@ function renderCommandsTab() {
   host.style.display = "grid";
   if (pkgHost) pkgHost.style.display = "none";
 
-  const filtered = allCmds.filter(it => {
+  const filtered = osEligibleCmds.filter(it => {
     if (CMD_CAT !== "all" && it.category !== CMD_CAT) return false;
     if (CMD_FAVS && !it.favorite) return false;
     if (riskF !== "all" && it.risk !== riskF) return false;
-    if (CMD_OS !== "all" && !it[CMD_OS]) return false;
     if (q) {
       const hay = [it.id, it.category, it.title, it.summary, it.linux, it.macos, it.windowsPs, it.windowsCmd, it.tips || "", ...(it.examples || []), ...(it.tags || []), ...(it.flags || [])].join(" ").toLowerCase();
       if (!q.split(/\s+/).every(tok => !tok || hay.includes(tok))) return false;
     }
     return true;
   });
+
+  if (totalLbl) {
+    const scopeLbl = activeOs === "all" ? "commands (all OS)" : `${CMD_OS_LABELS[activeOs] || activeOs} commands`;
+    totalLbl.textContent = filtered.length === osEligibleCmds.length
+      ? `${osEligibleCmds.length} ${scopeLbl} · ${allPkgs.length} packages`
+      : `${filtered.length} of ${osEligibleCmds.length} ${scopeLbl} · ${allPkgs.length} packages`;
+  }
 
   clearNode(host);
   if (filtered.length === 0) {
@@ -4253,10 +4282,36 @@ function renderCommandsTab() {
   ];
 
   filtered.forEach(it => {
-    const visibleOs = CMD_OS === "all" ? osRowsMeta.filter(o => Boolean(it[o.key])) : osRowsMeta.filter(o => o.key === CMD_OS && Boolean(it[o.key]));
+    const visibleOs = osRowsMeta.filter(o => hasRealCmd(it[o.key]));
     const riskCls = it.risk === "destructive" ? "warn" : (it.risk === "elevated" ? "" : "ok");
     const hasDetails = Boolean((it.examples && it.examples.length) || it.tips || it.pkgRef);
     const isExpanded = EXPANDED_CMDS.has(it.id);
+    const cmdRowBlock = activeOs === "all"
+      ? (visibleOs.length
+          ? el("div", { className: "cmd-os-stack" }, visibleOs.map(o =>
+              el("div", { className: `cmd-os-row ${hostOs === o.key ? "is-host" : ""}` }, [
+                el("span", { className: "cmd-os-tag", textContent: hostOs === o.key ? `${o.label} *` : o.label }),
+                el("pre", { className: "cmd-code", textContent: it[o.key] }),
+                el("button", {
+                  type: "button",
+                  className: "btn sm",
+                  textContent: "Copy",
+                  ariaLabel: `Copy ${o.label} command for ${it.title}`,
+                  onClick: () => safeAction(() => copyCmdText(it[o.key], o.label)),
+                }),
+              ])
+            ))
+          : null)
+      : el("div", { className: "cmd-single-row" }, [
+          el("pre", { className: "cmd-code", textContent: it[activeOs] }),
+          el("button", {
+            type: "button",
+            className: "btn sm",
+            textContent: "Copy",
+            ariaLabel: `Copy command for ${it.title}`,
+            onClick: () => safeAction(() => copyCmdText(it[activeOs], CMD_OS_LABELS[activeOs] || activeOs)),
+          }),
+        ]);
 
     host.appendChild(
       el("article", { className: "cmd-card" }, [
@@ -4307,18 +4362,7 @@ function renderCommandsTab() {
         ]),
         it.summary ? el("p", { className: "card-desc", style: "margin-bottom:0;", textContent: it.summary }) : null,
         it.warning ? el("div", { className: "cmd-warn-note", textContent: `Caution: ${it.warning}` }) : null,
-        el("div", { className: "cmd-os-stack" }, visibleOs.map(o =>
-          el("div", { className: `cmd-os-row ${pack.hostOs === o.key ? "is-host" : ""}` }, [
-            el("span", { className: "cmd-os-tag", textContent: pack.hostOs === o.key ? `${o.label} *` : o.label }),
-            el("pre", { className: "cmd-code", textContent: it[o.key] }),
-            el("button", {
-              type: "button",
-              className: "btn sm",
-              textContent: "Copy",
-              onClick: () => safeAction(() => copyCmdText(it[o.key], o.label)),
-            }),
-          ])
-        )),
+        cmdRowBlock,
         (it.flags && it.flags.length > 0)
           ? el("div", { className: "cmd-flags" }, it.flags.map(fl => el("span", { className: "cmd-flag-chip", textContent: fl })))
           : null,
@@ -5300,12 +5344,9 @@ function wireStaticListeners() {
     await apiPost("/api/commands/favorite", { id: ACTIVE_PKG_ID });
     await refreshState();
   }));
-  document.querySelectorAll("#cmd-os-seg [data-cmdos]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      CMD_OS = btn.dataset.cmdos || "all";
-      document.querySelectorAll("#cmd-os-seg [data-cmdos]").forEach(b => b.classList.toggle("active", b === btn));
-      renderCommandsTab();
-    });
+  document.getElementById("cmd-os-select")?.addEventListener("change", ev => {
+    CMD_OS = ev.currentTarget.value || "auto";
+    renderCommandsTab();
   });
   document.getElementById("cmd-search")?.addEventListener("input", renderCommandsTab);
   document.getElementById("cmd-risk-filter")?.addEventListener("change", renderCommandsTab);

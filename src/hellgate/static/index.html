@@ -900,8 +900,8 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2>Linux · macOS · Windows command &amp; package directory</h2>
-            <p class="card-desc" style="margin-bottom:0;">Full OS commands, Linux essentials, and clickable install-to-uninstall package playbooks (<span class="count-mono" id="cmd-total-count">0 entries</span>)</p>
+            <h2>Command &amp; package directory</h2>
+            <p class="card-desc" style="margin-bottom:0;">Everyday host-OS commands and clickable install-to-uninstall package playbooks (<span class="count-mono" id="cmd-total-count">0 entries</span>)</p>
           </div>
           <div class="row-actions">
             <div class="seg-group" id="cmd-view-seg" role="tablist" aria-label="Dictionary mode">
@@ -913,17 +913,18 @@
         </div>
 
         <div class="cmd-controls-row">
-          <div class="seg-group cmd-os-seg" id="cmd-os-seg" role="tablist" aria-label="Target operating system">
-            <button type="button" class="seg-btn active" data-cmdos="all">All OS</button>
-            <button type="button" class="seg-btn" data-cmdos="linux">Linux</button>
-            <button type="button" class="seg-btn" data-cmdos="macos">macOS</button>
-            <button type="button" class="seg-btn" data-cmdos="windowsPs">PowerShell</button>
-            <button type="button" class="seg-btn" data-cmdos="windowsCmd">Win CMD</button>
-          </div>
           <div class="input-icon-wrap" style="flex:1;min-width:200px;">
             <svg class="ico input-ico"><use href="#i-search"/></svg>
-            <input type="text" id="cmd-search" placeholder="Search commands, flags, or tasks (press '/')" aria-label="Search commands">
+            <input type="text" id="cmd-search" placeholder="Search commands, flags, or tasks (/)" aria-label="Search commands">
           </div>
+          <select id="cmd-os-select" class="cmd-os-select" aria-label="Target operating system">
+            <option value="auto">Host OS: Linux (detected)</option>
+            <option value="linux">Linux</option>
+            <option value="macos">macOS</option>
+            <option value="windowsPs">Win PowerShell</option>
+            <option value="windowsCmd">Win CMD</option>
+            <option value="all">Compare all OS</option>
+          </select>
           <select id="cmd-risk-filter" style="width:auto;min-width:130px;" aria-label="Filter by risk level">
             <option value="all">All risk levels</option>
             <option value="safe">Safe only</option>

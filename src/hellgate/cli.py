@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .commands import _has_real_cmd
 from .config import load_settings, resolve_paths
 from .migrate import migrate_gate_studio
 from .plugins import scaffold_plugin, validate_plugin_dir
@@ -111,7 +112,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     s_cmd = sub.add_parser("cmd", help="Search the cross-platform Linux / macOS / Windows Command & Package Directory")
     s_cmd.add_argument("query", nargs="?", default="", help="Search terms, command name, or package")
-    s_cmd.add_argument("--os", dest="os_filter", default="all", choices=["all", "linux", "macos", "windowsPs", "windowsCmd"])
+    s_cmd.add_argument(
+        "--os",
+        dest="os_filter",
+        default="auto",
+        choices=["auto", "all", "linux", "macos", "windowsPs", "windowsCmd"],
+        help="Target OS filter (default: auto-detected host OS; use 'all' to compare all OSes)",
+    )
     s_cmd.add_argument("--cat", default="", help="Filter by category")
     s_cmd.add_argument("--packages", action="store_true", help="List Linux & cross-OS package playbooks")
     s_cmd.add_argument("--pkg", default="", help="Print full Install-to-Uninstall playbook for a package ID or name")
@@ -366,17 +373,22 @@ def main(argv: list[str] | None = None) -> int:
                 st_str = "installed" if pk["installed"] else "not detected"
                 print(f"{pk['id']:<20} {pk['name']:<32} [{st_str}] ({pk['commandCount']} cmds) — {pk['category']}")
             return 0
-        print(f"Matched {res['matched']}/{res['total']} command(s) (host={res['hostOs']}):\n")
+        active_os = str(res.get("osFilter") or (res["hostOs"] if args.os_filter == "auto" else args.os_filter))
+        os_labels = [
+            ("linux", "Linux"),
+            ("macos", "macOS"),
+            ("windowsPs", "Win PS"),
+            ("windowsCmd", "Win CMD"),
+        ]
+        print(f"Matched {res['matched']}/{res['total']} command(s) (os={active_os}, host={res['hostOs']}):\n")
         for it in res["commands"][:25]:
             print(f"[{it['category']}] {it['title']} ({it['risk']})")
-            if it["linux"]:
-                print(f"  Linux:      {it['linux']}")
-            if it["macos"]:
-                print(f"  macOS:      {it['macos']}")
-            if it["windowsPs"]:
-                print(f"  Win PS:     {it['windowsPs']}")
-            if it["windowsCmd"]:
-                print(f"  Win CMD:    {it['windowsCmd']}")
+            for key, lbl in os_labels:
+                if active_os != "all" and key != active_os:
+                    continue
+                val = str(it.get(key) or "").strip()
+                if val and (active_os == "all" or _has_real_cmd(val)):
+                    print(f"  {lbl + ':':<11} {val}")
             print()
         return 0
 
