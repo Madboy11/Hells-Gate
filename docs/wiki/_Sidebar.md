@@ -10,8 +10,9 @@
 - [Plugin Development Kit (SDK v1)](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit)
 - [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory)
 
-**Repository**
+**Repository & Support**
 
 - [README](https://github.com/Madboy11/Hells-Gate/blob/main/README.md)
 - [All Docs (`docs/`)](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md)
 - [Report Issue / Feedback](https://github.com/Madboy11/Hells-Gate/issues/new/choose)
+- [Buy Me a Coffee (Madboy11)](https://buymeacoffee.com/Madboy11)

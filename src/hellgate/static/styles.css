@@ -346,10 +346,66 @@ kbd {
 /* ── MAIN WORKSPACE ────────────────────────────────────────────────────── */
 
 main {
-  padding: 28px 36px 56px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 28px 36px 28px;
   max-width: 1480px;
   width: 100%;
   min-width: 0;
+}
+
+.app-footer {
+  margin-top: auto;
+  padding-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.app-footer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.app-footer-meta strong {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.app-footer-text-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 150ms var(--ease);
+}
+
+.app-footer-text-link:hover {
+  color: var(--accent);
+}
+
+.app-footer-coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  border-color: var(--border-accent);
+  color: var(--text);
+}
+
+.app-footer-coffee .ico {
+  color: var(--accent);
+}
+
+.app-footer-coffee:hover {
+  border-color: var(--accent);
+  background: rgba(234, 98, 44, 0.12);
 }
 
 .page-head {
@@ -2760,12 +2816,17 @@ pre.log-view {
 
 .section.active {
   display: block;
+  margin-bottom: 28px;
   animation: sectionFade 220ms var(--ease) both;
 }
 
 html.hg-reader-fs .section.active {
   animation: none;
   transform: none;
+}
+
+html.hg-reader-fs .app-footer {
+  display: none;
 }
 
 @keyframes sectionFade {
@@ -4189,7 +4250,8 @@ html.hg-gate-part .gate-keystone-wrap {
   .cmd-single-row .btn.sm { min-width: 56px; }
   .pkg-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .pkg-detail-aside { padding-left: 0; border-left: none; padding-top: 18px; border-top: 1px solid var(--border); }
-  #pkg-detail-page .chip, .pkg-related-link { min-height: 44px; display: inline-flex; align-items: center; }
+  #pkg-detail-page .chip, .pkg-related-link, .app-footer-text-link, .app-footer-coffee { min-height: 44px; display: inline-flex; align-items: center; }
+  .section.active { margin-bottom: 24px; }
   .graph-canvas-card { height: 500px; }
   .graph-side-card { height: 460px; }
   .graph-studio.is-fullscreen { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }

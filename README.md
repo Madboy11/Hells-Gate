@@ -190,3 +190,15 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for 
 
 - **Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
 - Released under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](LICENSE)): free for personal, academic, and internal operational use and customization; redistributions and derivative forks must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) intact, list **MadBoy11** prominently first, and never redistribute rebranded copies under another author's name.
+
+---
+
+<div align="center">
+
+<a href="https://buymeacoffee.com/Madboy11">
+  <img src="https://img.shields.io/badge/Buy_Me_a_Coffee-Madboy11-EA622C?style=for-the-badge&logo=buy-me-a-coffee&logoColor=EFEAE4" alt="Buy Me a Coffee for Madboy11" />
+</a>
+
+<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a> &middot; <a href="https://buymeacoffee.com/Madboy11">Support on Buy Me a Coffee</a></sub>
+
+</div>

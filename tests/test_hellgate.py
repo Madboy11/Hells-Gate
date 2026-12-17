@@ -1153,6 +1153,19 @@ class HellGateTests(unittest.TestCase):
             self.assertEqual(cli.main(["--root", str(self.root), "plugin", "install", "git-worktree-flow", "--json"]), 0)
             self.assertEqual(cli.main(["--root", str(self.root), "plugin", "remove", "git-worktree-flow"]), 0)
 
+    def test_buy_me_a_coffee_footer_present(self) -> None:
+        html = Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "index.html"
+        html_txt = html.read_text(encoding="utf-8")
+        self.assertIn('id="app-footer"', html_txt)
+        self.assertIn("https://buymeacoffee.com/Madboy11", html_txt)
+        self.assertIn("#i-coffee", html_txt)
+
+        root = Path(__file__).resolve().parents[1]
+        self.assertIn("buy_me_a_coffee: Madboy11", (root / ".github" / "FUNDING.yml").read_text(encoding="utf-8"))
+        self.assertIn("https://buymeacoffee.com/Madboy11", (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("https://buymeacoffee.com/Madboy11", (root / "docs" / "wiki" / "Home.md").read_text(encoding="utf-8"))
+        self.assertIn("https://buymeacoffee.com/Madboy11", (root / "docs" / "wiki" / "_Sidebar.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

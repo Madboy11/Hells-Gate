@@ -15,6 +15,13 @@ authors = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/Madboy11/Hells-Gate"
+Repository = "https://github.com/Madboy11/Hells-Gate"
+Documentation = "https://github.com/Madboy11/Hells-Gate/wiki"
+Issues = "https://github.com/Madboy11/Hells-Gate/issues"
+"Buy Me a Coffee" = "https://buymeacoffee.com/Madboy11"
+
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",

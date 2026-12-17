@@ -21,3 +21,13 @@
 - **Clean First Start:** Fresh installs ship cleanly with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
 - **In-App Plugin Store & `+ Add plugin`:** Open **Settings -> Community plugins, Store & SDK** to install verified starters (`docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`, `hello-hellgate-plugin`), refresh remote community registries, or paste any `owner/repo` / `.zip` / local plugin path safely under `python -I` + SHA-256 sandboxing.
 - **Standalone Webapp Mode:** Run `hellgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the Frameless Basalt & Threshold Ember dashboard on a single instance.
+
+---
+
+## Support & Footer
+
+Built and maintained by **MadBoy11** ([GitHub](https://github.com/Madboy11/Hells-Gate)). If **Hell'sGate** saves you time on Linux, macOS, or Windows workflows:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Madboy11-EA622C?style=for-the-badge&logo=buy-me-a-coffee&logoColor=EFEAE4)](https://buymeacoffee.com/Madboy11)
+
+<sub>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki) &middot; [Docs](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) &middot; [Issues &amp; Ideas](https://github.com/Madboy11/Hells-Gate/issues/new/choose) &middot; [Buy Me a Coffee](https://buymeacoffee.com/Madboy11)</sub>
