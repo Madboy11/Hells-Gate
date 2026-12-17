@@ -92,7 +92,7 @@ gh release create v0.2.0 dist/*.whl dist/*.tar.gz \
 
 ---
 
-## 5. GitHub Wiki & Pages
+## 5. GitHub Wiki & Project Website (`website/` + GitHub Pages)
 
 All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pushed to `https://github.com/Madboy11/Hells-Gate/wiki` by [`.github/workflows/wiki-sync.yml`](../.github/workflows/wiki-sync.yml) on commits to `main`:
 
@@ -102,15 +102,17 @@ All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pus
 All primary documentation also lives cleanly in Markdown on `main`:
 - [`README.md`](../README.md) — Install commands, overview, architecture & CLI reference
 - [`docs/BRANDING.md`](BRANDING.md) — Core Split-Portal mark, palette HEX codes & variants
-- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, Store distribution, `hellgate plugin install|init|validate`
+- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, **`ui:theme`** token rules, Store distribution, `hellgate plugin install|init|validate`
 - [`docs/SECURITY.md`](SECURITY.md) — Loopback CORS/CSRF, keychain secrets, SHA-256 pinning, & zero-PII scrubbing
 - [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/) — Runnable starter plugin
 
-To host docs on a dedicated website via **GitHub Pages** (**Settings -> Pages -> Deploy from a branch -> `main` / `/docs`**), GitHub renders `/docs/*.md` cleanly right at `https://madboy11.github.io/Hells-Gate/`.
+To publish the interactive **Project Website, Docs Portal & Community Plugin Store Browser** (`website/`) at **`https://madboy11.github.io/Hells-Gate/`**:
+1. Open **Settings -> Pages** on GitHub and set **Source** to **GitHub Actions**.
+2. Push to `main` (or trigger **Actions -> Deploy Project Website -> Run workflow**): [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) validates `website/app.js` + `assets/community-plugins.json`, detects cleanly whether GitHub Pages is active on the repo, and deploys `website/` via `actions/upload-pages-artifact@v3` + `actions/deploy-pages@v4`.
 
 ---
 
 ## 6. Community Plugin Store & Licensing Policy
 
 - **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** first with the full license preserved.
-- **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) so all Hell'sGate users see it inside **Settings -> Plugin store** or install cleanly via **+ Add plugin** / `hellgate plugin install owner/repo`.
+- **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) (and syncing `website/assets/community-plugins.json`) so all Hell'sGate users see it inside **Plugins & Store** (`#plugins`, alongside the 5 bundled packs including `desktop-accent-theme`) and on the project website, or install cleanly via **`+ Add plugin`** / `hellgate plugin install owner/repo`.

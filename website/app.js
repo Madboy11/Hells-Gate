@@ -17,12 +17,12 @@
       alt: "Hell'sGate Command & Terminal Help Center showing host-OS auto-filtered everyday commands, search, and Switch OS selector",
     },
     plugins: {
-      src: "./assets/media/settings-sdk.png",
-      alt: "Hell'sGate Community Plugins and Store view displaying curated packs, permission scopes, and sandboxed installation",
+      src: "./assets/media/plugins-store.png",
+      alt: "Hell'sGate Plugins & Store Foundry view displaying the 4-step sandbox pipeline, Desktop Accent Theme, and all 5 Store packs",
     },
     agents: {
       src: "./assets/media/agents-keys.png",
-      alt: "Hell'sGate Agents & Keys tab showing connected CLIs, isolated account quotas, shared history toggle, and API key routing",
+      alt: "Hell'sGate Agents & Keys tab showing connected CLIs, isolated account quotas, auto-failover controls, shared history toggle, and API key routing",
     },
     graph: {
       src: "./assets/media/vault-graph.png",

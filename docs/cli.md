@@ -45,7 +45,7 @@ hellgate serve [--host 127.0.0.1] [--port 8765] [--open]
 ### `hellgate open` & `hellgate toggle`
 
 ```bash
-hellgate open [--tab overview|study|routine|vaults|commands|agents|settings] [--toggle]
+hellgate open [--tab overview|study|routine|vaults|commands|agents|plugins|settings] [--toggle]
 hellgate toggle [--tab ...]
 ```
 
@@ -153,12 +153,12 @@ hellgate plugin enable <plugin_id>
 hellgate plugin disable <plugin_id>
 ```
 
-- `plugin store`: Lists curated & online-refreshed Store packs alongside local installation & trust status.
-- `plugin install`: Safely fetches and validates plugins from Store ID, GitHub `owner/repo` / URL, `.zip` / `.tar.gz`, or local folder before installing (starts disabled until reviewed).
+- `plugin store`: Lists all 5 curated & online-refreshed Store packs (including `desktop-accent-theme` for `ui:theme` OS accent mirroring) alongside local installation & trust status.
+- `plugin install`: Safely fetches and validates plugins from Store ID, GitHub `owner/repo` / URL, `.zip` / `.tar.gz`, or local folder before installing into **Plugins & Store** (`#plugins`; starts disabled until reviewed).
 - `plugin remove`: Uninstalls a plugin folder cleanly and removes its `plugins_state` trust entry.
 - `plugin init`: Scaffolds `hellgate-plugin.json`, `plugin.py`, `commands.json`, `README.md`, and `test_plugin.py`.
-- `plugin validate`: Validates manifest schema & permissions, rejects symlinks/path traversal leaving plugin directory, checks Python AST for sensitive strings/unsafe calls (`eval`, `exec`, `shell=True`, OS credential paths), and executes a `"health"` probe in `python -I`.
-- `plugin enable`: Runs full audit and stores the plugin directory's SHA-256 hash into `plugins_state`. Any subsequent unverified edit on disk flags the plugin `tampered` and blocks execution.
+- `plugin validate`: Validates manifest schema & all 5 permissions (`commands:contribute`, `ui:widget`, `ui:theme`, `hooks:readonly`, `agent:adapter`), rejects symlinks/path traversal leaving plugin directory, checks Python AST for sensitive strings/unsafe calls (`eval`, `exec`, `shell=True`, OS credential paths), and executes a `"health"` probe in `python -I`.
+- `plugin enable`: Runs full audit and stores the plugin directory's SHA-256 hash into `plugins_state` (unlocking `commands`, `widget`, or `ui:theme` capabilities). Any subsequent unverified edit on disk flags the plugin `tampered` and blocks execution.
 
 ---
 

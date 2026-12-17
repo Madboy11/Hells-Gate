@@ -57,3 +57,5 @@ Next recommended reads:
 - [Installation across Linux, macOS, and Windows](installation.md)
 - [Repository structure & module map](structure.md)
 - [CLI manual](cli.md)
+- [Plugin SDK v1, Store & `ui:theme`](PLUGIN_SDK.md)
+- [Project Website & Interactive Docs Portal](../website/index.html) (`https://madboy11.github.io/Hells-Gate/`)

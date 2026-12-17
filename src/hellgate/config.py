@@ -222,7 +222,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
                     seen.append(cleaned)
             cur[k] = seen[:8]
         elif k == "dismissedGuides" and isinstance(v, list):
-            valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "settings"}
+            valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "plugins", "settings"}
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
         elif k in ("crashCollectionEnabled", "shareAgentHistory", "askLaunchDirOnEveryLaunch", "gateIntroEnabled", "rememberLastTab", "syncPathwaysToMarkdown", "obsidianMode", "autoQuotaReclaimOnReset"):
             cur[k] = bool(v)

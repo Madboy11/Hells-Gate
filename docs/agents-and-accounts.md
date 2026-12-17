@@ -57,6 +57,15 @@ When [`agy-cli-manager`](https://zcop.github.io/agy-cli-manager/) is detected al
 - **`TUI dashboard`**: opens `agy-cli-manager` inside a terminal window.
 - **`Set default`**: switches active default profile (`agy-cli-manager use <account>`).
 
+### Automatic Quota Failover & Reset Reclaim
+
+When `agy-cli-manager` is present, the **Auto-Failover & Reset Reclaim** bar inside the Antigravity pool card (`POST /api/agents/failover`) prevents mid-run quota stalls:
+
+- **Auto-switch on quota/reset:** Toggles `switchMode` (`auto` vs `manual`) via `agy-cli-manager switch-mode`.
+- **Candidate strategy:** Choose between `balanced`, `highest-short`, `round-robin`, `consume-first`, and `soonest-reset`.
+- **Auto-reclaim Pro/default after reset (`autoQuotaReclaimOnReset`):** Periodically checks (`autoQuotaCheckIntervalSec`, default `90s`, min `30s`) and automatically switches back to your preferred Pro/default account once its quota cooldown resets — deferring safely without crashing if an active parallel `agy` TUI holds a Linux Secret Service lock.
+- **Headless failover target (`agent:agy:auto`):** Assign any Task Routing slot to `Antigravity Auto-Failover` to execute unattended jobs through `agy-cli-manager exec -- -p <prompt>`.
+
 ### Sharing Main Conversation History Across Parallel Accounts
 
 By default, `agy-cli-manager` isolates both auth tokens **and** chat history across accounts (`conversations/`). To share main conversation threads across all existing and future parallel AGY accounts while still keeping logins isolated:

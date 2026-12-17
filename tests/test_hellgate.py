@@ -5,11 +5,13 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -17,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 from hellgate import cli
-from hellgate.config import resolve_paths
+from hellgate.config import resolve_paths, save_settings
 from hellgate.migrate import migrate_gate_studio
 from hellgate.server import HellGateApp, HellGateRequestHandler
 
@@ -1456,6 +1458,9 @@ class HellGateTests(unittest.TestCase):
             ):
                 self.assertIn(needle, html)
 
+            saved_cfg = save_settings(self.paths, {"dismissedGuides": ["overview", "plugins", "settings"]})
+            self.assertEqual(saved_cfg["dismissedGuides"], ["overview", "plugins", "settings"])
+
             # Confirm #plugins-card lives inside #tab-plugins and NOT inside #tab-settings
             plugins_sec = html.split('<section class="section" id="tab-plugins">', 1)[1].split('<section class="section" id="tab-settings">', 1)[0]
             settings_sec = html.split('<section class="section" id="tab-settings">', 1)[1].split("</main>", 1)[0]
@@ -1835,6 +1840,7 @@ class HellGateTests(unittest.TestCase):
             "assets/brand/hellsgate-app-icon.svg",
             "assets/media/hero-overview.png",
             "assets/media/commands-dict.png",
+            "assets/media/plugins-store.png",
             "assets/media/agents-keys.png",
             "assets/media/vault-graph.png",
         ):
@@ -1855,6 +1861,7 @@ class HellGateTests(unittest.TestCase):
         js = (website / "app.js").read_text(encoding="utf-8")
         self.assertNotIn(".innerHTML", js)
         self.assertIn("FALLBACK_COMMUNITY_REGISTRY", js)
+        self.assertIn("./assets/media/plugins-store.png", js)
         for topic_id in ('id: "quickstart"', 'id: "commands"', 'id: "agents"', 'id: "sdk"', 'id: "security"', 'id: "api"', 'id: "troubleshooting"'):
             self.assertIn(topic_id, js)
 
@@ -1867,6 +1874,60 @@ class HellGateTests(unittest.TestCase):
         self.assertIn("actions/upload-pages-artifact@v3", pages_yml)
         self.assertIn("actions/deploy-pages@v4", pages_yml)
         self.assertIn("/pages", pages_yml)
+
+    def test_docs_alignment_and_showcase_media_parity(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+
+        # Showcase media exists and matches website/assets/media/ copies byte-for-byte
+        docs_media = root / "docs" / "media"
+        web_media = root / "website" / "assets" / "media"
+        self.assertTrue((docs_media / "plugins-store.png").is_file())
+        for png in docs_media.glob("*.png"):
+            web_copy = web_media / png.name
+            self.assertTrue(web_copy.is_file(), f"Missing website media mirror: {png.name}")
+            self.assertEqual(png.read_bytes(), web_copy.read_bytes(), f"Stale website media mirror: {png.name}")
+
+        # Root & docs guides reference Phase 2 features consistently
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+        docs_readme = (root / "docs" / "README.md").read_text(encoding="utf-8")
+        ui_ux = (root / "docs" / "ui-ux.md").read_text(encoding="utf-8")
+        structure = (root / "docs" / "structure.md").read_text(encoding="utf-8")
+        cli_doc = (root / "docs" / "cli.md").read_text(encoding="utf-8")
+        roadmap = (root / "docs" / "roadmap.md").read_text(encoding="utf-8")
+        gh_setup = (root / "docs" / "GITHUB_SETUP.md").read_text(encoding="utf-8")
+
+        for doc in (readme, changelog, docs_readme, ui_ux, structure, cli_doc, roadmap, gh_setup):
+            self.assertIn("#plugins", doc)
+            self.assertIn("ui:theme", doc)
+        for doc in (readme, changelog, docs_readme, structure, roadmap, gh_setup):
+            self.assertIn("https://madboy11.github.io/Hells-Gate/", doc)
+            self.assertIn("desktop-accent-theme", doc)
+        self.assertIn("docs/media/plugins-store.png", readme)
+        self.assertIn("website/", readme)
+        self.assertIn("pages.yml", gh_setup)
+        self.assertIn("N/24", ui_ux)
+
+        # Validate relative Markdown links and media references across docs and root guides
+        link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)|(?:src|srcset)="([^"]+\.(?:png|webp|jpg|jpeg|svg|gif))"')
+        md_files = list(root.glob("*.md")) + list((root / "docs").rglob("*.md")) + [root / "examples" / "hello-hellgate-plugin" / "README.md"]
+        broken: list[tuple[str, str]] = []
+        for md in md_files:
+            text = md.read_text(encoding="utf-8", errors="replace")
+            text = re.sub(r"```[\s\S]*?```", "", text)
+            text = re.sub(r"`[^`\n]+`", "", text)
+            for m in link_re.finditer(text):
+                target = (m.group(1) or m.group(2) or "").strip()
+                if not target or target.startswith(("http://", "https://", "mailto:", "#", "obsidian://")):
+                    continue
+                path_part = target.split("#", 1)[0].split(" ", 1)[0].strip()
+                if not path_part:
+                    continue
+                path_part = urllib.parse.unquote(path_part)
+                candidate = (root / path_part.lstrip("/")) if path_part.startswith("/") else (md.parent / path_part)
+                if not candidate.exists():
+                    broken.append((str(md.relative_to(root)), target))
+        self.assertEqual(broken, [])
 
 
 if __name__ == "__main__":
