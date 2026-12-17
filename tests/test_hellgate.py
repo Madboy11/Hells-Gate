@@ -934,7 +934,7 @@ class HellGateTests(unittest.TestCase):
             include_diagnostics=True,
             installed_cli_ids=["agy"],
         )
-        self.assertTrue(bundle["githubUrl"].startswith("https://github.com/Madboy11/HellGate/issues/new?"))
+        self.assertTrue(bundle["githubUrl"].startswith("https://github.com/Madboy11/Hells-Gate/issues/new?"))
         self.assertNotIn("dev@example.com", bundle["body"])
         self.assertNotIn("sk-ant-secretkey1234567890", bundle["body"])
         self.assertNotIn(fake_home, bundle["body"])

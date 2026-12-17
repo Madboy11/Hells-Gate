@@ -1,61 +1,74 @@
-# Cross-OS Command Dictionary
+# Command & Terminal Help Center
 
-The **Command & Package Directory** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellgate cmd`) provides instant lookup across **88+ cross-OS shell commands** (`Linux`, `macOS`, `Windows PowerShell`, `Windows CMD`) **and 33 clickable Package & Tool Playbooks** — covering complete install-to-uninstall workflows for Linux newcomers and developers alike.
+The **Command & Terminal Help Center** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellgate cmd`) provides OS-aware lookup across **276 everyday & sysadmin shell commands** (`272` Linux, `236` macOS, `213` Windows PowerShell, `174` Windows CMD across `18` categories) **and 144 clickable Package, CLI Utility & Desktop App Playbooks** (`1,076` lifecycle steps across `9` categories) — defaulting strictly to your detected host OS (`--os auto`) to eliminate cross-platform clutter.
 
 <table>
   <tr>
-    <td width="50%"><img src="media/commands-dict.png" alt="Hell'sGate Cross-OS Command Dictionary comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>OS Commands.</b> Expandable examples, tips, risk flags &amp; cross-OS copy.</sub></td>
-    <td width="50%"><img src="media/commands-packages.png" alt="Hell'sGate Packages and Tool Suites Playbook grid" width="100%" /><br /><sub><b>Packages &amp; Tools.</b> Click any package to view Install, Setup, Daily, Debug &amp; Uninstall stages.</sub></td>
+    <td width="50%"><img src="media/commands-dict.png" alt="Hell'sGate Command & Terminal Help Center showing single-OS Linux everyday commands and Switch OS selector" width="100%" /><br /><sub><b>OS-Filtered Commands.</b> Defaults to detected host OS with Switch OS dropdown, examples, tips, risk tags &amp; 1-click copy.</sub></td>
+    <td width="50%"><img src="media/commands-packages.png" alt="Hell'sGate Packages and Tools catalog showing inline quick-install expansion and Desktop Apps" width="100%" /><br /><sub><b>Packages &amp; Apps.</b> Inline quick-install drawer + dedicated Package Detail Page across Install, Setup, Daily, Debug, Clean &amp; Uninstall.</sub></td>
   </tr>
 </table>
 
 ---
 
-## 1. Two Browsing Modes: All Commands vs Packages & Tools
+## 1. Two Browsing Modes: Commands vs Packages & Tools
 
-- **Commands (`88+` entries across `18` categories):** Search across **Linux Essentials & Beginners** (`pwd`, `cd`, `ln -s`, `cat`/`less`, `rm`/Trash, `tee`, `watch`, `history`), **Permissions**, **System Info & Logs** (`lscpu`, `free`, `dmesg`, `zram`), **Desktop & Wayland Rice** (`hyprctl`, `niri`, `matugen`, `grim`/`slurp`, `wl-copy`, `fc-cache`), **Package Managers**, **Networking**, **Git**, **Containers**, **SSH**, and **Security**. Click **`Examples & tips`** on any card to expand practical examples and jump straight to its related package playbook.
-- **Packages & Tools (`33` interactive multi-stage playbooks):** Switch cleanly to **Packages & tools** (`packages_directory.json`) and click any package card (`pacman`, `yay`/`paru`, `apt`, `dnf`, `flatpak`, `systemd`, `hyprland`, `niri`, `kitty`, `git`, `gh`, `docker`, `podman`, `tmux`, `openssh`, `ufw`, `nmcli`, `btrfs`/`snapper`, `pipewire`, `ffmpeg`, `yt-dlp`, `rsync`, `ripgrep`/`fd`, `jq`, `uv`, `nodejs`/`npm`, `neovim`, `nginx`, `tailscale`, `openssl`/`gpg`, `lsblk`/`smartctl`, `cron`/timers, `grub`/`limine`) to open its complete **Install -> Setup -> Daily Usage -> Debug & Logs -> Clean & Uninstall** modal.
+- **Commands (`276` entries across `18` categories):** Search across everyday shell essentials (`pwd`, `cd`, `ls`, `cp`, `mv`, `rm`, `mkdir`, `touch`, `ln -s`, `cat`/`head`/`tail`/`less`, `wc`, `sort`, `uniq`, `cut`, `tr`, `awk`, `sed`, `diff`, `tee`, `xargs`, `find`, `which`, `history`, `alias`, `export`, `env`), hardware & storage (`uptime`, `free`, `df`, `du`, `lsblk`, `blkid`, `uname`, `lscpu`, `lsusb`, `lspci`), permissions (`chmod`, `chown`), processes & services (`ps`, `pgrep`, `pkill`, `kill`, `nohup`, `jobs`, `lsof`, `systemctl`, `journalctl`), networking (`ss`, `ip`, `ping`, `dig`, `curl`, `wget`, `scp`, `rsync`), archives (`tar`, `zip`, `unzip`, `sha256sum`), Wayland rice (`hyprctl`, `niri`, `matugen`, `grim`/`slurp`, `wl-copy`), and dev CLIs (`git`, `gh`, `uv`). Click **`Examples & tips`** on any card to expand practical examples and jump straight to its related package page.
+- **Packages & Tools (`144` multi-stage playbooks across `9` categories):** Switch cleanly to **Packages & tools** (`packages_directory.json`) to browse system suites, CLI diagnostic tools (`usbutils` / `lsusb`, `pciutils` / `lspci`, `lshw`, `dmidecode`, `lm_sensors`, `smartmontools`, `nvme-cli`, `lsof`, `strace`, `iotop`), Wayland utilities, dev runtimes, package managers, and **`18` major desktop apps** (`Firefox`, `Brave Browser`, `Chromium`, `Visual Studio Code`, `Zed`, `Obsidian`, `VLC Media Player`, `mpv`, `OBS Studio`, `GIMP`, `Krita`, `Inkscape`, `Blender`, `LibreOffice`, `Thunderbird`, `Bitwarden`, `KeePassXC`, `Discord / Vesktop`).
 
+### Command Categories (`18`)
 | Category | Covers |
 |---|---|
-| `Linux Essentials & Beginners` | Navigation (`cd`, `pwd`, `realpath`), symlinks (`ln -s`), paging (`cat`/`less`), safe delete (`gio trash`), `tee`/`watch`, command recall (`Ctrl+R`, `history`) |
-| `Package Managers & AUR` | End-to-end `pacman`, `yay`/`paru`, `apt`, `dnf`, `flatpak` playbooks (sync, inspect, orphans, clean cache, purge) |
-| `Desktop & Wayland Rice` | `hyprctl` live diagnostics, `niri`, `matugen` palettes, `kitty`, `grim`/`slurp`, `wl-copy`, `xdg-mime`, `fc-cache` |
-|---|---|
-| `Files & Navigation` | Listing, permissions trees, recursive search, size totals, symlinks |
-| `Text, Search & Diff` | `rg`/`grep`/`Select-String`, streaming tails, diffs, structured extraction |
-| `Permissions & Ownership` | `chmod`, `chown`, ACLs, executable bits across POSIX & `icacls` |
-| `Processes & Services` | Top CPU/memory tasks, killing PIDs cleanly, systemd / launchctl / Services |
-| `Networking, Ports & DNS` | Listening sockets (`ss`/`lsof`/`Get-NetTCPConnection`), DNS lookup, HTTP probes |
-| `Disk, Storage & Mounts` | Filesystem capacity (`df`), largest directories, SMART/block devices |
-| `Archives & Sync` | `.tar.gz`/`.zip`, `rsync`/`robocopy` mirror verification |
-| `Package Managers` | `pacman`, `apt`, `brew`, `winget`, `uv`, `npm` |
-| `Git & GitHub CLI` | Branch worktrees, bisect, clean rebase, `gh pr` / `gh run` checks |
-| `Containers & Virtualization` | Docker/Podman logs, cleanup, inspect, buildx |
-| `SSH, Keys & Tunnels` | Ed25519 keygen, local/SOCKS port forwarding, agent forwarding |
-| `System Info & Logs` | OS hardware/kernel info, `journalctl` / `log show` / Event Log |
-| `Environment & Shells` | `PATH` inspection, shell profile debugging, env expansion |
-| `Scheduling & Startup` | `crontab` / `systemd --user` timers / `schtasks` |
-| `Security, TLS & Checksums` | SHA-256 verification, OpenSSL cert expiry checks, loopback audits |
+| `Files & Navigation` | Directory listing, recursive copy/move/remove, symlinks, `realpath`, tree views |
+| `Text, Search & Diff` | `rg`/`grep`, `fd`/`find`, `awk`, `sed`, `cut`, `tr`, `sort`, `uniq`, `wc`, `diff`, streaming tails |
+| `Permissions & Ownership` | `chmod`, `chown`, `chgrp`, ACLs, executable bits, Windows `icacls` |
+| `Processes & Services` | `ps`, `pgrep`, `pkill`, `kill`, `nohup`, `jobs`, `lsof`, `systemctl`, `launchctl`, Services |
+| `Networking, Ports & DNS` | Listening sockets (`ss`/`lsof`/`Get-NetTCPConnection`), `ip`, `ping`, `dig`, `curl`, `wget` |
+| `Disk, Storage & Mounts` | `df`, `du`, `lsblk`, `blkid`, `mount`, `findmnt`, SMART/NVMe disk inspection |
+| `Archives & Sync` | `.tar.gz`, `.tar.zst`, `.zip`/`unzip`, `rsync`/`robocopy` mirror verification |
+| `Package Managers` | `pacman`, `yay`/`paru`, `flatpak`, `apt`, `dnf`, `brew`, `winget`, `uv`, `npm` |
+| `Git & GitHub CLI` | Branch worktrees, bisect, rebase, `git status`/`log`/`diff`, `gh pr`/`run` checks |
+| `Containers & Virtualization` | Docker/Podman logs, cleanup, inspect, Compose/buildx |
+| `SSH, Keys & Tunnels` | Ed25519 keygen, local/SOCKS port forwarding, `ssh-agent` |
+| `System Info & Logs` | `uname`, `lscpu`, `lsusb`, `lspci`, `free`, `uptime`, `dmesg`, `journalctl` / Event Log |
+| `Environment & Shells` | `PATH` inspection, `which`/`command -v`, `export`, `alias`, `history`, shell debugging |
+| `Scheduling & Startup` | `crontab`, `systemd --user` timers, `schtasks` |
+| `Security, TLS & Checksums` | `sha256sum`, OpenSSL cert expiry checks, `gpg`, loopback audits |
 | `Python, Dev & AI CLIs` | Virtualenvs, `uv`, `pytest`, `ruff`, `agy` / `opencode` checks |
+| `Linux Essentials & Beginners` | Safe deletion (`gio trash`), paging (`cat`/`less`), `tee`, `watch`, `Ctrl+R` recall |
+| `Desktop & Wayland Rice` | `hyprctl` live diagnostics, `niri`, `matugen` palettes, `kitty`, `grim`/`slurp`, `wl-copy`, `fc-cache` |
+
+### Package & App Categories (`9` categories · `144` playbooks)
+| Category | Count | Highlights |
+|---|---|---|
+| `Hardware & Diagnostics` | 12 | `usbutils` (`lsusb`), `pciutils` (`lspci`), `lshw`, `dmidecode`, `lm_sensors`, `smartmontools`, `nvme-cli`, `hdparm`, `ethtool`, `util-linux`, `powertop`, Bootloaders |
+| `Processes & Monitoring` | 13 | `systemd`, `cron & systemd Timers`, `procps-ng`, `psmisc`, `sysstat`, `lsof`, `strace`, `iotop`, `htop`, `btop`, `fastfetch`, `tealdeer`, `man-db` |
+| `Storage & Sync` | 11 | `ncdu`, `duf`, `dust`, `parted / GParted`, `e2fsprogs`, `dosfstools`, `btrfs-progs & snapper`, `cryptsetup`, `rsync`, `rclone`, `aria2` |
+| `Networking & Security` | 24 | `iproute2`, `iputils`, `bind` (`dig`), `traceroute`, `mtr`, `nmap`, `tcpdump`, `Wireshark`, `socat`, `netcat`, `whois`, `curl`, `wget`, `openssh`, `OpenSSL & GnuPG`, `tailscale`, `wireguard-tools`, `ufw`, `firewalld`, `fail2ban`, `certbot`, `nmcli`, `bluez`, `bandwhich` |
+| `Package Managers & Stores` | 9 | `pacman`, `yay / paru (AUR)`, `flatpak`, `apt`, `dnf`, `Homebrew (brew)`, `winget`, `Nix`, `snapd` |
+| `Terminals, Shells & Editors` | 13 | `Neovim`, `Vim`, `Nano`, `Emacs`, `kitty`, `Ghostty`, `Alacritty`, `WezTerm`, `Zsh + Starship`, `Fish`, `Bash`, `tmux`, `GNU Screen` |
+| `Desktop & Wayland Rice` | 11 | `Hyprland`, `niri`, `Waybar`, `Rofi / Wofi / Fuzzel`, `PipeWire & WirePlumber`, `Dunst / SwayNC`, `swww / awww`, `grim + slurp`, `wl-clipboard + cliphist`, `hyprlock + hypridle`, `SDDM / Greetd` |
+| `Dev Tools & Runtimes` | 33 | `git`, `gh`, `lazygit`, `git-delta`, `Python`, `uv`, `Node.js`, `Rust / rustup`, `Go`, `GCC / Clang`, `CMake`, `GDB`, `docker`, `podman`, `kubectl`, `k9s`, `SQLite3`, `PostgreSQL`, `Redis / Valkey`, `nginx`, `Caddy`, `ripgrep & fd`, `fzf`, `bat`, `eza`, `zoxide`, `jq`, `yq`, `7zip & zstd`, `ffmpeg`, `ImageMagick`, `yt-dlp`, `Hugo` |
+| `Desktop Apps` | 18 | `Firefox`, `Brave Browser`, `Chromium`, `Visual Studio Code`, `Zed`, `Obsidian`, `VLC Media Player`, `mpv`, `OBS Studio`, `GIMP`, `Krita`, `Inkscape`, `Blender`, `LibreOffice`, `Thunderbird`, `Bitwarden`, `KeePassXC`, `Discord / Vesktop` |
 
 ---
 
-## 2. Filtering, Risk Tags & Flag Notes
+## 2. OS-Detected Filtering, Dual Package UX & Relevance Ranking
 
-- **OS Shell Filter:** Switch cleanly between `All OS`, `Linux`, `macOS`, `PowerShell`, and `Win CMD`. Selecting your current OS highlights its command row with a subtle ember indicator.
-- **Category & Search:** Click any category chip or press `/` anywhere on the tab to fuzzy-search command titles, descriptions, flags, and tags.
+- **OS-Detected Default (`#cmd-os-select`):** Automatically detects the running host OS (`linux`, `macos`, or `windowsPs`) and displays **only** commands supported on that OS by default (suppressing unsupported comment placeholders). Use the compact **`Target operating system`** dropdown (`Host OS: Linux (detected)`, `Linux`, `macOS`, `Win PowerShell`, `Win CMD`, or `Compare all OS`) whenever you need cross-OS comparison.
+- **Inline Package Quick-Install Drawer:** Clicking any package card toggles an accessible inline drawer (`.pkg-inline-drawer`) showing the host-relevant install command (`arch`, `aur`, `debian`, `fedora`, `flatpak`, `macos`, `windows`) with 1-click **Copy**, a primary `Daily` / `Setup` / `Debug` command, **`Star`** toggle, and **`Open package page ->`**.
+- **Dedicated Package Detail Page (`#pkg-detail-page`):** Clicking **`Open package page ->`** (or a command's `pkgRef` link) transitions into a full-width package page with **`<- Back to all packages`** (`Esc` shortcut restores card focus), **`Star`**, binary PATH status pill (`Installed (<bin>)` / `Not on host PATH`), OS **Quick install** matrix (with **`Show all OSes`** / **`Active OS only`** toggle), interactive lifecycle stage tabs (**`All stages`** | **`Install`** | **`Setup`** | **`Daily`** | **`Debug`** | **`Clean`** | **`Uninstall`**), copyable **Config paths**, **Beginner notes & pitfalls**, and OS-filtered **Related commands**.
+- **Exact Binary & Relevance Search + `Installed on PC`:** Pressing `/` searches command titles, binaries, flags, and tags with exact-match boosting (`lsusb` surfaces `sys-lsusb` and `usbutils` first). In **Packages & tools** mode, click **`Installed on PC`** to filter down to binaries detected on your `PATH`.
 - **Risk Badges (`VALID_RISKS`):**
   - `safe` — Read-only inspection or non-destructive local checks.
   - `elevated` — Modifies services, installs packages, or requires elevated/sudo rights.
   - `destructive` — Deletes/overwrites files or terminates processes — double-check flags before executing.
-- **Per-Flag Explanations:** Every built-in recipe lists concise parameter pills (`-lah`, `-Force`, `/A`, etc.) right underneath so you understand every switch before clicking **Copy**.
 
 ---
 
 ## 3. Favorites, Custom Snippets & Plugin Command Packs
 
-- **Starred Only / Favorites (`POST /api/commands/favorite`):** Star high-frequency recipes into SQLite (`command_favorites`) and filter to **Starred only**.
+- **Starred Only / Favorites (`POST /api/commands/favorite`):** Star high-frequency commands or packages into SQLite (`command_favorites`) and filter to **`Starred only`**.
 - **Add Custom Command (`POST /api/commands`):** Save your own personal cross-OS commands (`custom_commands` table) with title, category, description, risk level, tags, and commands for Linux/macOS/PowerShell/CMD. Delete custom items cleanly via `POST /api/commands/delete`.
 - **Community Plugin Packs:** Verified enabled plugins declaring `"permissions": ["commands:contribute"]` contribute their entries alongside built-in recipes (tagged with the source plugin badge). See [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md).
 
@@ -64,15 +77,24 @@ The **Command & Package Directory** (`#commands`, [`src/hellgate/commands.py`](.
 ## 4. Searching from the Terminal (`hellgate cmd`)
 
 ```bash
+# Default: filters automatically to your detected host OS (--os auto)
 hellgate cmd "listening port"
+hellgate cmd lsusb
+
+# Override OS filter explicitly
 hellgate cmd archive --os linux
 hellgate cmd firewall --os windowsPs
+hellgate cmd tar --os all
 hellgate cmd git --cat "Git & GitHub CLI" --json
 
-# List all 33 Package & Tool Playbooks cleanly
+# List all 144 Package & App Playbooks cleanly (with host PATH detection)
 hellgate cmd --packages
+hellgate cmd --packages lsusb
 
-# Print the full Install -> Usage -> Debug -> Clean -> Uninstall handbook for a package
+# Print the full Install -> Setup -> Daily -> Debug -> Clean -> Uninstall handbook
+# Matches package ID, display name, or binary name (e.g., lsusb -> usbutils)
+hellgate cmd --pkg lsusb
+hellgate cmd --pkg usbutils
 hellgate cmd --pkg pacman
-hellgate cmd --pkg hyprland
+hellgate cmd --pkg firefox
 ```

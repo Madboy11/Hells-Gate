@@ -1,6 +1,6 @@
 # Community Plugins Directory
 
-Curated starter and community extensions listed cleanly inside Hell'sGate's built-in Store registry ([`registry/community-plugins.json`](https://github.com/Madboy11/HellGate/blob/main/registry/community-plugins.json)). Every plugin runs strictly inside an isolated `python -I` subprocess with explicit user SHA-256 trust pinning.
+Curated starter and community extensions listed cleanly inside Hell'sGate's built-in Store registry ([`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json)). Every plugin runs strictly inside an isolated `python -I` subprocess with explicit user SHA-256 trust pinning.
 
 ---
 
@@ -26,4 +26,4 @@ hellgate plugin enable docker-ops-pack
 hellgate plugin install <github-owner>/<plugin-repo>
 ```
 
-Want to list your own extension here and inside the in-app **Plugin store**? Follow [Plugin Store & Distribution](https://github.com/Madboy11/HellGate/wiki/Plugin-Store-and-Distribution).
+Want to list your own extension here and inside the in-app **Plugin store**? Follow [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution).

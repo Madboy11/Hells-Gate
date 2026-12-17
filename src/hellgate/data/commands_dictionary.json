@@ -1761,7 +1761,7 @@
       "-X POST -d '{...}'"
     ],
     "examples": [
-      "curl -sS -I -L https://github.com/Madboy11/HellGate"
+      "curl -sS -I -L https://github.com/Madboy11/Hells-Gate"
     ],
     "risk": "safe",
     "warning": "",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "registryName": "Hell'sGate Community Plugin Store",
   "updatedAt": "2026-12-17",
-  "submitGuideUrl": "https://github.com/Madboy11/HellGate/wiki/Plugin-Store-and-Distribution",
+  "submitGuideUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution",
   "plugins": [
     {
       "id": "hello-hellgate-plugin",
@@ -15,7 +15,7 @@
       "permissions": ["commands:contribute", "ui:widget"],
       "tags": ["starter", "sdk", "example", "widget"],
       "bundledPack": "hello-hellgate-plugin",
-      "repoUrl": "https://github.com/Madboy11/HellGate/tree/main/examples/hello-hellgate-plugin"
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin"
     },
     {
       "id": "docker-ops-pack",
@@ -28,7 +28,7 @@
       "permissions": ["commands:contribute", "ui:widget"],
       "tags": ["docker", "compose", "containers", "devops"],
       "bundledPack": "docker-ops-pack",
-      "repoUrl": "https://github.com/Madboy11/HellGate/wiki/Community-Plugins-Directory"
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
     },
     {
       "id": "git-worktree-flow",
@@ -41,7 +41,7 @@
       "permissions": ["commands:contribute", "ui:widget"],
       "tags": ["git", "worktree", "github", "workflow"],
       "bundledPack": "git-worktree-flow",
-      "repoUrl": "https://github.com/Madboy11/HellGate/wiki/Community-Plugins-Directory"
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
     },
     {
       "id": "hyprland-wayland-pack",
@@ -54,7 +54,7 @@
       "permissions": ["commands:contribute", "ui:widget"],
       "tags": ["hyprland", "wayland", "linux", "rice"],
       "bundledPack": "hyprland-wayland-pack",
-      "repoUrl": "https://github.com/Madboy11/HellGate/wiki/Community-Plugins-Directory"
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
     }
   ]
 }

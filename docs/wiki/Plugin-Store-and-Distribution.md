@@ -1,6 +1,6 @@
 # Plugin Store & Publishing Plugins on the Internet
 
-Hell'sGate uses a **zero-server, Git-backed distribution architecture** (similar to VS Code / Obsidian / Homebrew taps): developers host plugins on GitHub, list them in [`registry/community-plugins.json`](https://github.com/Madboy11/HellGate/blob/main/registry/community-plugins.json), and end users discover & install them directly inside **Settings -> Community plugins, Store & SDK** or the CLI.
+Hell'sGate uses a **zero-server, Git-backed distribution architecture** (similar to VS Code / Obsidian / Homebrew taps): developers host plugins on GitHub, list them in [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json), and end users discover & install them directly inside **Settings -> Community plugins, Store & SDK** or the CLI.
 
 ---
 
@@ -31,7 +31,7 @@ hellgate plugin remove my-plugin                # Uninstall cleanly
 
 ### Method D — Discover Plugins Across GitHub
 - Browse repositories tagged with the GitHub topic **`hellgate-plugin`**: [`https://github.com/topics/hellgate-plugin`](https://github.com/topics/hellgate-plugin)
-- Check the [Community Plugins Directory](https://github.com/Madboy11/HellGate/wiki/Community-Plugins-Directory) on this Wiki.
+- Check the [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory) on this Wiki.
 - Teams/organizations can host their own private JSON index URL (`https://...json`) and set **Custom plugin store registry URL** inside **Settings -> Advanced companion binary paths & custom store registry**.
 
 ---
@@ -56,7 +56,7 @@ hellgate plugin remove my-plugin                # Uninstall cleanly
    - Include a clear `README.md` with install command: `hellgate plugin install <your-handle>/<your-repo>`.
 
 4. **Submit to the Official In-App Store (`registry/community-plugins.json`):**
-   Open a Pull Request against [`Madboy11/HellGate`](https://github.com/Madboy11/HellGate/blob/main/registry/community-plugins.json) appending your plugin metadata:
+   Open a Pull Request against [`Madboy11/Hells-Gate`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json) appending your plugin metadata:
    ```json
    {
      "id": "awesome-pack",

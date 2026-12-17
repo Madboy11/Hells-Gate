@@ -24,7 +24,7 @@ from typing import Any
 from .config import AppPaths
 from .db import Database, utc_iso
 
-DEFAULT_PLUGIN_REGISTRY_URL = "https://raw.githubusercontent.com/Madboy11/HellGate/main/registry/community-plugins.json"
+DEFAULT_PLUGIN_REGISTRY_URL = "https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"
 MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
 MAX_ARCHIVE_FILES = 250
 GITHUB_SHORTHAND_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")

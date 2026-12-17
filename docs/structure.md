@@ -5,7 +5,7 @@ Architecture rule: every module owns **one coherent boundary**. OS adaptations (
 ## Top-Level Layout
 
 ```text
-HellGate/
+Hells-Gate/
 ├── pyproject.toml                 # Package metadata, console scripts (hellgate/hellsgate), Ruff/Pytest config
 ├── VERSION                        # Current release version (0.1.0)
 ├── LICENSE                        # Custom Source-Available & Mandatory Attribution License (MadBoy11)
@@ -64,7 +64,7 @@ HellGate/
 | `linux_ryoku.py` | Cross-platform 60-tick Focus Chronometer & Break Focus Guard tracker (`FocusTracker`), syncing optionally to Linux Ryoku desktop focus files unless `HELLGATE_DISABLE_RYOKU=1` |
 | `vaults.py` | Registered workspace/Obsidian Vault manager (`WorkspaceManager`), nested `scan_catalog()` directory tree indexer (`vaultCatalog`), raw inbox discovery, `realpath` containment guard, and `obsidian://` / OS file opening |
 | `graph.py` | `build_knowledge_and_agent_graph()`: parses `[[wikilinks]]`, Markdown links, and Canvas connections; correlates live running agent PIDs, AGY brain transcripts, OpenCode sessions, Obsidian daily logs, and `agent_sessions` launches |
-| `commands.py` | `CommandDictionaryManager`: 88+ built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), **33 clickable install-to-uninstall package playbooks** (`data/packages_directory.json`), custom commands, favorites & plugin packs |
+| `commands.py` | `CommandDictionaryManager`: OS-detected default filtering (`_detect_host_os_key`, `--os auto`), **276** built-in Linux/macOS/PowerShell/CMD commands (`data/commands_dictionary.json`), **144** clickable install-to-uninstall package & desktop app playbooks (`data/packages_directory.json` with `installCommands` & binary detection), custom commands, favorites & plugin packs |
 | `skills.py` | Bundled AI Agent Skills registry (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) & cross-agent installer (`~/.agents/skills`, etc.) |
 | `plugins.py` | Zero-trust Community Plugin SDK & Store (`PluginManager`): curated Store registry, safe HTTPS/archive/GitHub/local installer, AST security scanner, SHA-256 tamper pinning, isolated `python -I` runner (`5s` timeout), and starter scaffolder |
 | `telemetry.py` | Privacy-first `CrashReporter`: deterministic regex & local user scrubbing (`sanitize_text`), anonymous environment summary (`build_anonymous_diagnostics`), SQLite local crash log, GitHub Issue URL/Markdown bundler & optional `gh` submission |
@@ -73,8 +73,8 @@ HellGate/
 
 ### Bundled Package Assets (`src/hellgate/`)
 
-- **`data/commands_dictionary.json`** — 88 structured cross-OS & Linux beginner-to-pro shell commands across 18 categories.
-- **`data/packages_directory.json`** — 33 clickable multi-stage Package & Tool Playbooks (`pacman`, `yay`, `apt`, `dnf`, `flatpak`, `systemd`, `hyprland`, `niri`, `kitty`, `git`, `docker`, `ufw`, etc.).
+- **`data/commands_dictionary.json`** — **276** structured cross-OS & everyday shell commands across **18** categories (`272` Linux, `236` macOS, `213` PowerShell, `174` CMD).
+- **`data/packages_directory.json`** — **144** clickable multi-stage Package, CLI Utility & Desktop App Playbooks (`1,076` commands across **9** categories including `usbutils`/`lsusb`, `pciutils`/`lspci`, `lshw`, `smartmontools`, `strace`, `lsof`, `pacman`, `yay`, `apt`, `dnf`, `flatpak`, `brew`, `winget`, `systemd`, `hyprland`, `niri`, `docker`, and `18` desktop apps).
 - **`data/plugin_registry.json` & `data/plugin_packs/*/`** — Curated Store catalog & 4 starter/community packs (`hello-hellgate-plugin`, `docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`).
 - **`skills/`** — 7 bundled AI skills (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) installed cleanly into detected agent directories.
 - **`static/index.html`, `styles.css`, `app.js`, `gate-boot.js`** — Bundled single-page web studio (`importlib.resources` zipimport-safe) + self-hosted `IBM Plex Sans` & `Newsreader` fonts (`static/fonts/`).

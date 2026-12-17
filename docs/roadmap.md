@@ -10,7 +10,7 @@ Hell'sGate evolves deliberately: zero bloated runtime dependencies, strict loopb
 - Multi-platform installed-only CLI pool (`agy`, `opencode`, `claude`, `codex`, custom CLIs) + isolated accounts + shared skills/MCP + shared main chat history + per-launch destination prompt
 - OS Keychain + `0600` External API Key Vault & 7-slot Task Routing Matrix
 - Knowledge Studio Markdown/Canvas Reader + Live Agent Activity Graph & Pulse Timeline
-- 88-entry Linux/macOS/Windows Command Dictionary + 33 Package Playbooks + Zero-Trust Community Plugin SDK (`v1`) + Bundled AI Skills + Anonymized GitHub Feedback
+- 276-entry OS-Detected Command Dictionary (`--os auto`) + 144 Package & Desktop App Playbooks + Command & Terminal Help Center (inline expand + dedicated package page) + Zero-Trust Community Plugin SDK (`v1`) + Bundled AI Skills + Anonymized GitHub Feedback
 
 ---
 

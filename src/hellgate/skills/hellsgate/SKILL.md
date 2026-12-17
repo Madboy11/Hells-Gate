@@ -1,6 +1,6 @@
 ---
 name: hellsgate
-description: Complete operating manual and Community Plugin SDK guide for Hell'sGate (`hellgate` / `hellsgate`), the cross-platform command dashboard, Study & AI Pathway builder, multi-account CLI pool, OS Command & Package Directory, Knowledge Studio, and sandboxed Plugin SDK. Activate when working inside the HellGate repo, operating Hell'sGate via CLI/HTTP, configuring Task Routing/multi-account agents, or authoring a Hell'sGate Community Plugin with AI.
+description: Complete operating manual and Community Plugin SDK guide for Hell'sGate (`hellgate` / `hellsgate`, `Madboy11/Hells-Gate`), the cross-platform command dashboard, Study & AI Pathway builder, multi-account CLI pool, OS-detected Command & Terminal Help Center, Knowledge Studio, and sandboxed Plugin SDK. Activate when working inside the Hells-Gate / HellGate repo, operating Hell'sGate via CLI/HTTP, configuring Task Routing/multi-account agents, or authoring a Hell'sGate Community Plugin with AI.
 ---
 
 # Hell'sGate Skill (`hellgate` / `hellsgate`)
@@ -22,7 +22,7 @@ Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chro
 | `#study` | Clean out-of-the-box start + **Drop Syllabus** AI & offline pathway builder, Markdown sync, **AI Tutor**, **Quiz/PYQ**, **Solution Grader** | `study.py`, `router.py` |
 | `#routine` | Weekly timetable (`mon`–`sun`), bulk time parser, To-Dos, weekly Habits, Time Audit & backup export/import | `schedule.py` |
 | `#vaults` | **Explorer & Formatted Markdown/Canvas Reader**, raw clipping inbox, YouTube extractor, **Interactive 60fps Knowledge & Agent Graph** | `vaults.py`, `graph.py`, `media.py` |
-| `#commands` | Cross-OS **Command & Package Directory** (88+ Linux/macOS/PowerShell/CMD recipes + 33 interactive multi-stage Package Playbooks, custom snippets, Favorites) | `commands.py` |
+| `#commands` | OS-detected **Command & Terminal Help Center** (`276` everyday Linux/macOS/PowerShell/CMD commands across `18` categories defaulting to host OS via `#cmd-os-select`, plus `144` multi-stage Package & Desktop App Playbooks across `9` categories with inline quick-install drawer, dedicated package detail page `#pkg-detail-page`, custom snippets, and Favorites) | `commands.py` |
 | `#agents` | Installed-only CLI detection (`agy`, `opencode`, `claude`, `codex`, custom CLIs), `+ Add & sign in account`, `Share main history`, `askLaunchDirOnEveryLaunch` folder prompt, External API Key Vault & 7-slot Task Routing Matrix | `platforms.py`, `keys.py`, `secrets.py`, `terminal.py` |
 | `#settings` | Network/browser/terminal toggles, custom store registry, companion binary paths, **Community Plugin Store + `+ Add plugin` installer + SDK**, **Bundled Agent Skills**, and **Zero-PII Crash & GitHub Feedback** | `config.py`, `plugins.py`, `skills.py`, `telemetry.py` |
 
@@ -45,7 +45,7 @@ hellgate agent import <platform> <acct>
 hellgate agent run <platform> [acct]
 hellgate agent share-history [--enable | --disable] [--json]
 
-hellgate cmd [query] [--os all|linux|macos|windowsPs|windowsCmd] [--cat C] [--pkg <pkg_id>] [--packages] [--json]
+hellgate cmd [query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--cat C] [--pkg <id_name_or_binary>] [--packages] [--json]
 hellgate key list | add --label L --provider gemini|openai|anthropic|openrouter|openai-compatible | delete <id>
 hellgate study list
 

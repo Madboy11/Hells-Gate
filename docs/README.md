@@ -21,7 +21,7 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | [Agents & Parallel Accounts](agents-and-accounts.md) | Installed-only CLI detection, interactive OAuth/CLI account onboarding, shared skills/MCP sync, shared main chat history & per-launch folder prompt |
 | [External API Keys & Task Routing](api-keys-and-routing.md) | Saving keys in OS keychains (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & mapping all 7 Task Routing Matrix slots |
 | [Knowledge Studio & Live Agent Graph](knowledge-studio.md) | Obsidian & Markdown vaults, Explorer tree, DOM Markdown & `.canvas` viewer, Fullscreen Reader, raw/YouTube clipping & live Agent Activity Graph |
-| [Cross-OS Command & Package Dictionary](command-dictionary.md) | 88+ Linux, macOS, PowerShell & Windows CMD commands across 18 categories, 33 Package Playbooks (`pacman`, `systemd`, `docker`, etc.), Favorites & `hellgate cmd` |
+| [Command & Terminal Help Center](command-dictionary.md) | 276 OS-detected Linux, macOS, PowerShell & Windows CMD commands across 18 categories (`--os auto`), 144 Package & Desktop App Playbooks (`usbutils`, `pciutils`, `lshw`, `smartmontools`, `strace`, `lsof`, `pacman`, Firefox, VS Code, etc.), inline expand, dedicated package page & `hellgate cmd` |
 | [Routine, Habits & Focus Chronometer](routine-and-timers.md) | Weekly timetable (`mon`–`sun`), pinned To-Dos, weekly habits, Time Audit, 60-tick Pomodoro chronometer & optional Linux Ryoku bar sync |
 | [UI, Design System & Interaction Language](ui-ux.md) | Basalt & Threshold Ember tokens, Split-Portal opening reveal, Settings toggles, keyboard shortcuts & responsive containment |
 

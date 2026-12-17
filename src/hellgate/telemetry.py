@@ -19,7 +19,7 @@ from . import __version__
 from .config import AppPaths, load_settings
 from .db import Database, utc_iso
 
-GITHUB_REPO = "Madboy11/HellGate"
+GITHUB_REPO = "Madboy11/Hells-Gate"
 
 _SECRET_RE = re.compile(
     r"(?:AIza[0-9A-Za-z_-]{18,}"

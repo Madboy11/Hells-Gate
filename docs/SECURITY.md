@@ -1,6 +1,6 @@
 # Hell'sGate Security Architecture
 
-**Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+**Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
 
 Hell'sGate is designed as a **local-first, zero-cloud control studio**. This document outlines the security invariants enforced across HTTP endpoints, secret storage, isolated multi-account sessions, telemetry scrubbing, and community plugins.
 
@@ -36,4 +36,4 @@ Hell'sGate is designed as a **local-first, zero-cloud control studio**. This doc
 ---
 
 ## Reporting a Security Vulnerability
-For security issues in Hell'sGate itself, please inspect our issue templates or contact **MadBoy11** cleanly via `https://github.com/Madboy11/HellGate/issues` **without** pasting real secrets or private traces.
+For security issues in Hell'sGate itself, please inspect our issue templates or contact **MadBoy11** cleanly via `https://github.com/Madboy11/Hells-Gate/issues` **without** pasting real secrets or private traces.

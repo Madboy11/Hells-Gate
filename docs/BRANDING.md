@@ -1,6 +1,6 @@
 # Hell'sGate Brand System & Core Logo Guide
 
-**Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+**Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
 
 ## 1. Core Brand Mark — The Split Portal
 

@@ -9,7 +9,7 @@ Complete step-by-step instructions to install, run, toggle, upgrade, and remove 
 - *Optional (recommended):* [`uv`](https://docs.astral.sh/uv/) or [`pipx`](https://pipx.pypa.io/) for isolated global CLI installation
 - *Optional (recommended):* Chromium-based browser (**Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge**) for frameless `--app=` webapp windows (falls back automatically to your default OS browser if missing)
 
-> **Installing from a Private Repo or Airgapped Machine:** While `Madboy11/HellGate` is private on GitHub, either configure SSH keys / GitHub HTTPS credentials or build a portable wheel on an authorized machine (`python -m build`) and install `dist/hellgate-0.1.0-py3-none-any.whl`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
+> **Installing from a Private Repo or Airgapped Machine:** While `Madboy11/Hells-Gate` is private on GitHub, either configure SSH keys / GitHub HTTPS credentials or build a portable wheel on an authorized machine (`python -m build`) and install `dist/hellgate-0.1.0-py3-none-any.whl`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
 
 ---
 
@@ -19,10 +19,10 @@ Complete step-by-step instructions to install, run, toggle, upgrade, and remove 
 
 ```bash
 # Public HTTPS or authenticated GitHub HTTPS
-uv tool install git+https://github.com/Madboy11/HellGate.git
+uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 
 # Over SSH
-uv tool install git+ssh://git@github.com/Madboy11/HellGate.git
+uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 
 # From an offline built wheel
 uv tool install hellgate-0.1.0-py3-none-any.whl
@@ -31,14 +31,14 @@ uv tool install hellgate-0.1.0-py3-none-any.whl
 ### Using `pipx`
 
 ```bash
-pipx install git+https://github.com/Madboy11/HellGate.git
+pipx install git+https://github.com/Madboy11/Hells-Gate.git
 ```
 
 ### Using Source Clone + `pip`
 
 ```bash
-git clone https://github.com/Madboy11/HellGate.git
-cd HellGate
+git clone https://github.com/Madboy11/Hells-Gate.git
+cd Hells-Gate
 python3 -m pip install .
 ```
 
@@ -161,7 +161,7 @@ This idempotently imports existing `syllabus-progress.json`, `schedule-store.jso
 
 ```bash
 # uv install:
-uv tool install --force git+https://github.com/Madboy11/HellGate.git
+uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
 
 # pipx install:
 pipx upgrade hellgate

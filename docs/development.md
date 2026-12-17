@@ -7,8 +7,8 @@ This guide explains how to develop locally from source, reload the live backgrou
 ## 1. Set Up Editable Dev Checkout
 
 ```bash
-git clone https://github.com/Madboy11/HellGate.git
-cd HellGate
+git clone https://github.com/Madboy11/Hells-Gate.git
+cd Hells-Gate
 
 # Install in editable mode with pytest & ruff dev dependencies
 python3 -m pip install --no-build-isolation -e ".[dev]"

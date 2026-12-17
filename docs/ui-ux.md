@@ -38,6 +38,7 @@ Opening a fresh Hell'sGate window plays the three-act **Split-Portal** reveal (~
 ## 4. Interactive Guided Tour & Settings Toggles
 
 - **Interactive Walkthrough & Target Spotlighting (`renderPageGuide`, `spotlightTarget`):** Every dashboard room (`Overview`, `Study Hub`, `Routine`, `Notes`, `Commands`, `Agents`, `Settings`) provides an interactive 3-step onboarding walkthrough with live setup progress bars (`N/21 workspace ready`), clickable cross-room tour pills, manual **`Mark done`** step checks alongside auto-detected readiness, **`Prev` / `Next ->` / `Highlight target`** spotlight rings on live UI controls, and 1-click **`Fill sample syllabus`** template loading. Toggle per page cleanly from the header **`Guide` / `Get started`** button or **Settings -> Show all page guides / Hide all page guides**.
+- **Command & Terminal Help Center (`#tab-commands`):** Defaults strictly to the detected host OS via `#cmd-os-select` (`Host OS: Linux (detected)` / `Linux` / `macOS` / `Win PowerShell` / `Win CMD` / `Compare all OS`) so cards display one clean copyable command line instead of cross-OS noise. In **Packages & tools**, clicking any card expands a borderless inline quick-install drawer (`.pkg-inline-drawer`) with 1-click Copy and **`Open package page ->`**, transitioning into the full-width **`#pkg-detail-page`** view with **`<- Back to all packages`**, OS **Quick install** matrix, interactive lifecycle stage tabs (`All stages`..`Uninstall`), copyable config paths, beginner notes, and related commands. All mobile controls meet `>=44px` hit-target sizing.
 - **Runtime Toggles (`settings.json`):** Prompt for launch directory on every terminal launch (`askLaunchDirOnEveryLaunch`), share main AGY conversation history (`shareAgentHistory`), cold-launch gate intro (`gateIntroEnabled`), Study Markdown sync (`syncPathwaysToMarkdown`), Obsidian deep-links (`obsidianMode`), remember active tab (`rememberLastTab` via `localStorage.hg_last_tab`), and local anonymized crash capture (`crashCollectionEnabled`).
 
 ---
@@ -48,6 +49,6 @@ Opening a fresh Hell'sGate window plays the three-act **Split-Portal** reveal (~
 |---|---|---|
 | OS Global (when configured) | `Alt + Space` | Minimize/reopen single-instance Hell'sGate webapp (`hellgate toggle`) |
 | **Study Hub** & **Commands** | `/` | Focus topic or command fuzzy search input cleanly |
-| Modal / Gate Intro / Fullscreen Reader / Fullscreen Graph | `Esc` | Skip intro veil, close `#cwd-modal` / `#acct-modal` / modals cleanly, or exit Fullscreen mode |
+| Modal / Gate Intro / Fullscreen Reader / Fullscreen Graph / Package Detail | `Esc` | Skip intro veil, close `#cwd-modal` / `#acct-modal` / modals cleanly, exit Fullscreen mode, or return from `#pkg-detail-page` |
 | `#cwd-modal` path bar | `Enter` | Navigate directly to the entered folder path |
 | **Agents & Keys -> Profile / Add CLI inputs** | `Tab` / `Space` | Full keyboard focus ring & accessible controls |

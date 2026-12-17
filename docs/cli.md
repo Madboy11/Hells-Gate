@@ -105,23 +105,25 @@ hellgate agent share-history [--enable | --disable] [--json]
 
 ---
 
-## Cross-OS Command & Package Dictionary (`hellgate cmd`)
+## Command & Terminal Help Center (`hellgate cmd`)
 
 ```bash
-hellgate cmd [query] [--os all|linux|macos|windowsPs|windowsCmd] [--cat CATEGORY] [--packages] [--pkg ID_OR_NAME] [--json]
+hellgate cmd [query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--cat CATEGORY] [--packages] [--pkg ID_NAME_OR_BIN] [--json]
 ```
 
 Examples:
 
 ```bash
-hellgate cmd "listening ports" --os all
-hellgate cmd --packages                  # List all 33 Linux / cross-OS package playbooks
-hellgate cmd --pkg pacman                # Print full Install -> Inspect -> Clean -> Remove playbook
-hellgate cmd --pkg hyprland              # Print Hyprland ricing & hyprctl CLI reference
+hellgate cmd lsusb                        # Auto-filters to detected host OS (--os auto default)
+hellgate cmd "listening ports" --os all   # Compare commands across Linux, macOS, PowerShell & CMD
+hellgate cmd --packages                   # List all 144 package & desktop app playbooks
+hellgate cmd --packages lsusb             # Filter packages by name, binary, tag, or install command
+hellgate cmd --pkg lsusb                  # Match by binary/ID/name (resolves usbutils) & print OS install + stages
+hellgate cmd --pkg pacman                 # Print full Install -> Setup -> Daily -> Debug -> Clean -> Uninstall playbook
 hellgate cmd "service" --os windowsPs --json
 ```
 
-Displays matching commands with summary, risk level (`safe`, `elevated`, `destructive`), shell commands per OS, flag breakdowns, and complete install-to-uninstall package handbooks.
+Displays matching commands filtered to the detected host OS by default (`--os auto`, omitting unsupported comment placeholders unless `--os all` is passed), with summary, risk level (`safe`, `elevated`, `destructive`), flag breakdowns, host-OS install commands, and complete `144`-package handbooks.
 
 ---
 

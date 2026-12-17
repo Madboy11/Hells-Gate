@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping improve **Hell'sGate** (`Madboy11/HellGate`).
+        Thank you for helping improve **Hell'sGate** (`Madboy11/Hells-Gate`).
         You can generate a **100% anonymized report** inside **Hell'sGate -> Settings -> Support & Crash Reports**.
   - type: textarea
     id: description

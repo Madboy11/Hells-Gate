@@ -13,7 +13,7 @@
 A cross-platform personal command hub, **Linux / macOS / Windows Command Dictionary**, **Study & AI Pathway studio**, **multi-account agent orchestrator**, **External API Key router**, and **Knowledge Vault & Live Agent Graph** — built cleanly in Python `>=3.11` with zero third-party runtime dependencies.
 
 [![License: Attribution (MadBoy11)](https://img.shields.io/badge/license-Attribution_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
-[![CI](https://github.com/Madboy11/HellGate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/HellGate/actions/workflows/ci.yml)
+[![CI](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
 
 [![Linux](https://img.shields.io/badge/Linux-0d0d0d?style=for-the-badge&logo=linux&logoColor=white)](docs/installation.md#linux)
@@ -21,7 +21,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 [![Windows](https://img.shields.io/badge/Windows-0d0d0d?style=for-the-badge&logo=windows&logoColor=white)](docs/installation.md#windows)
 [![SQLite Local-First](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-0d0d0d?style=for-the-badge)](docs/SECURITY.md)
 
-<kbd>[Install](#install)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/HellGate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
+<kbd>[Install](#install)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
 
 </div>
 
@@ -31,7 +31,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
   <tr>
     <td width="33%"><img src="docs/media/study-hub.png" alt="Study Hub with custom syllabus pathways and Drop syllabus builder" width="100%" /><br /><sub><b>Study Hub.</b> Clean start with <b>Drop Syllabus</b> AI &amp; offline pathway builder, Markdown checklist sync, AI Tutor, Quiz &amp; Grader.</sub></td>
     <td width="33%"><img src="docs/media/agents-keys.png" alt="Agents & Keys managing isolated multi-account pools and quotas" width="100%" /><br /><sub><b>Agents &amp; Keys.</b> Connect installed CLIs, isolate parallel accounts with shared skills, share main history, and route API keys.</sub></td>
-    <td width="33%"><img src="docs/media/commands-dict.png" alt="Cross-OS Command & Package Directory comparing Linux, macOS, PowerShell, and Windows CMD" width="100%" /><br /><sub><b>Command &amp; Package Directory.</b> 88+ cross-OS &amp; Linux beginner-to-pro commands plus 33 clickable install-to-uninstall package playbooks.</sub></td>
+    <td width="33%"><img src="docs/media/commands-dict.png" alt="Command &amp; Terminal Help Center showing OS-detected Linux everyday commands and Switch OS selector" width="100%" /><br /><sub><b>Command &amp; Terminal Help Center.</b> 276 OS-detected everyday commands (with Switch OS selector) plus 144 inline-expandable &amp; full-page package/app playbooks.</sub></td>
   </tr>
   <tr>
     <td width="33%"><img src="docs/media/vault-studio.png" alt="Notes & Inbox Knowledge Studio with hierarchical tree and formatted Markdown reader" width="100%" /><br /><sub><b>Knowledge Studio.</b> Workspace tree, category filters, XSS-safe DOM Markdown renderer, clickable <code>[[wikilinks]]</code>, Canvas & fullscreen reader.</sub></td>
@@ -53,7 +53,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 - **Study Hub & AI Syllabus Engine:** Starts clean with zero clutter alongside a **Drop Syllabus** builder that turns any pasted outline or syllabus into trackable SQLite + Obsidian Markdown checklists via your routed CLI, External API key, or deterministic local parser, plus interactive onboarding walkthroughs on every tab.
 - **External API Key Vault & Task Routing Matrix:** Stores `Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, and custom OpenAI-compatible keys inside your OS keyring (`secret-tool`, macOS Keychain, Windows DPAPI) or `0600` private storage, returning masked hints only while routing each capability independently.
 - **Knowledge Studio & Live Agent Graph:** Indexes multiple Markdown workspaces / Obsidian Vaults cleanly (`Explorer`, `Formatted` Markdown & `.canvas` viewer, `Fullscreen` reader, YouTube/raw ingestion inbox) plus a real-time force-directed graph tracking running agent processes and touched files.
-- **Cross-OS Command Dictionary & Community Plugin Store (`#commands`, `#settings`):** Built-in **88+ command dictionary** + **33 clickable package playbooks** (`hellgate cmd`), paired with an in-app **Community Plugin Store**, **`+ Add plugin`** installer (GitHub repo/URL/`.zip`/folder), and `python -I` + SHA-256 trust-pinned extension SDK (`hellgate plugin`).
+- **OS-Detected Command & Terminal Help Center & Community Plugin Store (`#commands`, `#settings`):** Built-in **276 everyday command dictionary** (`272` Linux / `236` macOS / `213` PowerShell / `174` CMD, filtered automatically to your host OS via `--os auto`) + **144 major package, CLI utility & desktop app playbooks** (with inline quick-install drawer + dedicated package detail page, `hellgate cmd`), paired with an in-app **Community Plugin Store**, **`+ Add plugin`** installer (GitHub repo/URL/`.zip`/folder), and `python -I` + SHA-256 trust-pinned extension SDK (`hellgate plugin`).
 
 Read [`docs/hellsgate.md`](docs/hellsgate.md) for the full design philosophy and system overview.
 
@@ -71,16 +71,16 @@ Read [`docs/hellsgate.md`](docs/hellsgate.md) for the full design philosophy and
 
 ## Install
 
-> **Private or Offline Sharing:** While `Madboy11/HellGate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`). See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
+> **Private or Offline Sharing:** While `Madboy11/Hells-Gate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`). See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
 
 ### Option A: `uv` (Recommended — Linux, macOS, Windows)
 
 ```bash
 # Public HTTPS or authenticated GitHub HTTPS
-uv tool install git+https://github.com/Madboy11/HellGate.git
+uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 
 # Over SSH
-uv tool install git+ssh://git@github.com/Madboy11/HellGate.git
+uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 
 # From an offline wheel
 uv tool install hellgate-0.1.0-py3-none-any.whl
@@ -90,11 +90,11 @@ uv tool install hellgate-0.1.0-py3-none-any.whl
 
 ```bash
 # pipx (Linux, macOS, Windows)
-pipx install git+https://github.com/Madboy11/HellGate.git
+pipx install git+https://github.com/Madboy11/Hells-Gate.git
 
 # Or source clone
-git clone https://github.com/Madboy11/HellGate.git
-cd HellGate
+git clone https://github.com/Madboy11/Hells-Gate.git
+cd Hells-Gate
 python3 -m pip install .
 ```
 
@@ -123,11 +123,11 @@ hellgate toggle
 ```bash
 hellgate toggle                         # Open/focus or minimize the standalone dashboard window
 hellgate doctor --json                  # Check Python, DB, browser, terminal, and detected CLIs
-hellgate cmd "find port" --os linux     # Search cross-OS commands right from the terminal
+hellgate cmd "find port"                # Search everyday commands filtered to your detected host OS
 hellgate agent add agy work             # Create & authenticate a parallel isolated AGY account
 hellgate agent share-history --enable   # Merge & link main chat history across parallel AGY accounts
 hellgate agent run agy work             # Spawn an isolated parallel session keeping shared skills/MCP
-hellgate cmd --pkg pacman                # Read full Install -> Usage -> Debug -> Remove playbook for pacman
+hellgate cmd --pkg lsusb                # Read full Install -> Setup -> Daily -> Debug -> Uninstall playbook (resolves usbutils)
 hellgate skills install                 # Sync hellsgate, hyprland-rice, unslop & self-learning skills to agents
 hellgate plugin validate ./my-plugin    # Audit a Community Plugin manifest, AST & isolated sandbox
 hellgate report preview --kind bug      # Preview a zero-PII scrubbed GitHub bug/crash report
@@ -136,7 +136,7 @@ hellgate report preview --kind bug      # Preview a zero-PII scrubbed GitHub bug
 Upgrading an existing `uv` installation:
 
 ```bash
-uv tool install --force git+https://github.com/Madboy11/HellGate.git
+uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
 hellgate install-service
 ```
 
@@ -159,12 +159,12 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/agents-and-accounts.md`](docs/agents-and-accounts.md) | Installed-only CLI detection, interactive account auth, shared skills/MCP, shared chat history, and per-launch folder prompt. |
 | [`docs/api-keys-and-routing.md`](docs/api-keys-and-routing.md) | External API Key Vault (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom endpoints) & Task Routing Matrix. |
 | [`docs/knowledge-studio.md`](docs/knowledge-studio.md) | Obsidian & Markdown workspaces, DOM Markdown/Canvas reader, YouTube/raw inbox, and interactive Knowledge & Agent Graph. |
-| [`docs/command-dictionary.md`](docs/command-dictionary.md) | 88+ Linux, macOS, PowerShell & Windows CMD commands plus 33 clickable package playbooks (`pacman`, `systemd`, `hyprland`, `docker`, etc.). |
+| [`docs/command-dictionary.md`](docs/command-dictionary.md) | **Command & Terminal Help Center:** 276 OS-detected commands across 18 categories + 144 package & desktop app playbooks (`usbutils`, `pciutils`, `strace`, `pacman`, `docker`, Firefox, VS Code, etc.). |
 | [`docs/routine-and-timers.md`](docs/routine-and-timers.md) | Weekly routine timetable, To-Dos, weekly Habits, Time Audit, Focus Chronometer & optional Ryoku bar sync. |
 | [`docs/ui-ux.md`](docs/ui-ux.md) | Basalt & Threshold Ember design tokens, Split-Portal opening animation, responsive layout guarantees & shortcuts. |
 | [`docs/BRANDING.md`](docs/BRANDING.md) | Split-Portal vector kit, monochrome stencils, app icons, palette hex tokens & clear-space rules. |
 | [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) | Zero-trust Community Plugin SDK (`v1`), **Plugin Store**, GitHub distribution (`registry/community-plugins.json`) & [`examples/hello-hellgate-plugin/`](examples/hello-hellgate-plugin/README.md). |
-| [`docs/wiki/Home.md`](docs/wiki/Home.md) | Multi-page **GitHub Wiki** sources (`docs/wiki/` -> synced cleanly to `Madboy11/HellGate/wiki`). |
+| [`docs/wiki/Home.md`](docs/wiki/Home.md) | Multi-page **GitHub Wiki** sources (`docs/wiki/` -> synced cleanly to `Madboy11/Hells-Gate/wiki`). |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Full threat & isolation model: loopback HTTP guards, keychains, `realpath` traversal checks & PII scrubbing. |
 | [`docs/development.md`](docs/development.md) | Local dev server workflow, quality gates (`ruff`, `pytest`, `node --check`, Brave UI audit) & adding features cleanly. |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Diagnostics playbook (`doctor`, AGY keyring bypass, active session locks, Windows PATH, anonymized crash reporting). |
@@ -188,5 +188,5 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for 
 
 ## Credits and License
 
-- **Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+- **Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
 - Released under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](LICENSE)): free for personal, academic, and internal operational use and customization; redistributions and derivative forks must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) intact, list **MadBoy11** prominently first, and never redistribute rebranded copies under another author's name.

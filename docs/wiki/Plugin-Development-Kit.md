@@ -3,9 +3,9 @@
 Build extensions that add **Cross-OS Command Dictionary packs**, **declarative Overview Dashboard Widgets**, and **non-privileged integrations** while keeping host secrets, API keys, and Obsidian vaults isolated cleanly.
 
 Reference repository files:
-- [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/HellGate/blob/main/docs/PLUGIN_SDK.md)
-- [`examples/hello-hellgate-plugin/`](https://github.com/Madboy11/HellGate/tree/main/examples/hello-hellgate-plugin)
-- [`src/hellgate/plugins.py`](https://github.com/Madboy11/HellGate/blob/main/src/hellgate/plugins.py)
+- [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md)
+- [`examples/hello-hellgate-plugin/`](https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin)
+- [`src/hellgate/plugins.py`](https://github.com/Madboy11/Hells-Gate/blob/main/src/hellgate/plugins.py)
 
 ---
 
@@ -84,4 +84,4 @@ python -I plugin.py   (PYTHONNOUSERSITE=1, stripped environment, 5-second timeou
 3. **Zero Path Escape:** Archive installs (`zip`/`tar.gz`) block `..`, absolute paths, external symlinks, files >250 count, or archives >12 MiB.
 4. **SHA-256 Pinning:** Any file modification inside an enabled plugin marks it `tampered` immediately and disables execution until re-verified.
 
-Next read: [Plugin Store & Distribution](https://github.com/Madboy11/HellGate/wiki/Plugin-Store-and-Distribution)
+Next read: [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution)

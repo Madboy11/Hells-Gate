@@ -1,6 +1,6 @@
 # Hell'sGate Wiki
 
-**Hell'sGate** (`hellgate` / `hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **88+ Cross-OS Commands & 33 Package Playbooks**, **Multi-Account Agent CLI Orchestrator**, **External API Key Vault**, and a **Zero-Trust Community Plugin Store & SDK**.
+**Hell'sGate** (`hellgate` / `hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **Command & Terminal Help Center (276 OS-Detected Commands & 144 Package/App Playbooks)**, **Multi-Account Agent CLI Orchestrator**, **External API Key Vault**, and a **Zero-Trust Community Plugin Store & SDK**.
 
 ---
 
@@ -8,11 +8,11 @@
 
 | Section | Wiki Page | Full Source Docs |
 |---|---|---|
-| Install, OS Daemons & Hotkeys | [Getting Started & Install](https://github.com/Madboy11/HellGate/wiki/Getting-Started-and-Install) | [`docs/installation.md`](https://github.com/Madboy11/HellGate/blob/main/docs/installation.md) |
-| All 16 Subsystems & Guides | [Docs & Architecture Map](https://github.com/Madboy11/HellGate/wiki/Docs-and-Architecture) | [`docs/README.md`](https://github.com/Madboy11/HellGate/blob/main/docs/README.md) |
-| Plugin Developer Kit (SDK v1) | [Plugin Development Kit](https://github.com/Madboy11/HellGate/wiki/Plugin-Development-Kit) | [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/HellGate/blob/main/docs/PLUGIN_SDK.md) |
-| Publish & Find Plugins Online | [Plugin Store & Distribution](https://github.com/Madboy11/HellGate/wiki/Plugin-Store-and-Distribution) | [`registry/community-plugins.json`](https://github.com/Madboy11/HellGate/blob/main/registry/community-plugins.json) |
-| Verified Community Plugins | [Community Plugins Directory](https://github.com/Madboy11/HellGate/wiki/Community-Plugins-Directory) | [`examples/hello-hellgate-plugin`](https://github.com/Madboy11/HellGate/tree/main/examples/hello-hellgate-plugin) |
+| Install, OS Daemons & Hotkeys | [Getting Started & Install](https://github.com/Madboy11/Hells-Gate/wiki/Getting-Started-and-Install) | [`docs/installation.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/installation.md) |
+| All 16 Subsystems & Guides | [Docs & Architecture Map](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture) | [`docs/README.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) |
+| Plugin Developer Kit (SDK v1) | [Plugin Development Kit](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit) | [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md) |
+| Publish & Find Plugins Online | [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution) | [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json) |
+| Verified Community Plugins | [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory) | [`examples/hello-hellgate-plugin`](https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin) |
 
 ---
 

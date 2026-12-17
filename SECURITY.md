@@ -8,7 +8,7 @@ Hell'sGate is under active development on `main` across Linux, macOS, and Window
 
 Please report potential security issues **privately** — do not disclose vulnerabilities inside public GitHub issues, pull requests, or Discussions before maintainers can investigate and ship a fix.
 
-- **Preferred:** Open a private GitHub Security Advisory under **Security > Report a vulnerability** on `https://github.com/Madboy11/HellGate/security/advisories/new`.
+- **Preferred:** Open a private GitHub Security Advisory under **Security > Report a vulnerability** on `https://github.com/Madboy11/Hells-Gate/security/advisories/new`.
 - **Direct contact:** Reach the original author **MadBoy11** via `https://github.com/Madboy11`.
 
 Include enough context to reproduce cleanly:

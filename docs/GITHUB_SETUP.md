@@ -1,14 +1,14 @@
-# GitHub Repository, Releases, Docs & Community Setup Guide (`Madboy11/HellGate`)
+# GitHub Repository, Releases, Docs & Community Setup Guide (`Madboy11/Hells-Gate`)
 
-**Original Author:** **MadBoy11** (`https://github.com/Madboy11/HellGate`)
+**Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
 
-This guide walks through configuring `Madboy11/HellGate` cleanly on GitHub—covering repository metadata, Social Preview branding, Issues/Feedback labels, Branch Protection, building Releases (`.whl` / `.tar.gz`), cross-OS installation commands, and hosting documentation and community plugin guidelines.
+This guide walks through configuring `Madboy11/Hells-Gate` cleanly on GitHub—covering repository metadata, Social Preview branding, Issues/Feedback labels, Branch Protection, building Releases (`.whl` / `.tar.gz`), cross-OS installation commands, and hosting documentation and community plugin guidelines.
 
 ---
 
 ## 1. Repository Metadata, Topics & Social Preview
 
-Open `https://github.com/Madboy11/HellGate/settings` (and the right-hand **About** gear on the main repository page):
+Open `https://github.com/Madboy11/Hells-Gate/settings` (and the right-hand **About** gear on the main repository page):
 
 1. **Description:**
    ```text
@@ -34,7 +34,7 @@ Hell'sGate already includes `.github/ISSUE_TEMPLATE/`:
 - `feature_request.yml` (adds label `enhancement`)
 - `config.yml` (links community developers to `docs/PLUGIN_SDK.md`)
 
-On GitHub (`https://github.com/Madboy11/HellGate/issues/labels`), ensure these three labels exist so Hell'sGate's **Open on GitHub** / **`gh issue create`** actions attach labels cleanly:
+On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these three labels exist so Hell'sGate's **Open on GitHub** / **`gh issue create`** actions attach labels cleanly:
 - `bug` (built-in)
 - `enhancement` (built-in)
 - `feedback` (`#EA622C` — click **New label** if missing!)
@@ -73,7 +73,7 @@ rm -rf dist build && python -m build
 git tag -a v0.2.0 -m "Hell'sGate v0.2.0"
 git push origin v0.2.0
 gh release create v0.2.0 dist/*.whl dist/*.tar.gz \
-  -R Madboy11/HellGate \
+  -R Madboy11/Hells-Gate \
   --title "Hell'sGate v0.2.0" \
   --notes "Split-portal brand kit, Command Dictionary (Linux/macOS/Windows), interactive Account Sign-In & shared history toggle, Community Plugin SDK, and anonymized GitHub feedback."
 ```
@@ -81,22 +81,22 @@ gh release create v0.2.0 dist/*.whl dist/*.tar.gz \
 ### Installing on Other Machines
 - **Public repository / release wheel (`uv` — all OSes):**
   ```bash
-  uv tool install git+https://github.com/Madboy11/HellGate.git
+  uv tool install git+https://github.com/Madboy11/Hells-Gate.git
   # Or directly from a Release wheel:
-  uv tool install https://github.com/Madboy11/HellGate/releases/download/v0.2.0/hellgate-0.1.0-py3-none-any.whl
+  uv tool install https://github.com/Madboy11/Hells-Gate/releases/download/v0.2.0/hellgate-0.1.0-py3-none-any.whl
   ```
 - **Private repository access (authorized teammates or your secondary PCs):**
-  - **SSH:** `uv tool install git+ssh://git@github.com/Madboy11/HellGate.git` (with SSH key added in GitHub Settings)
-  - **HTTPS PAT / `gh`:** `gh auth login` then `git clone https://github.com/Madboy11/HellGate.git && cd HellGate && pip install .`
+  - **SSH:** `uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git` (with SSH key added in GitHub Settings)
+  - **HTTPS PAT / `gh`:** `gh auth login` then `git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && pip install .`
   - **Offline / zero-GitHub-access machine:** share `dist/hellgate-*.whl` directly (`uv tool install hellgate-*.whl` or `pip install hellgate-*.whl`).
 
 ---
 
 ## 5. GitHub Wiki & Pages
 
-All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pushed to `https://github.com/Madboy11/HellGate/wiki` by [`.github/workflows/wiki-sync.yml`](../.github/workflows/wiki-sync.yml) on commits to `main`:
+All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pushed to `https://github.com/Madboy11/Hells-Gate/wiki` by [`.github/workflows/wiki-sync.yml`](../.github/workflows/wiki-sync.yml) on commits to `main`:
 
-1. Visit **<https://github.com/Madboy11/HellGate/wiki>** once on GitHub and click **Create the first page** -> **Save Page** (GitHub keeps `.wiki.git` uninitialized until that initial empty commit exists).
+1. Visit **<https://github.com/Madboy11/Hells-Gate/wiki>** once on GitHub and click **Create the first page** -> **Save Page** (GitHub keeps `.wiki.git` uninitialized until that initial empty commit exists).
 2. Run **Actions -> Sync Wiki -> Run workflow** (or push any update to `docs/wiki/`), and GitHub automatically syncs `Home.md`, `_Sidebar.md`, `Getting-Started-and-Install.md`, `Docs-and-Architecture.md`, `Plugin-Development-Kit.md`, `Plugin-Store-and-Distribution.md`, and `Community-Plugins-Directory.md`.
 
 All primary documentation also lives cleanly in Markdown on `main`:
@@ -106,11 +106,11 @@ All primary documentation also lives cleanly in Markdown on `main`:
 - [`docs/SECURITY.md`](SECURITY.md) — Loopback CORS/CSRF, keychain secrets, SHA-256 pinning, & zero-PII scrubbing
 - [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/) — Runnable starter plugin
 
-To host docs on a dedicated website via **GitHub Pages** (**Settings -> Pages -> Deploy from a branch -> `main` / `/docs`**), GitHub renders `/docs/*.md` cleanly right at `https://madboy11.github.io/HellGate/`.
+To host docs on a dedicated website via **GitHub Pages** (**Settings -> Pages -> Deploy from a branch -> `main` / `/docs`**), GitHub renders `/docs/*.md` cleanly right at `https://madboy11.github.io/Hells-Gate/`.
 
 ---
 
 ## 6. Community Plugin Store & Licensing Policy
 
-- **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/HellGate`)** first with the full license preserved.
+- **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** first with the full license preserved.
 - **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) so all Hell'sGate users see it inside **Settings -> Plugin store** or install cleanly via **+ Add plugin** / `hellgate plugin install owner/repo`.
