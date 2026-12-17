@@ -1,99 +1,270 @@
 # Hell'sGate Community Plugin SDK (`v1`)
 
-Hell'sGate lets community developers extend the **Command Dictionary**, add **declarative Dashboard Widgets**, subscribe to **scrubbed lifecycle events**, and package **custom CLI integrations** while keeping host API keys, OS keychains, and private Obsidian vaults strictly isolated.
+Hell'sGate lets community developers extend the **Command & Terminal Help Center** (`#commands`), add **declarative Overview Widgets** (`#overview`), synchronize **adaptive dark themes** (`ui:theme`), inspect **non-sensitive runtime counts** (`hooks:readonly`), and package **custom non-privileged CLI metadata** (`agent:adapter`) — while keeping host API keys, OS keychains, SQLite tables, and Obsidian vaults strictly isolated.
+
+Inside the studio UI, manage everything from the dedicated **Plugins & Store** Foundry tab (`#plugins`).
 
 ---
 
-## 1. Quick Start (`hellgate plugin` CLI)
+## 1. 0-to-100 Step-by-Step Authoring Tutorial
+
+### Step 1 — Scaffold a Starter Plugin
+Use either the CLI or **Plugins & Store -> Developer kit** (`POST /api/plugins/init`):
 
 ```bash
-# 1. Scaffold a starter plugin
-hellgate plugin init my-dev-pack
+hellgate plugin init my-dev-pack --name "My Dev Pack"
+cd my-dev-pack
+```
 
-# 2. Run schema, static AST security audit, path checks & isolated subprocess probe
-hellgate plugin validate ./my-dev-pack
+This generates a complete runnable layout:
+- `hellgate-plugin.json` — manifest metadata, permissions, and file entrypoints
+- `commands.json` — static cross-OS Command Dictionary entries
+- `plugin.py` — isolated `python -I` stdin/stdout JSON handler
+- `test_plugin.py` — pytest/unittest verification using `validate_plugin_dir(..., run_probe=True)`
+- `README.md` — local validation and installation instructions
 
-# 3. Install into Hell'sGate's plugins folder
-#   Linux:   ~/.local/share/hellgate/plugins/my-dev-pack
-#   macOS:   ~/Library/Application Support/HellGate/plugins/my-dev-pack
-#   Windows: %LOCALAPPDATA%\HellGate\plugins\my-dev-pack
-cp -r ./my-dev-pack ~/.local/share/hellgate/plugins/my-dev-pack
+See the repository starter at [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/).
 
-# 4. Inspect & trust explicitly (computes SHA-256 hash pin)
+> **AI-Assisted Authoring:** Hell'sGate ships and installs the **`hellsgate`** agent skill (`hellgate skills install`) directly into `~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.config/opencode/skills`. Ask your coding CLI to generate a Hell'sGate plugin and it will follow every AST and `python -I` boundary automatically.
+
+### Step 2 — Configure `hellgate-plugin.json`
+Declare only the exact permissions you use (`VALID_PERMISSIONS`) and point `entrypoints` to relative files inside the plugin folder:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "my-dev-pack",
+  "name": "My Dev Pack",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "YourHandle",
+  "license": "MIT",
+  "description": "Adds devops commands, a status widget, and a custom dark accent theme.",
+  "permissions": ["commands:contribute", "ui:widget", "ui:theme"],
+  "entrypoints": {
+    "python": "plugin.py",
+    "commands": "commands.json",
+    "theme": "theme.json"
+  }
+}
+```
+
+### Step 3 — Contribute Cross-OS Commands (`commands.json` or `"commands"` action)
+Static entries in `commands.json` (up to `60` entries loaded per plugin) or dynamic results returned by `"action": "commands"` (up to `40` entries) merge automatically into `#commands` and `hellgate cmd`:
+
+```json
+[
+  {
+    "id": "my-dev-pack-ports",
+    "category": "DevOps Pack",
+    "title": "Show listening TCP/UDP ports",
+    "summary": "List active listening sockets and owning PIDs cleanly.",
+    "linux": "ss -tulpn",
+    "macos": "lsof -iTCP -sTCP:LISTEN -nP",
+    "windowsPs": "Get-NetTCPConnection -State Listen",
+    "windowsCmd": "netstat -ano | findstr LISTENING",
+    "flags": ["-tulpn: TCP/UDP listening sockets with process IDs"],
+    "examples": ["ss -tulpn | grep :8765"],
+    "tips": "Combine with grep/Select-String to locate port conflicts quickly.",
+    "risk": "safe",
+    "warning": "",
+    "tags": ["ports", "network", "sockets"]
+  }
+]
+```
+
+*(Valid `"risk"` values: `"safe"`, `"caution"`, `"elevated"`, `"destructive"`.)*
+
+### Step 4 — Build a Declarative Widget (`panel.json` or `"widget"` action)
+Plugins never emit HTML, `<script>`, or `<style>`. Instead, Hell'sGate sanitizes your structured JSON widget and builds safe DOM nodes via `textContent`:
+
+- Static `panel.json` entrypoint (loaded automatically when `"ui:widget"` is granted)
+- Dynamic `"action": "widget"` response in `plugin.py` (receives `context` counts when `"hooks:readonly"` or overview context is passed)
+
+### Step 5 — Add Desktop / Custom Theme Sync (`ui:theme`)
+Either point `"entrypoints.theme"` to a static `theme.json` file or handle `"action": "theme"` in `plugin.py` (see Section 4 below for the full 13-token CSS allowlist, contrast normalization, and `desktop-accent-theme` reference architecture).
+
+### Step 6 — Test, Validate, Install & Trust
+```bash
+# 1. Run local unit test (from inside your plugin folder with Hell'sGate installed)
+pytest -v
+
+# 2. Run schema check, static AST security audit, path checks & isolated python -I health probe
+hellgate plugin validate . --json
+
+# 3. Install into Hell'sGate (stages safely & installs disabled for trust review)
+hellgate plugin install .
+
+# 4. Inspect permissions & SHA-256 digest, then trust & enable
 hellgate plugin list
 hellgate plugin enable my-dev-pack
 ```
 
-See the reference starter inside [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/).
+OS plugin install directories when copying manually:
+- **Linux:** `~/.local/share/hellgate/plugins/<plugin_id>`
+- **macOS:** `~/Library/Application Support/HellGate/plugins/<plugin_id>`
+- **Windows:** `%LOCALAPPDATA%\HellGate\plugins\<plugin_id>`
 
-> **AI-Assisted Plugin Authoring:** Hell'sGate automatically installs the **`hellsgate`** agent skill (`hellgate skills install`) covering every manifest field, sandbox/AST rule, and `python -I` protocol so your coding agent (`agy`, `opencode`, `claude`, `codex`) generates passing plugins cleanly on the first try.
+### Step 7 — Publish to the Community Store
+Tag your GitHub repository with topic **`hellgate-plugin`** and open a PR adding your metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json). Full distribution guide in [`docs/wiki/Plugin-Store-and-Distribution.md`](wiki/Plugin-Store-and-Distribution.md).
 
 ---
 
 ## 2. Manifest Schema (`hellgate-plugin.json`)
 
-Every plugin folder must place `hellgate-plugin.json` at its root:
+| Field | Type | Required | Rules & Constraints |
+|---|---|---|---|
+| `schemaVersion` | integer | Yes | Must equal `1` |
+| `id` | string | Yes | Must match `^[a-z0-9][a-z0-9-]{1,40}$` (`2`–`41` lowercase letters, digits, or hyphens, starting with `[a-z0-9]`). Directory name should match `id` once installed in `plugins/`. |
+| `name` | string | Yes | Non-empty display name, maximum `64` characters |
+| `version` | string | Yes | Semver matching `^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$` (e.g. `0.1.0`) |
+| `minAppVersion` | string | No | Minimum Hell'sGate version string (e.g. `0.1.0`) |
+| `author` | string | No | Creator name or GitHub handle |
+| `license` | string | No | SPDX license identifier (e.g. `MIT`) |
+| `description` | string | No | Concise summary shown inside Store & Installed lists |
+| `permissions` | string[] | Yes | Array containing only strings from `VALID_PERMISSIONS` |
+| `entrypoints` | object | No | Relative paths inside plugin root for `"python"`, `"commands"`, `"panel"`, `"theme"` (no `..`, no `\`, no leading `/`, no external symlinks) |
 
-```json
-{
-  "schemaVersion": 1,
-  "id": "hello-hellgate-plugin",
-  "name": "Hello Hell'sGate Extension",
-  "version": "0.1.0",
-  "minAppVersion": "0.1.0",
-  "author": "CommunityAuthor",
-  "license": "MIT",
-  "description": "Adds devops commands and an isolated diagnostic widget.",
-  "permissions": ["commands:contribute", "ui:widget"],
-  "entrypoints": {
-    "python": "plugin.py",
-    "commands": "commands.json",
-    "panel": "panel.json"
-  }
-}
-```
+### Valid Permissions (`VALID_PERMISSIONS`)
 
-### Valid Permissions (`permissions`)
-| Permission | Scope Granted |
-|---|---|
-| `commands:contribute` | Contribute cross-OS command entries to the Command Dictionary |
-| `ui:widget` | Return a structured, declarative widget card (rendered XSS-safely with DOM `textContent`) |
-| `hooks:readonly` | Receive non-sensitive summary context (`pathwayCount`, `connectedPlatforms`) |
-| `agent:adapter` | Declare custom non-privileged CLI metadata |
+| Permission | Scope Granted | Entrypoints / Actions Unlocked |
+|---|---|---|
+| `commands:contribute` | Contribute cross-OS entries to `#commands` and `hellgate cmd` | `"commands": "commands.json"` and `plugin.py` `"commands"` action |
+| `ui:widget` | Render a declarative structured card on `#overview` | `"panel": "panel.json"` and `plugin.py` `"widget"` action |
+| `ui:theme` | Apply allowlisted CSS custom-property tokens across the studio | `"theme": "theme.json"` and `plugin.py` `"theme"` action |
+| `hooks:readonly` | Receive scrubbed summary telemetry (`pathwayCount`, `connectedPlatforms`, `keyCount`, `themeMode`) | `context` dictionary inside isolated `plugin.py` actions |
+| `agent:adapter` | Declare custom non-privileged CLI integration metadata | Manifest capability marker for non-privileged adapter extensions |
 
-> Unknown permission strings or path traversal (`..` / symlinks leaving the plugin directory) fail validation immediately.
+> Any unknown permission string, invalid `id`, missing entrypoint file, or path traversal causes `validate_plugin_dir()` to fail immediately.
 
 ---
 
-## 3. Isolated Python Execution Protocol (`plugin.py`)
+## 3. Isolated `python -I` IPC Protocol
 
-Community Python entrypoints **never** import inside the Hell'sGate server process. Instead, Hell'sGate executes:
+Community Python code **never** executes inside the Hell'sGate server process. Instead, Hell'sGate spawns:
 
 ```text
-python -I plugin.py   (with PYTHONNOUSERSITE=1, stripped environment, 5s timeout)
+python -I plugin.py   (cwd=plugin_dir, PYTHONNOUSERSITE=1, PYTHONDONTWRITEBYTECODE=1, timeout=5s)
 ```
 
-- **stdin**: Single JSON object `{"action": "health" | "widget" | "commands", "pluginId": "...", "context": {...}}`
-- **stdout**: Single JSON object:
-  - `"health"` -> `{"ok": true, "version": "0.1.0"}`
-  - `"widget"` -> `{"ok": true, "widget": {"title": "...", "subtitle": "...", "badge": "...", "stats": [{"label": "...", "value": "..."}], "items": [{"title": "...", "detail": "...", "command": "..."}]}}`
-  - `"commands"` -> `{"ok": true, "commands": [...]}`
+### Environment Variables Available Inside `plugin.py`
+
+| Variable | Description |
+|---|---|
+| `PATH` | System binary search path (`gsettings`, `defaults`, etc.) |
+| `PYTHONNOUSERSITE` | Always `"1"` (stdlib Python `>=3.11` only — zero third-party pip packages) |
+| `PYTHONDONTWRITEBYTECODE` | Always `"1"` |
+| `HELLGATE_PLUGIN_ID` | Manifest `id` of the running plugin |
+| `HELLGATE_PLUGIN_DATA` | Dedicated persistent cache folder (`<data_dir>/plugin_data/<id>`) during runtime actions (`None` during `validate --probe`) |
+| `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `DBUS_SESSION_BUS_ADDRESS`, `USERPROFILE` | Forwarded safely (when set) so `ui:theme` plugins can inspect desktop CSS/dconf theme files cleanly |
+| `SYSTEMROOT`, `COMSPEC` | Forwarded on Windows (`os.name == "nt"`) |
+
+Zero `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, API keys, keyring tokens, or OAuth profiles are ever placed in the plugin environment.
+
+### Request (`sys.stdin`) & Response (`sys.stdout`) Contracts
+
+Every invocation receives a single JSON object on `stdin` and must print a single JSON object to `stdout`:
+
+| `action` | Input `context` | Expected `stdout` JSON & Sanitizer Limits |
+|---|---|---|
+| `"health"` | `{}` | `{"ok": true, "pluginId": "...", "version": "0.1.0"}` (`"ok": true` required by probe) |
+| `"widget"` | `{"pathwayCount", "connectedPlatforms", "keyCount"?, "themeMode"}` | `{"ok": true, "widget": {"title" (<=80), "subtitle" (<=180), "badge" (<=28), "stats" (<=4 of {"label" (<=36), "value" (<=36)}), "items" (<=8 of {"title" (<=96), "detail" (<=220), "command" (<=240)})}}` |
+| `"commands"` | `{}` | `{"ok": true, "commands": [...]}` (up to `40` dynamic commands appended alongside up to `60` from `commands.json`) |
+| `"theme"` | `{"mode": "full" \| "accent"}` | `{"ok": true, "theme": {"name" (<=80), "source" (<=140), "tokensFull": {...}, "tokensAccent": {...}}}` |
+
+*(Note: `/api/state` supplies `keyCount` inside widget context; `/api/plugins` passes `pathwayCount`, `connectedPlatforms`, and `themeMode`. Always access `ctx.get(...)` defensively with defaults.)*
 
 ---
 
-## 4. Security Boundaries for Plugin Authors
+## 4. `ui:theme` Capability, Token Allowlist & Contrast Normalization
 
-1. **Zero Secret Access:** `HELLGATE_*` secrets, `secrets.json`, `.ssh`, OS keychains, and AGY/Claude/Codex tokens are stripped from the plugin environment and flagged by the AST security scanner (`hellgate plugin validate`).
-2. **SHA-256 Digest Pinning:** Enabling a plugin records the SHA-256 digest of every file inside its folder. Any silent edit on disk marks the plugin `tampered` and blocks execution until the user re-reviews and re-enables it.
-3. **XSS-Safe Declarative UI:** Plugins return structured JSON (`stats` and `items`) rather than raw HTML, scripts, or inline `<style>` tags.
-4. **Data Storage:** Persist plugin cache solely inside `os.environ["HELLGATE_PLUGIN_DATA"]`.
+Plugins declaring `"ui:theme"` let users restyle Hell'sGate cleanly without arbitrary CSS injection.
+
+### Allowlisted CSS Custom Properties (`ALLOWED_THEME_TOKENS`)
+
+| Group | Allowlisted Tokens | Applied in `"accent"` Mode | Applied in `"full"` Mode |
+|---|---|---|---|
+| **Accent Tokens (`5`)** | `--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent` | Yes | Yes |
+| **Dark Surface & Text Tokens (`8`)** | `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-2`, `--muted` | No (keeps native Basalt `#0C0B0B` / `#EFEAE4`) | Yes |
+
+Any CSS property outside those 13 names is stripped by `_sanitize_theme_token_map()`.
+
+### Strict Color Validation (`_sanitize_css_color`)
+
+Every token value **must** match one of two exact formats (max `48` chars; any `\n`, `\r`, `;`, `{`, `}`, `/*`, `var()`, `url()`, or CSS function is rejected):
+1. Hex color: `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (normalized lowercase)
+2. Alpha RGBA: `rgba(r, g, b, a)` with integer `r, g, b` in `0..255` and float `a` in `0.0..1.0`
+
+### Static `theme.json` vs Dynamic `plugin.py`
+
+- **Static (`"entrypoints": {"theme": "theme.json"}`):** Validated immediately during `validate_plugin_dir()`. Must contain valid allowlisted tokens inside `"tokensFull"`, `"tokensAccent"`, or `"tokens"`.
+- **Dynamic (`"action": "theme"`):** When `"python"` is declared, `PluginManager.collect_active_theme()` invokes `"action": "theme"` first; if omitted or unsuccessful, it falls back to `"theme.json"`.
+- **Token Fallback Rules (`_sanitize_theme_spec`):**
+  - If `"tokensFull"` is omitted, `"tokens"` is sanitized into `tokensFull`.
+  - If `"tokensAccent"` is omitted, accent tokens are extracted automatically from `tokensFull`.
+  - If only `"tokensAccent"` is provided, `tokensFull` defaults to a copy of `tokensAccent`.
+- **Mode Persistence & Frontend Application:**
+  - Users switch `"full"` vs `"accent"` inside **Plugins & Store -> Desktop Accent Theme** or via `POST /api/plugins/theme-mode` (`{"mode": "full" | "accent"}`), stored in SQLite `meta["plugin_theme_mode"]` (default `"full"`).
+  - The frontend (`applyActivePluginTheme()` in `src/hellgate/static/app.js`) validates every value client-side against `SAFE_THEME_COLOR_RE` before calling `document.documentElement.style.setProperty(...)`, updates `<meta name="theme-color">`, and cleanly calls `removeProperty(...)` when disabled or removed.
+
+### Reference Implementation: `desktop-accent-theme`
+
+Bundled in [`src/hellgate/data/plugin_packs/desktop-accent-theme/`](../src/hellgate/data/plugin_packs/desktop-accent-theme/), this plugin demonstrates cross-OS theme mirroring in pure Python stdlib:
+- **Linux extraction order:** GTK 4 CSS (`~/.config/gtk-4.0/gtk.css`) -> Matugen Obsidian CSS (`~/.config/matugen/generated/obsidian.css`) -> GTK 3 CSS (`~/.config/gtk-3.0/gtk.css`) -> Waybar CSS (`~/.config/waybar/colors.css`) -> Hyprland configs (`~/.config/hypr/{colors,palette,theme}.conf`) -> Pywal (`~/.cache/wal/colors.json`) -> GNOME `gsettings get org.gnome.desktop.interface accent-color` (`9` presets).
+- **macOS extraction:** `defaults read -g AppleAccentColor` (`-1` Graphite through `6` Pink).
+- **Windows extraction:** `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` ABGR / `ColorizationColor` ARGB) via `winreg`.
+- **WCAG Contrast Normalization:**
+  - Lifts accent luminance (`>= 0.11`) and chooses dark (`#120c0a`) or light (`#faf7f4`) `--accent-ink` guaranteeing `>= 4.5:1` contrast.
+  - Accepts detected background colors only when dark (`_rel_luminance <= 0.08`, clamped to `--bg-deep <= 0.025`, `--bg <= 0.04`, `--surface <= 0.055`, `--surface-2 <= 0.07`, `--surface-3 <= 0.08`); if the host uses a light theme, safely generates accent-tinted dark Basalt surfaces (`3%`–`7.5%` accent blend) so legibility never breaks.
+  - Enforces `--text >= 7.0:1`, `--text-2 >= 5.2:1`, `--muted >= 4.6:1`, and `--accent-text >= 4.9:1`.
 
 ---
 
-## 5. Community Plugin Store & Internet Distribution
+## 5. Security Scanner, Archive Limits & SHA-256 Lifecycle
 
-Hell'sGate lets users discover and install plugins cleanly with zero centralized package servers:
+### Static AST & Path Checks (`validate_plugin_dir`)
 
-1. **In-App Community Plugin Store (`Settings -> Plugin store`):** Ships curated packs (`hello-hellgate-plugin`, `docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`) backed by [`registry/community-plugins.json`](../registry/community-plugins.json) and supports **Refresh online catalog** + custom `https://` team registry URLs.
-2. **`+ Add plugin` Button & CLI Installer (`hellgate plugin install <source>`):** Accepts `owner/repo`, GitHub repository/tree URLs, `.zip`/`.tar.gz` archives, Store IDs, or local folders—extracting safely into staging and running full AST & `python -I` health validation **before** saving (always starting disabled until the user inspects permissions & clicks **Trust & enable**).
-3. **Publishing Your Plugin for Everyone:** Push your validated plugin repository cleanly to GitHub with topic **`hellgate-plugin`**, and open a PR appending your metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) cleanly so it appears in every user's Store! Full publishing walkthrough in [`docs/wiki/Plugin-Store-and-Distribution.md`](wiki/Plugin-Store-and-Distribution.md).
+1. **Blocked AST String Literals (`_SENSITIVE_AST_STRINGS`):** Case-insensitive scan across **all** Python `ast.Constant` string literals (including docstrings and help text!) rejecting:
+   `secrets.json`, `.agy-cli-manager`, `antigravity-oauth`, `.ssh`, `.aws`, `secret-tool`, `keyring`, `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_LEGACY_GATE_STUDIO`.
+2. **Blocked Dynamic/Shell Execution:** Rejects `eval(...)`, `exec(...)`, `os.system(...)`, and `subprocess.Popen/run/call(..., shell=True)`.
+3. **Path & Archive Guards (`install_plugin_from_source`):**
+   - Enforces `MAX_ARCHIVE_BYTES = 12 MiB` and `MAX_ARCHIVE_FILES = 250`.
+   - Rejects `..`, backslashes (`\`), leading `/`, symlink entries inside `.zip` / `.tar.gz`, device/FIFO tar entries, and external symlinks leaving the plugin directory.
+
+### SHA-256 Trust Pinning Lifecycle
+
+```text
+Install / Copy on disk ──▶ [ disabled ]  (never auto-executes)
+                                │
+   (User reviews permissions & SHA-256, runs Trust & enable / plugin enable)
+                                ▼
+                           [ trusted ]   (approved_hash pinned in SQLite plugins_state)
+                                │
+        ┌───────────────────────┴────────────────────────┐
+        ▼ (Any file in folder modified/added/deleted)    ▼ (Manifest/AST broken)
+   [ tampered ]  (blocks execution immediately)     [ invalid ]
+        │
+        └──▶ Re-validate & re-enable ──▶ [ trusted ] (new approved_hash pinned)
+```
+
+---
+
+## 6. Debugging & Troubleshooting Recipes
+
+- **Test `plugin.py` identically to Hell'sGate:**
+  ```bash
+  printf '{"action":"theme","pluginId":"my-pack","context":{"mode":"full"}}\n' | python3 -I plugin.py
+  printf '{"action":"widget","pluginId":"my-pack","context":{"pathwayCount":2,"connectedPlatforms":1,"themeMode":"full"}}\n' | python3 -I plugin.py
+  ```
+- **Error: `references sensitive marker 'keyring'` even though you didn't call it:** `_audit_python_ast` inspects *every* string literal in Python files (including comments inside triple-quoted docstrings). Avoid mentioning blocked token names (`keyring`, `secrets.json`, `.ssh`, etc.) inside Python string literals.
+- **Error: `Plugin is marked tampered` after editing your code:** Expected behavior — `compute_plugin_digest()` detected a changed SHA-256 hash. Run `hellgate plugin validate ~/.local/share/hellgate/plugins/<id>` and click **Trust & enable** (or `hellgate plugin enable <id>`) to pin the new digest.
+- **Warning: `Directory name differs from manifest id`:** Ensure the folder inside `plugins/` matches `manifest["id"]` (automatic when installing via `hellgate plugin install`).
+- **ImportError for third-party library:** Plugins execute with `python -I` and `PYTHONNOUSERSITE=1`. Rewrite external dependencies using Python `>=3.11` stdlib modules (`urllib.request`, `json`, `re`, `sqlite3`, `subprocess`, `pathlib`, `winreg`).
+
+---
+
+## 7. Community Store & Distribution
+
+1. **In-App Community Plugin Store (`Plugins & Store` tab `#plugins`):** Ships `5` curated packs (`desktop-accent-theme`, `hyprland-wayland-pack`, `docker-ops-pack`, `git-worktree-flow`, `hello-hellgate-plugin`) backed by [`registry/community-plugins.json`](../registry/community-plugins.json), plus **Refresh online catalog** and custom `https://` registry URLs in **Settings -> Advanced**.
+2. **`+ Add plugin` & `hellgate plugin install <source>`:** Accepts Store IDs, `owner/repo`, `https://github.com/owner/repo` (including `/tree/<branch>/<subdir>` URLs), `.zip` / `.tar.gz` / `.tgz` HTTPS URLs, or local folders/archives.
+3. **Publishing:** Push your validated plugin repo with GitHub topic **`hellgate-plugin`** and submit a PR to [`registry/community-plugins.json`](../registry/community-plugins.json). Read [`docs/wiki/Plugin-Store-and-Distribution.md`](wiki/Plugin-Store-and-Distribution.md) and [`docs/SECURITY.md`](SECURITY.md) for the full review checklist.

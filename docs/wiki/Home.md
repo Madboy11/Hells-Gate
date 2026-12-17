@@ -1,33 +1,57 @@
 # Hell'sGate Wiki
 
-**Hell'sGate** (`hellgate` / `hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **Command & Terminal Help Center (276 OS-Detected Commands & 144 Package/App Playbooks)**, **Multi-Account Agent CLI Orchestrator**, **External API Key Vault**, and a **Zero-Trust Community Plugin Store & SDK**.
+**Hell'sGate** (`hellgate` / `hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **Command & Terminal Help Center (`276` OS-Detected Commands & `144` Package/App Playbooks)**, **Multi-Account Agent CLI Orchestrator with Auto-Failover**, **External API Key Vault**, and a dedicated **Plugins & Store** Foundry tab (`ui:theme`, widgets, custom commands, and SHA-256 trust pinning).
 
 ---
 
-## Documentation Links
+## Workspace Map (All 8 Studio Rooms)
 
-| Section | Wiki Page | Full Source Docs |
+Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) and **Foundry** (tools, agents, and extensibility) at `http://127.0.0.1:8765/`:
+
+| Group | Tab | Route | Key Capabilities |
+|---|---|---|---|
+| **Threshold** | **Overview** | `#overview` | Command Gate, study progress telemetry, Mastery Horizon SVG chart, 60-tick Focus Chronometer (+ optional Ryoku sync), pinned To-Dos, System Agent Pool, and live **Plugin Widgets** |
+| **Threshold** | **Study Hub** | `#study` | Clean first-run slate, **Drop Syllabus** (AI or deterministic local parser), two-way Markdown checklist sync, **AI Tutor**, **Quiz / PYQ Generator**, and **Solution Grader** |
+| **Threshold** | **Routine & Habits** | `#routine` | Weekly timetable (`mon`–`sun`), bulk time-slot parser, Stopwatch, To-Dos (`Pin to Overview`), weekly Habits, History editor, Time Audit, and portable `schedule-store.json` backup |
+| **Foundry** | **Notes & Inbox** | `#vaults` | Explorer tree (`All`, `Notes`, `Canvas`, `Logs`, `Drafts`), XSS-safe DOM Markdown & `.canvas` viewer with `[[wikilinks]]` + Fullscreen, YouTube/raw clipping inbox, and **Interactive 60fps Knowledge & Agent Graph** |
+| **Foundry** | **Commands** | `#commands` | **Command & Terminal Help Center**: host-OS auto-filtered (`#cmd-os-select` -> `auto`) `276` everyday commands across `18` categories + `144` multi-stage Package & Desktop App Playbooks (`1,076` commands) with inline expand, dedicated package detail page (`#pkg-detail-page`), `Installed on PC` filter, custom macros, and Favorites |
+| **Foundry** | **Agents & Keys** | `#agents` | Installed-only CLI detection (`agy`, `opencode`, `claude`, `codex` + custom CLIs), isolated parallel accounts with shared skills/MCP, `+ Add & sign in account`, `Share main history`, per-launch folder picker, **AGY Auto-Failover & Reset Reclaim** (`auto` mode, 5 candidate strategies, Pro/default reclaim, `agent:agy:auto` routing), OS-keychain API Key Vault, and 7-slot Task Routing Matrix |
+| **Foundry** | **Plugins & Store** | `#plugins` | Dedicated plugin workbench: 4-step sandbox pipeline strip, **Desktop Accent Theme** live sync card (`ui:theme` full-surfaces vs accent-only toggle), **Plugin store** (`5` curated packs + remote catalog refresh), **Installed** management with SHA-256 trust pinning, **Developer kit** starter generator, and **`+ Add plugin`** |
+| **Foundry** | **Settings** | `#settings` | Network & browser launcher settings, runtime & quota-reclaim toggles, **Custom plugin store registry URL**, quick jump card to `#plugins`, **7 Bundled AI Agent Skills**, and **0-PII Crash Vault & GitHub Feedback** |
+
+---
+
+## Where to Find the Plugin Store & Project Website
+
+- **In-App Community Plugin Store (`#plugins`):** Click **Plugins & Store** directly under **Foundry** in the left sidebar (or click **Open Plugins & Store ->** inside **Settings**). From here you can install verified curated packs (including **`desktop-accent-theme`** to mirror your Linux/macOS/Windows accent color with WCAG contrast clamping), refresh the remote catalog, add any GitHub repo via **`+ Add plugin`**, inspect SHA-256 digests, or scaffold a new plugin with **Developer kit**.
+- **Project Website & GitHub Pages Portal:** Hell'sGate includes a standalone static product showcase, interactive documentation portal, and searchable **Community Plugin Store Browser** under ``website/`` in the repository, published to GitHub Pages via ``.github/workflows/pages.yml`` at **<https://madboy11.github.io/Hells-Gate/>**.
+
+---
+
+## Wiki & Repository Documentation Map
+
+| Section | Wiki Page | Source Docs (`main` branch) |
 |---|---|---|
 | Install, OS Daemons & Hotkeys | [Getting Started & Install](https://github.com/Madboy11/Hells-Gate/wiki/Getting-Started-and-Install) | [`docs/installation.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/installation.md) |
-| All 16 Subsystems & Guides | [Docs & Architecture Map](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture) | [`docs/README.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) |
-| Plugin Developer Kit (SDK v1) | [Plugin Development Kit](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit) | [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md) |
-| Publish & Find Plugins Online | [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution) | [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json) |
-| Verified Community Plugins | [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory) | [`examples/hello-hellgate-plugin`](https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin) |
+| Architecture, CLI, HTTP API & SQLite | [Docs & Architecture Map](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture) | [`docs/README.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) · [`docs/structure.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/structure.md) |
+| Plugin Developer Kit (`SDK v1` + `ui:theme`) | [Plugin Development Kit](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit) | [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md) |
+| Store Architecture & Publishing Guide | [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution) | [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json) |
+| All 5 Curated Store Packs | [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory) | [`examples/hello-hellgate-plugin`](https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin) |
 
 ---
 
 ## Highlights for New Users
 
-- **Clean First Start:** Fresh installs ship cleanly with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
-- **In-App Plugin Store & `+ Add plugin`:** Open **Settings -> Community plugins, Store & SDK** to install verified starters (`docker-ops-pack`, `git-worktree-flow`, `hyprland-wayland-pack`, `hello-hellgate-plugin`), refresh remote community registries, or paste any `owner/repo` / `.zip` / local plugin path safely under `python -I` + SHA-256 sandboxing.
-- **Standalone Webapp Mode:** Run `hellgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the Frameless Basalt & Threshold Ember dashboard on a single instance.
+- **Clean First Start:** Fresh installs begin with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
+- **Automatic Quota Failover & Reset Reclaim:** When `agy-cli-manager` is present, Hell'sGate monitors 5h & weekly quotas, switches automatically on exhaustion (`agent:agy:auto`), defers gracefully on Secret Service locks, and reclaims your preferred Pro/default account once its reset timer expires.
+- **Standalone Webapp Mode:** Run `hellgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
 
 ---
 
-## Support & Footer
+## Support & Attribution
 
 Built and maintained by **MadBoy11** ([GitHub](https://github.com/Madboy11/Hells-Gate)). If **Hell'sGate** saves you time on Linux, macOS, or Windows workflows:
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Madboy11-EA622C?style=for-the-badge&logo=buy-me-a-coffee&logoColor=EFEAE4)](https://buymeacoffee.com/Madboy11)
 
-<sub>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki) &middot; [Docs](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) &middot; [Issues &amp; Ideas](https://github.com/Madboy11/Hells-Gate/issues/new/choose) &middot; [Buy Me a Coffee](https://buymeacoffee.com/Madboy11)</sub>
+<sub>[Project Website](https://madboy11.github.io/Hells-Gate/) &middot; [Wiki](https://github.com/Madboy11/Hells-Gate/wiki) &middot; [Docs](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md) &middot; [Issues &amp; Ideas](https://github.com/Madboy11/Hells-Gate/issues/new/choose) &middot; [Buy Me a Coffee](https://buymeacoffee.com/Madboy11)</sub>

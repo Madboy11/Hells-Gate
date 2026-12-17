@@ -1776,6 +1776,50 @@ class HellGateTests(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
+    def test_wiki_sdk_and_hellsgate_skill_alignment(self) -> None:
+        from hellgate.plugins import ALLOWED_THEME_TOKENS, PLUGIN_ID_RE, VALID_PERMISSIONS
+
+        root = Path(__file__).resolve().parents[1]
+        sdk_doc = (root / "docs" / "PLUGIN_SDK.md").read_text(encoding="utf-8")
+        wiki_kit = (root / "docs" / "wiki" / "Plugin-Development-Kit.md").read_text(encoding="utf-8")
+        wiki_home = (root / "docs" / "wiki" / "Home.md").read_text(encoding="utf-8")
+        wiki_sidebar = (root / "docs" / "wiki" / "_Sidebar.md").read_text(encoding="utf-8")
+        wiki_store = (root / "docs" / "wiki" / "Plugin-Store-and-Distribution.md").read_text(encoding="utf-8")
+        wiki_dir = (root / "docs" / "wiki" / "Community-Plugins-Directory.md").read_text(encoding="utf-8")
+        wiki_install = (root / "docs" / "wiki" / "Getting-Started-and-Install.md").read_text(encoding="utf-8")
+        wiki_arch = (root / "docs" / "wiki" / "Docs-and-Architecture.md").read_text(encoding="utf-8")
+        skill_md = (root / "src" / "hellgate" / "skills" / "hellsgate" / "SKILL.md").read_text(encoding="utf-8")
+        skill_ref = (root / "src" / "hellgate" / "skills" / "hellsgate" / "references" / "plugin-and-api.md").read_text(encoding="utf-8")
+
+        for perm in VALID_PERMISSIONS:
+            self.assertIn(perm, sdk_doc)
+            self.assertIn(perm, wiki_kit)
+            self.assertIn(perm, skill_md)
+            self.assertIn(perm, skill_ref)
+
+        for tok in ALLOWED_THEME_TOKENS:
+            self.assertIn(tok, sdk_doc)
+            self.assertIn(tok, wiki_kit)
+            self.assertIn(tok, skill_ref)
+
+        reg = json.loads((root / "src" / "hellgate" / "data" / "plugin_registry.json").read_text(encoding="utf-8"))
+        for item in reg["plugins"]:
+            self.assertIn(item["id"], wiki_dir)
+
+        for doc in (wiki_home, wiki_store, wiki_install, wiki_arch):
+            self.assertIn("#plugins", doc)
+        self.assertIn("https://madboy11.github.io/Hells-Gate/", wiki_home)
+        self.assertIn("https://madboy11.github.io/Hells-Gate/", wiki_sidebar)
+        self.assertIn("website/", wiki_home)
+        self.assertIn("/api/agents/failover", wiki_arch)
+
+        self.assertIn(PLUGIN_ID_RE.pattern, skill_md)
+        self.assertIn(PLUGIN_ID_RE.pattern, skill_ref)
+        for marker in ("#plugins", "ui:theme", "desktop-accent-theme", "/api/plugins/theme-mode", "website/"):
+            self.assertIn(marker, skill_md)
+        for marker in ("/api/plugins/theme-mode", "/api/agents/failover", "ui:theme"):
+            self.assertIn(marker, skill_ref)
+
 
 if __name__ == "__main__":
     unittest.main()

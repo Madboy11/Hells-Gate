@@ -1,51 +1,108 @@
 # Getting Started & Cross-Platform Install
 
-Hell'sGate requires **only Python `>=3.11`** — no Node bundler step or third-party PyPI runtime dependencies are needed.
+Hell'sGate (`hellgate` / `hellsgate`) runs purely on **Python `>=3.11`** — no Node.js runtime, Webpack/Vite build step, or third-party PyPI runtime dependencies are required.
 
 ---
 
-## 1. Install CLI & Service
+## 1. Prerequisites
 
-### Linux (Arch / CachyOS / Ubuntu / Fedora)
+- **Python `3.11+`:** `python3 --version` (Linux/macOS) or `python --version` (Windows)
+- **Git:** `git --version`
+- *Recommended:* [`uv`](https://docs.astral.sh/uv/) or `pipx` for clean isolated CLI installation
+- *Recommended:* **Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge** for frameless `--app=` desktop windows (falls back to your default OS browser if absent)
+
+---
+
+## 2. Package Installation (All OSes)
+
 ```bash
+# Recommended: uv
 uv tool install git+https://github.com/Madboy11/Hells-Gate.git
-# Or with pipx: pipx install git+https://github.com/Madboy11/Hells-Gate.git
 
-hellgate doctor
-hellgate install-service        # systemd --user service + syncs 7 bundled AI skills
-hellgate open                   # Opens Chromium/Brave/Edge standalone webapp window
+# Over SSH
+uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
+
+# Or with pipx
+pipx install git+https://github.com/Madboy11/Hells-Gate.git
+
+# Or from a local clone / offline wheel (.whl)
+git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3 -m pip install .
+uv tool install hellgate-0.1.0-py3-none-any.whl
 ```
 
-Optional Hyprland single-instance minimize/restore hotkey (`~/.config/hypr/hyprland.conf`):
-```ini
-bind = ALT, space, exec, hellgate toggle
+Verify your environment immediately:
+
+```bash
+hellgate doctor
+hellgate doctor --json
 ```
 
-### macOS (Apple Silicon & Intel)
+---
+
+## 3. OS Background Service & Hotkey Setup
+
+Running `hellgate install-service` installs the persistent user daemon on `http://127.0.0.1:8765/` and automatically syncs all **7 bundled AI agent skills** (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) into detected agent folders (`~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.config/opencode/skills`).
+
+### Linux (`systemd --user` + Hyprland `Alt+Space`)
 ```bash
-uv tool install git+https://github.com/Madboy11/Hells-Gate.git
-hellgate doctor
-hellgate install-service        # LaunchAgent io.madboy.hellgate.plist + skills sync
+hellgate install-service          # Writes ~/.config/systemd/user/hellgate.service (KillMode=process)
+hellgate open                     # Opens standalone Chromium/Brave/Edge webapp window
+systemctl --user status hellgate.service
+journalctl --user -u hellgate.service -f
+```
+- **Single-Instance Toggle Hotkey (`Alt+Space`):**
+  - Standard `hyprland.conf`: `bind = ALT, SPACE, exec, ~/.local/bin/hellsgate toggle`
+  - Hyprland Lua (`hyprland.lua`): `hl.bind("ALT", "SPACE", "exec", "~/.local/bin/hellsgate toggle")`
+  - On Hyprland, `hellgate toggle` hides active `127.0.0.1:8765` `--app=` windows into `special:hellsgate` when open and restores/focuses them on repeat press. Other desktops (niri, Sway, GNOME, KDE) can bind `Alt+Space` to `hellgate toggle`.
+- **Supported Terminals:** `kitty`, `ghostty`, `alacritty`, `wezterm`, `foot`, `gnome-terminal`, `konsole`, `xfce4-terminal`, `xterm`, or `$TERMINAL` (launched in isolated `systemd-run --user --scope` cgroups so daemon restarts never kill active CLI terminals).
+- **Secrets:** Uses unlocked D-Bus Secret Service (`secret-tool`), falling back safely to `0600` owner-only `secrets.json` on headless machines.
+
+### macOS (`LaunchAgent`)
+```bash
+hellgate install-service          # Installs ~/Library/LaunchAgents/io.madboy.hellgate.plist
 hellgate open
+hellgate toggle
 ```
+- **Terminals:** **iTerm2** or **Terminal.app** via AppleScript (`osascript`).
+- **Secrets:** Native **macOS Keychain** (`security add-generic-password` / `find-generic-password`).
+- **Storage:** `~/Library/Application Support/HellGate` and `~/Library/Caches/HellGate`.
 
-### Windows (10 & 11 — PowerShell)
+### Windows 10 & 11 (PowerShell + Scheduled Task)
 ```powershell
-uv tool install git+https://github.com/Madboy11/Hells-Gate.git
-hellgate doctor
-hellgate install-service        # Scheduled Task via pythonw.exe + skills sync
+hellgate install-service          # Registers logon Scheduled Task "HellGateDashboard" via pythonw.exe
 hellgate open
 ```
-
-Full OS flags, SSH/private wheel sharing, and upgrades live in [`docs/installation.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/installation.md).
+- If PowerShell cannot find `hellgate`, run `uv tool update-shell`, verify `%USERPROFILE%\.local\bin` or Python's `Scripts\` folder is on User `PATH`, or invoke `python -m hellgate ...`.
+- **Terminals:** **Windows Terminal (`wt.exe`)**, **PowerShell 7 (`pwsh.exe`)**, **Windows PowerShell**, or `cmd.exe`.
+- **Secrets:** PowerShell **DPAPI CurrentUser** (`ProtectedData`) stored in `%LOCALAPPDATA%\HellGate\secrets.dpapi.json`.
 
 ---
 
-## 2. Clean First-Run Interactive Tour
+## 4. Clean First-Run Walkthrough (All 8 Rooms)
 
-New installations start with:
-- Clean **Study Hub** (zero preloaded study tracks — click **Drop syllabus** or **Fill sample syllabus** to create your first structured roadmap cleanly).
-- Auto-detected **installed CLIs only** (`agy`, `opencode`, `claude`, `codex`) — uninstalled CLIs remain cleanly disabled until present on `PATH`.
-- **Interactive Guide** across all 7 workspace rooms (`Overview`, `Study Hub`, `Routine`, `Notes`, `Commands`, `Agents`, `Settings`) with live progress bars, target spotlighting, manual step checks, and cross-room navigation.
+Fresh installations ship cleanly with **zero hardcoded personal tracks**:
 
-Next read: [Docs & Architecture Map](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture)
+1. **Interactive Guide Across All 8 Tabs:** Click **Guide** in the top header on any tab (`Overview`, `Study Hub`, `Routine & Habits`, `Notes & Inbox`, `Commands`, `Agents & Keys`, `Plugins & Store`, `Settings`) for 3-step live progress tracking and UI target spotlighting.
+2. **Study Hub (`#study`):** Click **Drop syllabus** (or **Fill sample syllabus**) and parse offline with **Local parse** (0 tokens) or route through your connected CLI/API key. Progress toggles stay synced two-way with Markdown checklists.
+3. **Command & Terminal Help Center (`#commands`):** Auto-filters to your host OS (`#cmd-os-select` -> `auto`) across `276` everyday commands and `144` multi-stage Package & Desktop App Playbooks (click any package card to expand inline or open its dedicated detail page).
+4. **Agents & Keys (`#agents`):** Only CLIs genuinely detected on your machine (`agy`, `opencode`, `claude`, `codex`, plus custom CLIs) connect. Add parallel isolated profiles via **`+ Add & sign in account`**, toggle **Share main history**, enable **AGY Auto-Failover & Reset Reclaim** when `agy-cli-manager` is present, or save API keys in your OS keychain and map the 7-slot **Task Routing Matrix**.
+5. **Plugins & Store (`#plugins`):** Click **Plugins & Store** under **Foundry** in the sidebar to install **`desktop-accent-theme`** (syncing your GTK4/Matugen/Waybar/Hyprland/macOS/Windows accent color with WCAG contrast clamping) or browse curated packs and **`+ Add plugin`**.
+
+---
+
+## 5. Migrating, Upgrading & Uninstalling
+
+```bash
+# Import legacy gate-studio progress, schedules & Obsidian vaults idempotently
+hellgate migrate --obsidian-root "/path/to/Obsidian Vault"
+
+# Upgrade and restart background service
+uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
+hellgate install-service
+
+# Uninstall daemon & CLI (preserves your SQLite DB, schedules, notes & plugins)
+hellgate uninstall-service
+uv tool uninstall hellgate
+```
+
+Full reference details: [`docs/installation.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/installation.md) · Next read: [Docs, API & Architecture](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture)
