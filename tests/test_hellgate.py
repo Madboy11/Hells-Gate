@@ -1820,6 +1820,54 @@ class HellGateTests(unittest.TestCase):
         for marker in ("/api/plugins/theme-mode", "/api/agents/failover", "ui:theme"):
             self.assertIn(marker, skill_ref)
 
+    def test_project_website_assets_portal_and_pages_workflow(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        website = root / "website"
+
+        for rel in (
+            ".nojekyll",
+            "index.html",
+            "styles.css",
+            "app.js",
+            "assets/community-plugins.json",
+            "assets/fonts/ibm-plex-sans-latin.woff2",
+            "assets/fonts/newsreader-latin.woff2",
+            "assets/brand/hellsgate-app-icon.svg",
+            "assets/media/hero-overview.png",
+            "assets/media/commands-dict.png",
+            "assets/media/agents-keys.png",
+            "assets/media/vault-graph.png",
+        ):
+            self.assertTrue((website / rel).exists(), f"Missing website artifact: {rel}")
+
+        html = (website / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en" data-type="software">', html)
+        self.assertIn('<meta name="page-type" content="software">', html)
+        self.assertIn("Built by MadBoy11", html)
+        self.assertIn("https://buymeacoffee.com/Madboy11", html)
+        for shot_label in ("Overview", "Command &amp; Terminal Help Center", "Plugins &amp; Store", "Agents &amp; Keys", "Knowledge Graph"):
+            self.assertIn(shot_label, html)
+
+        css = (website / "styles.css").read_text(encoding="utf-8")
+        for token in ("#0c0b0b", "#121010", "#191716", "#efeae4", "#ea622c", "IBM Plex Sans", "Newsreader", "prefers-reduced-motion"):
+            self.assertIn(token, css)
+
+        js = (website / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn(".innerHTML", js)
+        self.assertIn("FALLBACK_COMMUNITY_REGISTRY", js)
+        for topic_id in ('id: "quickstart"', 'id: "commands"', 'id: "agents"', 'id: "sdk"', 'id: "security"', 'id: "api"', 'id: "troubleshooting"'):
+            self.assertIn(topic_id, js)
+
+        reg_src = json.loads((root / "registry" / "community-plugins.json").read_text(encoding="utf-8"))
+        reg_web = json.loads((website / "assets" / "community-plugins.json").read_text(encoding="utf-8"))
+        self.assertEqual(reg_src, reg_web)
+        self.assertEqual(len(reg_web["plugins"]), 5)
+
+        pages_yml = (root / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/upload-pages-artifact@v3", pages_yml)
+        self.assertIn("actions/deploy-pages@v4", pages_yml)
+        self.assertIn("/pages", pages_yml)
+
 
 if __name__ == "__main__":
     unittest.main()

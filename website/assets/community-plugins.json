@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "registryName": "Hell'sGate Community Plugin Store",
+  "updatedAt": "2026-12-17",
+  "submitGuideUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution",
+  "plugins": [
+    {
+      "id": "hello-hellgate-plugin",
+      "name": "Hello Hell'sGate",
+      "version": "0.1.0",
+      "author": "MadBoy11",
+      "license": "MIT",
+      "category": "Starter & SDK",
+      "description": "Official starter extension demonstrating declarative dashboard widgets and custom Command Dictionary entries.",
+      "permissions": ["commands:contribute", "ui:widget"],
+      "tags": ["starter", "sdk", "example", "widget"],
+      "bundledPack": "hello-hellgate-plugin",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin"
+    },
+    {
+      "id": "docker-ops-pack",
+      "name": "Docker & Compose Ops Pack",
+      "version": "0.1.0",
+      "author": "Hell'sGate Community",
+      "license": "MIT",
+      "category": "Containers",
+      "description": "Cross-OS Docker & Compose cleanup, live log tailing, volume inspection, and sandboxed readiness widget.",
+      "permissions": ["commands:contribute", "ui:widget"],
+      "tags": ["docker", "compose", "containers", "devops"],
+      "bundledPack": "docker-ops-pack",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
+    },
+    {
+      "id": "git-worktree-flow",
+      "name": "Git Worktree & PR Flow",
+      "version": "0.1.0",
+      "author": "Hell'sGate Community",
+      "license": "MIT",
+      "category": "Git & VCS",
+      "description": "Parallel git worktree helpers, reflog rescue commands, PR review checkout, and branch hygiene overview widget.",
+      "permissions": ["commands:contribute", "ui:widget"],
+      "tags": ["git", "worktree", "github", "workflow"],
+      "bundledPack": "git-worktree-flow",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
+    },
+    {
+      "id": "hyprland-wayland-pack",
+      "name": "Hyprland & Wayland Rice Kit",
+      "version": "0.1.0",
+      "author": "Hell'sGate Community",
+      "license": "MIT",
+      "category": "Desktop & Wayland",
+      "description": "Hyprland compositor live clients/monitors diagnostics, XDG portal reload, PipeWire recovery, and bar status card.",
+      "permissions": ["commands:contribute", "ui:widget"],
+      "tags": ["hyprland", "wayland", "linux", "rice"],
+      "bundledPack": "hyprland-wayland-pack",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
+    },
+    {
+      "id": "desktop-accent-theme",
+      "name": "Desktop Accent Theme",
+      "version": "0.1.0",
+      "author": "Hell'sGate Community",
+      "license": "MIT",
+      "category": "Appearance & Themes",
+      "description": "Mirrors your Linux (GTK4/Matugen/GTK3/Waybar/Hypr/Wal/GNOME), macOS, or Windows desktop accent and dark surface palette with WCAG contrast clamping.",
+      "permissions": ["ui:theme", "ui:widget"],
+      "tags": ["theme", "accent", "matugen", "gtk4", "appearance"],
+      "bundledPack": "desktop-accent-theme",
+      "repoUrl": "https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360" width="512" height="360" role="img" aria-labelledby="hg-stacked-dark-title">
+  <title id="hg-stacked-dark-title">Hell'sGate stacked brand mark (dark theme)</title>
+  <g id="symbol" transform="translate(166.4 28) scale(0.7)">
+    <path fill="#efeae4" d="M 28 60 L 64 24 H 92 V 232 H 28 Z"/>
+    <path fill="#ea622c" d="M 164 24 H 192 L 228 60 V 232 H 164 Z"/>
+    <polygon fill="#ea622c" points="128,108 148,128 128,148 108,128"/>
+  </g>
+  <g id="wordmark" transform="translate(-37 224) scale(0.58)" fill="#efeae4">
+    <path d="M 196 44 H 210 V 83 H 236 V 44 H 250 V 136 H 236 V 97 H 210 V 136 H 196 Z"/>
+    <path d="M 268 44 H 314 V 58 H 282 V 83 H 308 V 97 H 282 V 122 H 314 V 136 H 268 Z"/>
+    <path d="M 332 44 H 346 V 122 H 374 V 136 H 332 Z"/>
+    <path d="M 388 44 H 402 V 122 H 430 V 136 H 388 Z"/>
+    <polygon fill="#ea622c" points="442,44 456,44 448,68 438,68"/>
+    <path d="M 476 44 H 516 V 58 H 482 V 83 H 510 L 520 93 V 126 L 510 136 H 468 V 122 H 506 V 97 H 478 L 468 87 V 54 Z"/>
+    <path fill="#ea622c" d="M 564 44 H 612 V 58 H 568 V 122 H 598 V 97 H 584 V 83 H 612 V 136 H 564 L 554 126 V 54 Z"/>
+    <path fill="#ea622c" fill-rule="evenodd" d="M 642 44 H 668 L 684 136 H 670 L 665 110 H 645 L 640 136 H 626 Z M 647 96 H 663 L 655 58 Z"/>
+    <path fill="#ea622c" d="M 696 44 H 752 V 58 H 731 V 136 H 717 V 58 H 696 Z"/>
+    <path fill="#ea622c" d="M 768 44 H 814 V 58 H 782 V 83 H 808 V 97 H 782 V 122 H 814 V 136 H 768 Z"/>
+  </g>
+</svg>

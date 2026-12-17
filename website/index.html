@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Hell'sGate is a local-first Python 3.11+ command center uniting an OS-detected Command Dictionary, Study Hub, Multi-Account Agent Orchestrator, API Key Vault, Knowledge Studio, and SHA-256 Plugin Store.">
+  <meta name="theme-color" content="#0c0b0b">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Hell'sGate | Local Command Studio, Study Pathways &amp; Plugin SDK</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/hellsgate-app-icon.svg">
+  <link rel="icon" href="./assets/brand/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+  </symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>
+  </symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-5Z"/>
+    <path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2"/>
+    <path d="M8 6.5c0-1.2 1-1.5 1-2.5"/>
+    <path d="M12 6.5c0-1.2 1-1.5 1-2.5"/>
+  </symbol>
+</svg>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand-link" href="#top">
+      <svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
+        <path fill="#efeae4" d="M 28 60 L 64 24 H 92 V 232 H 28 Z"/>
+        <path fill="#ea622c" d="M 164 24 H 192 L 228 60 V 232 H 164 Z"/>
+        <polygon fill="#ea622c" points="128,108 148,128 128,148 108,128"/>
+      </svg>
+      <span class="brand-name">Hell'sGate</span>
+      <span class="brand-version">v0.1.0</span>
+    </a>
+
+    <button type="button" class="nav-toggle" id="nav-toggle-btn" aria-expanded="false" aria-controls="site-nav-links" aria-label="Toggle navigation menu">
+      <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
+      <span>Menu</span>
+    </button>
+
+    <nav class="site-nav" id="site-nav-links" aria-label="Primary">
+      <a class="nav-link" href="#architecture">Architecture</a>
+      <a class="nav-link" href="#docs">Docs &amp; SDK</a>
+      <a class="nav-link" href="#store">Plugin Store</a>
+      <a class="nav-link" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+      <a class="nav-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="nav-cta" href="#hero-install-box">Install CLI</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <section class="hero-section" id="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 class="hero-title">Local command studio, without cloud lock-in</h1>
+        <p class="hero-lead">
+          Hell'sGate runs on pure Python 3.11+ at 127.0.0.1:8765 with zero runtime dependencies. Unify 276 OS-filtered commands, 144 package playbooks, study pathways, multi-account CLI pools, Obsidian vaults, and SHA-256 plugins on Linux, macOS, and Windows.
+        </p>
+
+        <div class="install-box" id="hero-install-box">
+          <div class="install-head">
+            <div class="install-tabs" role="tablist" aria-label="Install method">
+              <button type="button" class="seg-btn" role="tab" aria-selected="true" data-install="uv" id="tab-install-uv">uv</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="pip" id="tab-install-pip">pip</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-install="git" id="tab-install-git">git</button>
+            </div>
+            <span class="install-meta">Python &gt;= 3.11 (Linux, macOS, Windows)</span>
+          </div>
+
+          <div class="install-cmd-row">
+            <code class="install-code" id="hero-install-cmd">uv tool install git+https://github.com/Madboy11/Hells-Gate.git</code>
+            <button type="button" class="btn btn-sm" id="btn-copy-install">
+              <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="copy-feedback" id="install-copy-status" aria-live="polite"></div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#docs">Read Docs &amp; SDK</a>
+          <a class="btn" href="#store">Browse Plugin Store</a>
+        </div>
+      </div>
+
+      <div class="showcase-frame" id="hero-showcase">
+        <div class="showcase-bar" role="tablist" aria-label="Studio screenshot views">
+          <button type="button" class="showcase-tab" role="tab" aria-selected="true" data-shot="overview" id="shot-tab-overview">Overview</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-shot="commands" id="shot-tab-commands">Command &amp; Terminal Help Center</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-shot="plugins" id="shot-tab-plugins">Plugins &amp; Store</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-shot="agents" id="shot-tab-agents">Agents &amp; Keys</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-shot="graph" id="shot-tab-graph">Knowledge Graph</button>
+        </div>
+        <div class="showcase-viewport" role="tabpanel" id="showcase-panel" aria-labelledby="shot-tab-overview">
+          <img
+            class="showcase-img"
+            id="showcase-img"
+            src="./assets/media/hero-overview.png"
+            alt="Hell'sGate Overview workspace showing the 60-tick focus chronometer, mastery horizon chart, study pathways, and agent status"
+            width="1440"
+            height="900"
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-band" id="architecture">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Eight studio rooms across Threshold and Foundry</h2>
+          <p class="section-lead">
+            Every UI room maps to isolated domain modules backed by a 14-table parameterized SQLite database, OS-native keyrings, and an explicit OS adapter boundary.
+          </p>
+        </div>
+      </div>
+
+      <div class="arch-group">
+        <h3 class="arch-group-title">Threshold: daily execution</h3>
+        <ul class="arch-list">
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Overview</h4>
+              <span class="arch-route">#overview</span>
+            </div>
+            <p class="arch-desc">Command gate combining the 60-tick focus chronometer, optional Ryoku sync, mastery horizon chart, pinned To-Dos, and plugin widgets.</p>
+            <div class="arch-mod">linux_ryoku.py, server.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Study Hub</h4>
+              <span class="arch-route">#study</span>
+            </div>
+            <p class="arch-desc">Clean first-run canvas with Drop Syllabus (AI or deterministic local parser), two-way Markdown checklists, Tutor, Quiz, and Grader.</p>
+            <div class="arch-mod">study.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Routine &amp; Habits</h4>
+              <span class="arch-route">#routine</span>
+            </div>
+            <p class="arch-desc">Monday-through-Sunday weekly blocks, bulk slot importer, stopwatch, habits tracker, time audit, and portable JSON backup.</p>
+            <div class="arch-mod">schedule.py</div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="arch-group">
+        <h3 class="arch-group-title">Foundry: knowledge, terminals, agents, and plugins</h3>
+        <ul class="arch-list arch-list-foundry">
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Notes &amp; Inbox</h4>
+              <span class="arch-route">#vaults</span>
+            </div>
+            <p class="arch-desc">Multi-vault Markdown and Canvas viewer with clickable wikilinks, YouTube/raw clipping inbox, and live 60fps agent file graph.</p>
+            <div class="arch-mod">vaults.py, graph.py, media.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Commands</h4>
+              <span class="arch-route">#commands</span>
+            </div>
+            <p class="arch-desc">OS-filtered 276-command dictionary plus 144 multi-stage package and desktop app playbooks with inline drawers and detail pages.</p>
+            <div class="arch-mod">commands.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Agents &amp; Keys</h4>
+              <span class="arch-route">#agents</span>
+            </div>
+            <p class="arch-desc">Installed-only CLI detection, parallel isolated accounts, AGY auto-failover with reset reclaim, OS-keychain API keys, and 7-slot routing.</p>
+            <div class="arch-mod">platforms.py, keys.py, router.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Plugins &amp; Store</h4>
+              <span class="arch-route">#plugins</span>
+            </div>
+            <p class="arch-desc">Curated offline Store, remote GitHub registry sync, python -I isolation, ui:theme desktop accent sync, and SHA-256 trust pinning.</p>
+            <div class="arch-mod">plugins.py</div>
+          </li>
+          <li class="arch-item">
+            <div class="arch-item-head">
+              <h4>Settings</h4>
+              <span class="arch-route">#settings</span>
+            </div>
+            <p class="arch-desc">Loopback host/port config, custom plugin registry URL, 7 bundled AI skills installer, and 0-PII crash log review.</p>
+            <div class="arch-mod">skills.py, telemetry.py, migrate.py</div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="adapter-strip">
+        <div class="adapter-strip-title">Cross-Platform OS Adapter Layer</div>
+        <div class="adapter-strip-list">
+          <span><code class="mono">config.py</code> native paths</span>
+          <span><code class="mono">secrets.py</code> secret-tool / Keychain / DPAPI</span>
+          <span><code class="mono">terminal.py</code> kitty / wt.exe / Terminal.app</span>
+          <span><code class="mono">service.py</code> systemd / LaunchAgent / Scheduled Task</span>
+          <span><code class="mono">webapp.py</code> --app= &amp; Hyprland toggle</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pad" id="docs">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Documentation and Plugin Development Kit</h2>
+          <p class="section-lead">
+            Reference guides for cross-platform installation, the Command &amp; Terminal Help Center, multi-account orchestration, Plugin SDK v1 with <code class="mono">ui:theme</code>, security boundaries, and the loopback REST API.
+          </p>
+        </div>
+        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">
+          <span>Full GitHub Wiki</span>
+          <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+        </a>
+      </div>
+
+      <div class="docs-portal">
+        <div class="docs-nav" role="tablist" aria-orientation="vertical" aria-label="Documentation topics" id="docs-tablist"></div>
+        <article class="docs-article" id="docs-panel" role="tabpanel" aria-live="polite" tabindex="0"></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-band" id="store">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Community Plugin Store</h2>
+          <p class="section-lead">
+            Git-backed distribution with zero central servers. Every pack passes static AST inspection, runs inside <code class="mono">python -I</code> without secrets, and starts disabled until you pin its SHA-256 hash.
+          </p>
+        </div>
+        <div class="store-count" id="store-count">Loading packs...</div>
+      </div>
+
+      <div class="store-toolbar">
+        <div class="store-search-wrap">
+          <label class="sr-only" for="store-search">Filter community plugins</label>
+          <svg class="ico store-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input
+            type="search"
+            class="store-search-input"
+            id="store-search"
+            placeholder="Filter by name, tag, author, or ID"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="store-filters" role="group" aria-label="Filter by permission" id="store-perm-filters">
+          <button type="button" class="filter-pill" data-perm="all" aria-pressed="true">All permissions</button>
+          <button type="button" class="filter-pill" data-perm="ui:theme" aria-pressed="false">ui:theme</button>
+          <button type="button" class="filter-pill" data-perm="ui:widget" aria-pressed="false">ui:widget</button>
+          <button type="button" class="filter-pill" data-perm="commands:contribute" aria-pressed="false">commands:contribute</button>
+        </div>
+      </div>
+
+      <div class="store-grid" id="store-grid"></div>
+
+      <div class="publish-band">
+        <div>
+          <h3>Publish your own plugin</h3>
+          <p>
+            Scaffold with <code class="mono">hellgate plugin init my-pack</code>, tag your repository with GitHub topic <code class="mono">hellgate-plugin</code>, and submit a Pull Request adding your entry to <code class="mono">registry/community-plugins.json</code>.
+          </p>
+        </div>
+        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution" target="_blank" rel="noopener noreferrer">
+          <span>Publishing guide</span>
+          <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <svg viewBox="0 0 256 256" width="24" height="24" aria-hidden="true">
+        <path fill="#efeae4" d="M 28 60 L 64 24 H 92 V 232 H 28 Z"/>
+        <path fill="#ea622c" d="M 164 24 H 192 L 228 60 V 232 H 164 Z"/>
+        <polygon fill="#ea622c" points="128,108 148,128 128,148 108,128"/>
+      </svg>
+      <div>
+        <div class="footer-title">Built by MadBoy11</div>
+        <div class="footer-sub">Hell'sGate local-first Python command studio</div>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="coffee-link" id="footer-coffee-link" href="https://buymeacoffee.com/Madboy11" target="_blank" rel="noopener noreferrer">
+        <svg class="ico" aria-hidden="true"><use href="#i-coffee"/></svg>
+        <span>Buy Me a Coffee</span>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="site-toast" role="status" aria-live="polite"></div>
+<script src="./app.js"></script>
+</body>
+</html>

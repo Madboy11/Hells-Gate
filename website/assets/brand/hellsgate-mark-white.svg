@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="hg-mark-title">
+  <title id="hg-mark-title">Hell'sGate split portal mark (white)</title>
+  <g id="symbol">
+    <path id="pillar-left" fill="#ffffff" d="M 28 60 L 64 24 H 92 V 232 H 28 Z"/>
+    <path id="pillar-right" fill="#ffffff" d="M 164 24 H 192 L 228 60 V 232 H 164 Z"/>
+    <polygon id="keystone" fill="#ffffff" points="128,108 148,128 128,148 108,128"/>
+  </g>
+</svg>
