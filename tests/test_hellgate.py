@@ -1424,6 +1424,79 @@ class HellGateTests(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
+    def test_dedicated_plugins_foundry_tab_and_settings_jump_ui(self) -> None:
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            with urllib.request.urlopen(base + "/", timeout=5) as r:
+                html = r.read().decode("utf-8")
+            for needle in (
+                '<symbol id="i-plugins"',
+                'id="nav-plugins" data-tab="plugins"',
+                'href="#i-plugins"',
+                'id="nav-plugins-count"',
+                '<section class="section" id="tab-plugins">',
+                'id="plg-architecture-card"',
+                "How Hell'sGate Plugins, Store &amp; Community Work",
+                'class="plg-workflow-grid"',
+                "Store / + Add plugin",
+                "AST &amp; archive pre-scan",
+                "Isolated python -I subprocess",
+                "SHA-256 Trust Pinning &amp; Live Capabilities",
+                'id="plg-theme-card"',
+                'id="plg-theme-body"',
+                'id="settings-plugins-jump-card"',
+                'id="btn-settings-open-plugins"',
+                "Open Plugins &amp; Store -&gt;",
+                'id="btn-settings-focus-registry"',
+                'id="set-plugin-registry"',
+            ):
+                self.assertIn(needle, html)
+
+            # Confirm #plugins-card lives inside #tab-plugins and NOT inside #tab-settings
+            plugins_sec = html.split('<section class="section" id="tab-plugins">', 1)[1].split('<section class="section" id="tab-settings">', 1)[0]
+            settings_sec = html.split('<section class="section" id="tab-settings">', 1)[1].split("</main>", 1)[0]
+            self.assertIn('id="plugins-card"', plugins_sec)
+            self.assertNotIn('id="plugins-card"', settings_sec)
+            self.assertIn('id="settings-plugins-jump-card"', settings_sec)
+            self.assertIn('id="set-plugin-registry"', settings_sec)
+
+            with urllib.request.urlopen(base + "/static/app.js", timeout=5) as r:
+                js = r.read().decode("utf-8")
+            for needle in (
+                'plugins: "Plugins"',
+                '"plugins"',
+                "Browse Store & install Desktop Accent Theme",
+                "Trust & enable SHA-256 sandbox",
+                "Scaffold & publish via Developer Kit",
+                "renderPluginThemeCard",
+                "renderSettingsPluginsJumpCard",
+                "setPluginThemeMode",
+                "togglePluginWithConfirm",
+                "installStorePlugin",
+                "btn-theme-mode-full",
+                "btn-theme-mode-accent",
+            ):
+                self.assertIn(needle, js)
+            self.assertNotIn(".innerHTML", js)
+
+            with urllib.request.urlopen(base + "/static/styles.css", timeout=5) as r:
+                css = r.read().decode("utf-8")
+            for needle in (
+                ".plg-workflow-grid",
+                ".plg-wf-step",
+                ".plg-theme-body",
+                ".plg-theme-mode-seg",
+                ".settings-jump-row",
+            ):
+                self.assertIn(needle, css)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

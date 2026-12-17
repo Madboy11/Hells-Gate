@@ -883,6 +883,7 @@ textarea {
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
+  text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -1847,7 +1848,8 @@ html.hg-reader-fs {
 }
 
 .gs-step.is-active {
-  background: var(--accent-soft);
+  background: var(--surface-2);
+  border-left-color: transparent;
   border-radius: 8px;
 }
 
@@ -4144,6 +4146,130 @@ html.hg-gate-part .gate-keystone-wrap {
   flex-wrap: wrap;
 }
 
+.plg-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.plg-wf-step {
+  border: none;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  padding: 2px 6px 2px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.plg-wf-step:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.plg-wf-num {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.plg-wf-title {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.plg-wf-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.plg-theme-body {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plg-theme-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.plg-theme-mode-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.plg-theme-mode-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.plg-theme-mode-seg .seg-btn {
+  padding: 0 12px;
+  font-family: var(--sans);
+}
+
+.plg-theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.plg-swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.plg-swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+#plugins-dir-label {
+  overflow-wrap: anywhere;
+}
+
+.settings-jump-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .settings-toggle-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -4206,6 +4332,10 @@ html.hg-gate-part .gate-keystone-wrap {
   .gate-stage { grid-template-columns: minmax(0, 1fr); }
   .ledger-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ledger-cell:nth-child(2n) { border-right: none; padding-right: 0; }
+  .plg-workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  .plg-wf-step { border-left: 1px solid var(--border); border-top: 1px solid var(--border); padding: 12px 4px 2px 14px; }
+  .plg-wf-step:nth-child(odd) { border-left: none; padding-left: 0; }
+  .plg-wf-step:nth-child(-n+2) { border-top: none; padding-top: 0; }
 }
 
 @media (max-width: 980px) {
@@ -4286,8 +4416,39 @@ html.hg-gate-part .gate-keystone-wrap {
     width: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .plg-workflow-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .plg-wf-step,
+  .plg-wf-step:nth-child(odd) {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  .plg-wf-step:first-child {
+    border-top: none;
+    padding-top: 2px;
+  }
   .plg-seg {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .plg-seg .seg-btn {
+    flex: 1 1 auto;
+    padding: 0 10px;
+  }
+  .plg-theme-mode-seg {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plg-theme-mode-seg .seg-btn {
+    height: auto;
+    min-height: 44px;
+    padding: 6px 8px;
+    line-height: 1.25;
+    white-space: normal;
   }
   .seg-btn { min-width: 0; padding: 0 4px; }
   .chrono-util-row {

@@ -79,6 +79,11 @@ const TAB_HEADERS = {
     title: "Agents & keys",
     sub: "Connect or disconnect agent CLIs, launch isolated accounts, and route API keys",
   },
+  plugins: {
+    eyebrow: "Sandboxed foundry",
+    title: "Plugins & Store",
+    sub: "Browse community packs, pin SHA-256 trust, sync desktop accent themes, and scaffold extensions",
+  },
   settings: {
     eyebrow: "System configuration",
     title: "Runtime settings",
@@ -303,7 +308,7 @@ async function setGuideDismissed(tabId, dismiss) {
   renderPageGuide();
 }
 
-const GUIDE_TAB_ORDER = ["overview", "study", "routine", "vaults", "commands", "agents", "settings"];
+const GUIDE_TAB_ORDER = ["overview", "study", "routine", "vaults", "commands", "agents", "plugins", "settings"];
 const GUIDE_TAB_LABELS = {
   overview: "Overview",
   study: "Study Hub",
@@ -311,6 +316,7 @@ const GUIDE_TAB_LABELS = {
   vaults: "Notes",
   commands: "Commands",
   agents: "Agents",
+  plugins: "Plugins",
   settings: "Settings",
 };
 let GUIDE_ACTIVE_STEP = 0;
@@ -395,6 +401,10 @@ function getGuideSpec(tabId) {
   const hasHabits = Boolean(SCHED_DATA && (SCHED_DATA.habits || []).length > 0);
   const topicStarted = paths.some(p => (p.completedTopics || 0) > 0);
   const hasCustomCmd = Boolean(STATE && STATE.commands && STATE.commands.commands && STATE.commands.commands.some(c => c.source === "custom"));
+  const pluginsList = (STATE && STATE.plugins) || [];
+  const hasTrustedPlugin = pluginsList.some(p => p.enabled && p.trustStatus === "trusted");
+  const hasThemePlugin = pluginsList.some(p => (p.permissions || []).includes("ui:theme"));
+  const customPluginCreated = pluginsList.some(p => p.id && !["hello-hellgate-plugin", "docker-ops-pack", "git-worktree-flow", "hyprland-wayland-pack", "desktop-accent-theme"].includes(p.id));
 
   const specs = {
     overview: {
@@ -556,7 +566,7 @@ function getGuideSpec(tabId) {
         {
           num: "03",
           title: "Save personal snippets or community packs",
-          desc: "Click Add command for custom shell macros, or install verified command packs in Settings -> Community Plugins SDK.",
+          desc: "Click Add command for custom shell macros, or install verified command packs in Plugins & Store.",
           done: hasCustomCmd,
           btnLabel: "Open Add command",
           targetSel: "#cmd-add-title",
@@ -600,8 +610,40 @@ function getGuideSpec(tabId) {
         },
       ],
     },
+    plugins: {
+      title: "Install community packs, pin SHA-256 trust & sync desktop accent themes",
+      steps: [
+        {
+          num: "01",
+          title: "Browse Store & install Desktop Accent Theme",
+          desc: "Filter verified Store packs or install Desktop Accent Theme to mirror your Linux GTK/Matugen, macOS, or Windows accent.",
+          done: hasThemePlugin || pluginsList.length > 0,
+          btnLabel: "Spotlight Store",
+          targetSel: "#plg-store-search",
+          onClick: () => spotlightTarget("#plg-store-search", () => setPluginTab("store")),
+        },
+        {
+          num: "02",
+          title: "Trust & enable SHA-256 sandbox",
+          desc: "Inspect permissions and SHA-256 digest before enabling a plugin, then toggle Full desktop surfaces vs Accent-only mode.",
+          done: hasTrustedPlugin,
+          btnLabel: "Review Installed",
+          targetSel: "#plugins-list",
+          onClick: () => spotlightTarget("#plugins-list", () => setPluginTab("inst")),
+        },
+        {
+          num: "03",
+          title: "Scaffold & publish via Developer Kit",
+          desc: "Generate a valid manifest, isolated plugin.py, and test suite in one click, then publish under GitHub topic hellgate-plugin.",
+          done: customPluginCreated,
+          btnLabel: "Open Developer Kit",
+          targetSel: "#plg-init-id",
+          onClick: () => spotlightTarget("#plg-init-id", () => setPluginTab("sdk")),
+        },
+      ],
+    },
     settings: {
-      title: "Configure runtime toggles, bundled skills & plugin sandbox",
+      title: "Configure runtime toggles, bundled skills & zero-PII support",
       steps: [
         {
           num: "01",
@@ -623,8 +665,8 @@ function getGuideSpec(tabId) {
         },
         {
           num: "03",
-          title: "Pin plugins & send zero-PII feedback",
-          desc: "Review SHA-256 hashes before enabling community plugins and preview anonymized crash diagnostics before filing on GitHub.",
+          title: "Capture & preview zero-PII feedback",
+          desc: "Keep anonymized crash capture enabled and review scrubbed diagnostics before filing a GitHub issue, or jump to Plugins & Store.",
           done: Boolean(STATE && STATE.settings && STATE.settings.crashCollectionEnabled !== false),
           btnLabel: "Focus Feedback",
           targetSel: "#fb-title",
@@ -957,6 +999,12 @@ function renderAll() {
   document.getElementById("nav-study").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
   document.getElementById("nav-raw").textContent = String(STATE.totalRaw || 0);
   document.getElementById("nav-agents").textContent = `${connPlats.length}/${installedPlats.length}`;
+  const navPlgCount = document.getElementById("nav-plugins-count");
+  if (navPlgCount) {
+    const plgList = STATE.plugins || [];
+    const plgStoreItems = (PLUGIN_STORE_OVERRIDE || STATE.pluginStore || {}).items || [];
+    navPlgCount.textContent = `${plgList.length}/${plgStoreItems.length}`;
+  }
   document.getElementById("nav-port").textContent = String(STATE.system.port);
 
   document.getElementById("st-cov").textContent = activePw ? `${activePw.coveragePct}%` : "0%";
@@ -4951,6 +4999,221 @@ function closeAddPluginModal() {
   if (m) m.style.display = "none";
 }
 
+async function installStorePlugin(source, opts = {}) {
+  const { switchToTab = "inst", focusId = "" } = opts;
+  const res = await apiPost("/api/plugins/install", { source });
+  if (res && res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
+  if (switchToTab) PLUGIN_TAB = switchToTab;
+  const label = (res && res.plugin && res.plugin.name) || source;
+  showToast(`Installed '${label}' — review permissions & click Trust & enable`);
+  await refreshState();
+  if (focusId) {
+    requestAnimationFrame(() => document.getElementById(focusId)?.focus({ preventScroll: true }));
+  }
+}
+
+async function togglePluginWithConfirm(pl, targetEnabled = !pl?.enabled) {
+  if (!pl || !pl.id) return;
+  if (targetEnabled) {
+    const ok = confirm(
+      `Enable '${pl.name}' (${pl.id})?\nPermissions: ${(pl.permissions || []).join(", ") || "none"}\nSHA-256: ${(pl.currentHash || "").slice(0, 16)}`
+    );
+    if (!ok) return;
+  }
+  const res = await apiPost("/api/plugins/toggle", { pluginId: pl.id, enabled: Boolean(targetEnabled) });
+  if (STATE && res && "activeTheme" in res) {
+    STATE.activeTheme = res.activeTheme;
+    applyActivePluginTheme(STATE.activeTheme);
+    renderPluginThemeCard(STATE.plugins || []);
+    const storeItems = (PLUGIN_STORE_OVERRIDE || STATE.pluginStore || {}).items || [];
+    renderSettingsPluginsJumpCard(STATE.plugins || [], storeItems);
+  }
+  showToast(`${pl.id} ${targetEnabled ? "trusted & enabled" : "disabled"}`);
+  await refreshState();
+}
+
+async function setPluginThemeMode(mode) {
+  const clean = mode === "accent" ? "accent" : "full";
+  const res = await apiPost("/api/plugins/theme-mode", { mode: clean });
+  if (STATE) {
+    STATE.pluginThemeMode = res.pluginThemeMode || clean;
+    STATE.activeTheme = res.activeTheme || null;
+    applyActivePluginTheme(STATE.activeTheme);
+    renderPluginThemeCard(STATE.plugins || []);
+    const storeItems = (PLUGIN_STORE_OVERRIDE || STATE.pluginStore || {}).items || [];
+    renderSettingsPluginsJumpCard(STATE.plugins || [], storeItems);
+  }
+  showToast(clean === "accent" ? "Applied accent-only desktop theme" : "Applied full desktop surface theme");
+  await refreshState();
+}
+
+function renderPluginThemeCard(plugins) {
+  const statusEl = document.getElementById("plg-theme-status");
+  const descEl = document.getElementById("plg-theme-desc");
+  const bodyEl = document.getElementById("plg-theme-body");
+  if (!statusEl || !descEl || !bodyEl || !STATE) return;
+
+  clearNode(bodyEl);
+  const activeTheme = STATE.activeTheme;
+  const themeMode = STATE.pluginThemeMode === "accent" ? "accent" : "full";
+  const themePlugins = (plugins || []).filter(p => (p.permissions || []).includes("ui:theme"));
+  const activeThemePlugin = activeTheme
+    ? (themePlugins.find(p => p.id === activeTheme.pluginId) || { id: activeTheme.pluginId, name: activeTheme.pluginName || activeTheme.name, enabled: true })
+    : null;
+
+  if (activeTheme) {
+    statusEl.className = "pill ok";
+    statusEl.textContent = `Active · ${themeMode === "accent" ? "Accent only" : "Full surfaces"}`;
+    descEl.textContent = `${activeTheme.pluginName || activeTheme.name} · Source: ${activeTheme.source || "Detected desktop palette"}`;
+
+    const modeGroup = el("div", { className: "seg-group plg-theme-mode-seg", role: "radiogroup", "aria-label": "Desktop theme sync mode" }, [
+      el("button", {
+        type: "button",
+        id: "btn-theme-mode-full",
+        className: `seg-btn ${themeMode === "full" ? "active" : ""}`,
+        role: "radio",
+        "aria-checked": themeMode === "full" ? "true" : "false",
+        textContent: "Full desktop surfaces",
+        onClick: () => safeAction(() => setPluginThemeMode("full")),
+      }),
+      el("button", {
+        type: "button",
+        id: "btn-theme-mode-accent",
+        className: `seg-btn ${themeMode === "accent" ? "active" : ""}`,
+        role: "radio",
+        "aria-checked": themeMode === "accent" ? "true" : "false",
+        textContent: "Accent highlight only",
+        onClick: () => safeAction(() => setPluginThemeMode("accent")),
+      }),
+    ]);
+
+    bodyEl.appendChild(
+      el("div", { className: "plg-theme-controls" }, [
+        el("div", { className: "plg-theme-mode-wrap" }, [
+          el("span", { className: "plg-theme-mode-label", textContent: "Sync scope" }),
+          modeGroup,
+        ]),
+        el("div", { className: "row-actions" }, [
+          activeThemePlugin
+            ? el("button", {
+                type: "button",
+                id: "btn-plg-theme-disable",
+                className: "btn sm",
+                textContent: "Disable theme",
+                onClick: () => safeAction(() => togglePluginWithConfirm(activeThemePlugin, false)),
+              })
+            : null,
+          el("button", {
+            type: "button",
+            id: "btn-plg-theme-manage",
+            className: "btn sm",
+            textContent: "Manage installed",
+            onClick: () => setPluginTab("inst"),
+          }),
+        ]),
+      ])
+    );
+
+    const tokenOrder = themeMode === "accent"
+      ? ["--accent", "--accent-text", "--accent-soft"]
+      : ["--accent", "--accent-text", "--bg", "--surface", "--text"];
+    const tokens = activeTheme.tokens || {};
+    const swatchItems = [];
+    tokenOrder.forEach(prop => {
+      const val = typeof tokens[prop] === "string" ? tokens[prop].trim() : "";
+      if (!val || !SAFE_THEME_COLOR_RE.test(val)) return;
+      const dot = el("span", { className: "plg-swatch-dot" });
+      dot.style.backgroundColor = val;
+      swatchItems.push(
+        el("span", { className: "plg-swatch-chip" }, [
+          dot,
+          el("span", { className: "count-mono", textContent: `${prop} ${val}` }),
+        ])
+      );
+    });
+    if (swatchItems.length > 0) {
+      bodyEl.appendChild(el("div", { className: "plg-theme-swatches" }, swatchItems));
+    }
+    return;
+  }
+
+  if (themePlugins.length > 0) {
+    const tp = themePlugins[0];
+    const isTampered = tp.trustStatus === "tampered" || tp.trustStatus === "invalid";
+    statusEl.className = `pill ${isTampered ? "warn" : ""}`;
+    statusEl.textContent = isTampered ? "Trust check required" : "Installed · paused";
+    descEl.textContent = `${tp.name} (${tp.id}) is installed on disk and stays paused until you approve its SHA-256 trust digest.`;
+    bodyEl.appendChild(
+      el("div", { className: "plg-theme-controls" }, [
+        el("div", { className: "row-actions" }, [
+          el("button", {
+            type: "button",
+            id: "btn-plg-theme-enable",
+            className: "btn accent",
+            textContent: "Trust & enable theme",
+            onClick: () => safeAction(() => togglePluginWithConfirm(tp, true)),
+          }),
+          el("button", {
+            type: "button",
+            className: "btn sm",
+            textContent: "Review in Installed",
+            onClick: () => setPluginTab("inst"),
+          }),
+        ]),
+        el("span", {
+          className: "count-mono",
+          textContent: `sha256:${(tp.currentHash || "").slice(0, 14)} · saved mode: ${themeMode}`,
+        }),
+      ])
+    );
+    return;
+  }
+
+  statusEl.className = "pill";
+  statusEl.textContent = "Not installed";
+  descEl.textContent = "Install Desktop Accent Theme to mirror your Linux (GTK4/Matugen/Waybar/Hypr/Wal/GNOME), macOS, or Windows accent with dark-safe WCAG contrast clamping.";
+  bodyEl.appendChild(
+    el("div", { className: "plg-theme-controls" }, [
+      el("div", { className: "row-actions" }, [
+        el("button", {
+          type: "button",
+          id: "btn-plg-theme-install",
+          className: "btn accent",
+          textContent: "Install Desktop Accent Theme",
+          onClick: () => safeAction(() => installStorePlugin("desktop-accent-theme", { switchToTab: null, focusId: "btn-plg-theme-enable" })),
+        }),
+        el("button", {
+          type: "button",
+          className: "btn sm",
+          textContent: "Filter in Store",
+          onClick: () => {
+            setPluginTab("store");
+            const s = document.getElementById("plg-store-search");
+            if (s) {
+              s.value = "desktop-accent-theme";
+              renderPluginsSection();
+              s.focus();
+            }
+          },
+        }),
+      ]),
+      el("span", { className: "count-mono", textContent: "Permissions: ui:theme, ui:widget" }),
+    ])
+  );
+}
+
+function renderSettingsPluginsJumpCard(plugins, storeItems) {
+  const sumEl = document.getElementById("settings-plugins-summary");
+  if (!sumEl || !STATE) return;
+  const trustedCount = (plugins || []).filter(p => p.enabled && p.trustStatus === "trusted").length;
+  const modeLabel = STATE.pluginThemeMode === "accent" ? "Accent only" : "Full surfaces";
+  if (STATE.activeTheme) {
+    sumEl.textContent = `${plugins.length} installed (${trustedCount} trusted) · ${storeItems.length} in Store · Desktop theme active (${modeLabel})`;
+  } else {
+    sumEl.textContent = `${plugins.length} installed (${trustedCount} trusted) · ${storeItems.length} curated packs in Store · Desktop Accent Theme available`;
+  }
+}
+
 function renderPluginsSection() {
   const list = document.getElementById("plugins-list");
   const storeGrid = document.getElementById("plg-store-grid");
@@ -4962,6 +5225,9 @@ function renderPluginsSection() {
   const storeCat = PLUGIN_STORE_OVERRIDE || STATE.pluginStore || { items: [] };
   const storeItems = storeCat.items || [];
 
+  renderPluginThemeCard(plugins);
+  renderSettingsPluginsJumpCard(plugins, storeItems);
+
   const instBtn = document.getElementById("btn-plg-tab-inst");
   const storeBtn = document.getElementById("btn-plg-tab-store");
   if (instBtn) instBtn.textContent = `Installed (${plugins.length})`;
@@ -4972,7 +5238,7 @@ function renderPluginsSection() {
   if (plugins.length === 0) {
     list.appendChild(
       el("div", { className: "row-actions", style: "padding:8px 0;" }, [
-        el("span", { className: "sub", textContent: "No community plugins installed yet — browse Plugin store or click + Add plugin." }),
+        el("span", { className: "sub", textContent: "No community plugins installed yet — browse Plugin store or click Add plugin." }),
         el("button", { type: "button", className: "btn sm", textContent: "Browse Plugin store", onClick: () => setPluginTab("store") }),
       ])
     );
@@ -5004,15 +5270,7 @@ function renderPluginsSection() {
                 type: "button",
                 className: `btn sm ${pl.enabled ? "danger" : "accent"}`,
                 textContent: pl.enabled ? "Disable" : "Trust & enable",
-                onClick: () => safeAction(async () => {
-                  if (!pl.enabled) {
-                    const ok = confirm(`Enable '${pl.name}' (${pl.id})?\nPermissions: ${(pl.permissions || []).join(", ") || "none"}\nSHA-256: ${(pl.currentHash || "").slice(0, 16)}`);
-                    if (!ok) return;
-                  }
-                  await apiPost("/api/plugins/toggle", { pluginId: pl.id, enabled: !pl.enabled });
-                  showToast(`${pl.id} ${!pl.enabled ? "trusted & enabled" : "disabled"}`);
-                  await refreshState();
-                }),
+                onClick: () => safeAction(() => togglePluginWithConfirm(pl, !pl.enabled)),
               }),
               el("button", {
                 type: "button",
@@ -5088,14 +5346,7 @@ function renderPluginsSection() {
                   type: "button",
                   className: "btn sm accent",
                   textContent: "Install",
-                  onClick: () => safeAction(async () => {
-                    const src = item.bundled ? item.id : `store:${item.id}`;
-                    const res = await apiPost("/api/plugins/install", { source: src });
-                    if (res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
-                    PLUGIN_TAB = "inst";
-                    showToast(`Installed '${item.name}' — review permissions & click Trust & enable`);
-                    await refreshState();
-                  }),
+                  onClick: () => safeAction(() => installStorePlugin(item.bundled ? item.id : `store:${item.id}`, { switchToTab: "inst" })),
                 }),
           ]),
         ]),
@@ -5266,6 +5517,16 @@ function wireStaticListeners() {
   document.getElementById("btn-ov-open-study").addEventListener("click", () => switchTab("study"));
   document.getElementById("btn-ov-open-routine").addEventListener("click", () => switchTab("routine"));
   document.getElementById("btn-ov-open-agents").addEventListener("click", () => switchTab("agents"));
+  document.getElementById("btn-ov-open-plugins")?.addEventListener("click", () => switchTab("plugins"));
+  document.getElementById("btn-settings-open-plugins")?.addEventListener("click", ev => {
+    ev.preventDefault();
+    switchTab("plugins");
+  });
+  document.getElementById("btn-settings-focus-registry")?.addEventListener("click", () => {
+    const adv = document.getElementById("settings-adv-paths");
+    if (adv) adv.open = true;
+    spotlightTarget("#set-plugin-registry");
+  });
   document.getElementById("ov-focus-toggle").addEventListener("click", () => safeAction(() => focusAct("toggle")));
 
   let _logConfirmTimer = null;
@@ -6061,7 +6322,7 @@ function wireStaticListeners() {
   if (hideGuidesBtn) {
     hideGuidesBtn.addEventListener("click", () => safeAction(async () => {
       const res = await apiPost("/api/settings", {
-        dismissedGuides: ["overview", "study", "routine", "vaults", "commands", "agents", "settings"],
+        dismissedGuides: [...GUIDE_TAB_ORDER],
       });
       if (res && res.settings && STATE) STATE.settings = res.settings;
       renderPageGuide();
