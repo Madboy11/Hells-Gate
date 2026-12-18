@@ -5174,12 +5174,14 @@ function renderSettingsTab() {
   setChk("set-obsidian-mode", Boolean(s.obsidianMode));
   setChk("set-remember-tab", s.rememberLastTab !== false);
   setChk("set-crash-collect", s.crashCollectionEnabled !== false);
+  setChk("set-crash-autosubmit", s.autoSubmitCrashReports !== false);
 
   const setVal = (id, val) => { const inp = document.getElementById(id); if (inp) inp.value = val || ""; };
   setVal("set-transcribe-bin", s.localTranscribeBin);
   setVal("set-ingest-bin", s.obsidianIngestBin);
   setVal("set-ingest-env", s.legacyIngestEnv);
   setVal("set-plugin-registry", s.pluginRegistryUrl);
+  setVal("set-crash-relay", s.crashRelayUrl);
   setVal("set-auto-quota-interval", s.autoQuotaCheckIntervalSec != null ? String(s.autoQuotaCheckIntervalSec) : "90");
 
   try {
@@ -5650,41 +5652,80 @@ function renderSupportSection() {
   } else {
     crashes.forEach(c => {
       const pre = el("pre", { className: "log-view", style: "display:none;margin-top:6px;", textContent: c.sanitizedJson });
+      const st = c.submitStatus || "local";
+      const statusMeta = {
+        submitted: ["Sent to GitHub", "pill ok"],
+        duplicate: ["Linked duplicate", "pill ok"],
+        queued_no_auth: ["Queued (needs relay/gh)", "pill"],
+        failed: ["Delivery failed", "pill warn"],
+        rate_limited: ["Daily cap", "pill"],
+        local: ["Local only", "pill"],
+      }[st] || [st, "pill"];
+      const actions = [
+        el("span", { className: statusMeta[1], textContent: statusMeta[0] }),
+      ];
+      if (c.issueUrl && /^https:\/\//i.test(c.issueUrl)) {
+        actions.push(el("a", {
+          className: "btn sm",
+          href: c.issueUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          textContent: "Issue",
+        }));
+      }
+      if (st !== "submitted" && st !== "duplicate") {
+        actions.push(el("button", {
+          type: "button",
+          className: "btn sm",
+          textContent: "Send",
+          onClick: () => safeAction(async () => {
+            const res = await apiPost("/api/support/crashes/retry", { id: c.id, force: true });
+            const r = res.result || {};
+            if ((r.submitted || 0) + (r.duplicate || 0) > 0) {
+              showToast("Crash report delivered to GitHub");
+            } else {
+              showToast("Queued locally — configure HTTPS relay or gh auth login to auto-send", true);
+            }
+            await refreshState();
+          }),
+        }));
+      }
+      actions.push(
+        el("button", {
+          type: "button",
+          className: "btn sm",
+          textContent: "Inspect",
+          onClick: () => { pre.style.display = pre.style.display === "none" ? "block" : "none"; },
+        }),
+        el("button", {
+          type: "button",
+          className: "btn sm accent",
+          textContent: "Attach",
+          onClick: () => {
+            if (crashSel) crashSel.value = c.id;
+            const ti = document.getElementById("fb-title");
+            if (ti && !ti.value.trim()) ti.value = `[Bug] ${c.errorType}: ${c.message.slice(0, 64)}`;
+            safeAction(previewFeedbackPayload);
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: "btn sm danger",
+          textContent: "Delete",
+          onClick: () => safeAction(async () => {
+            await apiPost("/api/support/crashes/delete", { id: c.id });
+            await refreshState();
+          }),
+        })
+      );
       crashList.appendChild(
         el("div", { className: "crash-row" }, [
           el("div", { className: "card-head", style: "margin-bottom:0;" }, [
             el("div", null, [
               el("strong", { textContent: `${c.errorType}: ${c.message}` }),
-              el("div", { className: "count-mono", textContent: `${c.source}${c.tab ? " · #" + c.tab : ""} · ${c.createdAt}` }),
+              el("div", { className: "count-mono", textContent: `${c.source}${c.tab ? " · #" + c.tab : ""}${c.fingerprint ? " · #" + c.fingerprint : ""} · ${c.createdAt}` }),
             ]),
-            el("div", { className: "row-actions" }, [
-              el("button", {
-                type: "button",
-                className: "btn sm",
-                textContent: "Inspect",
-                onClick: () => { pre.style.display = pre.style.display === "none" ? "block" : "none"; },
-              }),
-              el("button", {
-                type: "button",
-                className: "btn sm accent",
-                textContent: "Attach",
-                onClick: () => {
-                  if (crashSel) crashSel.value = c.id;
-                  const ti = document.getElementById("fb-title");
-                  if (ti && !ti.value.trim()) ti.value = `[Bug] ${c.errorType}: ${c.message.slice(0, 64)}`;
-                  safeAction(previewFeedbackPayload);
-                },
-              }),
-              el("button", {
-                type: "button",
-                className: "btn sm danger",
-                textContent: "Delete",
-                onClick: () => safeAction(async () => {
-                  await apiPost("/api/support/crashes/delete", { id: c.id });
-                  await refreshState();
-                }),
-              }),
-            ]),
+            el("div", { className: "row-actions" }, actions),
           ]),
           pre,
         ])
@@ -6242,11 +6283,13 @@ function wireStaticListeners() {
       obsidianMode: Boolean(document.getElementById("set-obsidian-mode")?.checked),
       rememberLastTab: remTab,
       crashCollectionEnabled: document.getElementById("set-crash-collect").checked,
+      autoSubmitCrashReports: document.getElementById("set-crash-autosubmit") ? document.getElementById("set-crash-autosubmit").checked : true,
     };
     const tBin = document.getElementById("set-transcribe-bin")?.value.trim();
     const iBin = document.getElementById("set-ingest-bin")?.value.trim();
     const iEnv = document.getElementById("set-ingest-env")?.value.trim();
     const pReg = document.getElementById("set-plugin-registry")?.value.trim();
+    const cRelay = document.getElementById("set-crash-relay")?.value.trim();
     const qIvRaw = document.getElementById("set-auto-quota-interval")?.value.trim();
     payload.autoQuotaReclaimOnReset = Boolean(document.getElementById("set-auto-quota-reclaim")?.checked);
     if (qIvRaw) {
@@ -6257,6 +6300,7 @@ function wireStaticListeners() {
     if (iBin) payload.obsidianIngestBin = iBin;
     if (iEnv) payload.legacyIngestEnv = iEnv;
     if (pReg !== undefined) payload.pluginRegistryUrl = pReg;
+    if (cRelay !== undefined) payload.crashRelayUrl = cRelay;
 
     await apiPost("/api/settings", payload);
     try {
@@ -6453,10 +6497,23 @@ function wireStaticListeners() {
       includeDiagnostics: document.getElementById("fb-include-diag").checked,
     });
     showToast(`Created GitHub issue: ${res.issueUrl}`);
+    await refreshState();
   }));
   document.getElementById("btn-fb-copy")?.addEventListener("click", () => safeAction(async () => {
     const b = await previewFeedbackPayload();
     await copyCmdText(`# ${b.title}\n\n${b.body}`, "sanitized report");
+  }));
+  document.getElementById("btn-crash-retry-all")?.addEventListener("click", () => safeAction(async () => {
+    const res = await apiPost("/api/support/crashes/retry", { force: true });
+    const r = res.result || {};
+    if (!r.processed) {
+      showToast("No pending local crash traces to sync");
+    } else if ((r.submitted || 0) + (r.duplicate || 0) > 0) {
+      showToast(`Synced ${r.submitted || 0} new / ${r.duplicate || 0} existing crash report(s) to GitHub`);
+    } else {
+      showToast("No relay URL or authenticated gh CLI found — reports remain scrubbed locally", true);
+    }
+    await refreshState();
   }));
   document.getElementById("btn-crash-clear")?.addEventListener("click", () => safeAction(async () => {
     if (!confirm("Delete all locally stored sanitized crash traces?")) return;

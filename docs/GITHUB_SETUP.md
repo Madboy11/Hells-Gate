@@ -39,7 +39,43 @@ On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these
 - `enhancement` (built-in)
 - `feedback` (`#EA622C` — click **New label** if missing!)
 
-> **Privacy Reminder:** Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before previewing or sending to GitHub. Users always inspect the exact Markdown payload first.
+> **Privacy & Automatic Reporting Reminder:** Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before saving or sending. When `autoSubmitCrashReports` is enabled (default), crashes deduplicate by fingerprint (`compute_fingerprint`) and auto-submit via `gh` CLI (if `gh auth status` succeeds) or an optional HTTPS collector relay (`crashRelayUrl` / `HELLGATE_CRASH_RELAY_URL`) — **never** by embedding a GitHub token inside shipped client code.
+
+### Optional: Zero-Auth Public Crash Relay (Cloudflare Worker)
+Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), maintainers collecting anonymous crashes from users **without** local `gh` auth can deploy a free HTTPS Cloudflare Worker with a repo-scoped secret (`GITHUB_TOKEN` stored strictly in Cloudflare Worker Secrets, never in git):
+
+```javascript
+export default {
+  async fetch(request, env) {
+    if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+    const data = await request.json();
+    const fp = String(data.fingerprint || "").replace(/[^a-f0-9]/gi, "").slice(0, 12);
+    const title = String(data.title || "[Auto-Crash] Report").slice(0, 140);
+    const body = String(data.body || "").slice(0, 3600);
+    if (!fp || !body) return Response.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+
+    const headers = {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "User-Agent": "HellsGate-Crash-Relay/1.0",
+    };
+    const q = encodeURIComponent(`repo:Madboy11/Hells-Gate is:issue is:open "${fp}" in:body`);
+    const existing = await fetch(`https://api.github.com/search/issues?q=${q}`, { headers }).then(r => r.json());
+    if (existing.items && existing.items.length > 0) {
+      return Response.json({ ok: true, duplicate: true, issueUrl: existing.items[0].html_url });
+    }
+    const created = await fetch("https://api.github.com/repos/Madboy11/Hells-Gate/issues", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ title, body, labels: ["bug"] }),
+    }).then(r => r.json());
+    return Response.json({ ok: true, issueUrl: created.html_url || "" });
+  },
+};
+```
+
+Set that Worker HTTPS URL in **Settings -> Advanced -> Anonymous crash collector relay URL** (or export `HELLGATE_CRASH_RELAY_URL`, or set `DEFAULT_CRASH_RELAY_URL` in `src/hellgate/telemetry.py` cleanly before tagging a release).
 
 ---
 

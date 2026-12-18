@@ -368,7 +368,7 @@
       catLabel: "Community & License",
       q: "Does Hell'sGate upload my private notes, API keys, or crash reports?",
       a: [
-        "No. The server listens on 127.0.0.1 only, keys live in OS keychains (secret-tool, macOS Keychain, Windows DPAPI), workspace access is confined via realpath prefix checks, and crash logs strip usernames, home directories, emails, tokens, and API key prefixes locally before you ever inspect or open an issue.",
+        "Your notes, commands, prompts, and API keys stay strictly local (127.0.0.1 bind, OS keychains via secret-tool / macOS Keychain / Windows DPAPI, realpath workspace checks). For crash diagnostics, telemetry.py strips usernames, home directories, hostnames, emails, tokens, and API key prefixes automatically, deduplicates by stack fingerprint, and sends 0-PII crash reports automatically in the background via a configured HTTPS relay or authenticated gh CLI (or stays queued locally; toggleable anytime in Settings).",
       ],
     },
     {

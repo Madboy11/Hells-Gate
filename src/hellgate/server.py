@@ -451,7 +451,8 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         try:
             self._dispatch_get(path, qs)
         except Exception as exc:
-            self.app.crashes.record_exception("http-get", exc)
+            rec = self.app.crashes.record_exception("http-get", exc)
+            self._schedule_crash_submit(rec)
             self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
 
     def _dispatch_get(self, path: str, qs: dict[str, list[str]]) -> None:
@@ -612,7 +613,8 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             self._send_json(409, {"ok": False, "error": str(exc)}, path=path)
         except Exception as exc:
-            self.app.crashes.record_exception("http-post", exc)
+            rec = self.app.crashes.record_exception("http-post", exc)
+            self._schedule_crash_submit(rec)
             self._send_json(500, {"ok": False, "error": str(exc)}, path=path)
 
     def _dispatch_post(self, path: str, body: dict[str, Any]) -> None:
@@ -1154,7 +1156,25 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                 app_tab=str(body.get("tab") or ""),
                 force=bool(body.get("force", False)),
             )
-            self._send_json(200, {"ok": True, "crash": rec, "crashes": self.app.crashes.list_crashes(limit=20)})
+            queued = self._schedule_crash_submit(rec)
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "crash": rec,
+                    "autoSubmitScheduled": queued,
+                    "crashes": self.app.crashes.list_crashes(limit=20),
+                },
+            )
+            return
+
+        if path == "/api/support/crashes/retry":
+            res = self.app.crashes.retry_pending_crashes(
+                installed_cli_ids=self._installed_cli_ids(),
+                crash_id=str(body.get("id") or ""),
+                force=bool(body.get("force", True)),
+            )
+            self._send_json(200, {"ok": True, "result": res, "crashes": self.app.crashes.list_crashes(limit=20)})
             return
 
         if path == "/api/support/crashes/delete":
@@ -1168,27 +1188,25 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/support/feedback/preview":
-            installed = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
             bundle = self.app.crashes.build_feedback_bundle(
                 kind=str(body.get("kind") or "bug"),
                 title=str(body.get("title") or ""),
                 description=str(body.get("description") or ""),
                 crash_id=str(body.get("crashId") or ""),
                 include_diagnostics=bool(body.get("includeDiagnostics", True)),
-                installed_cli_ids=installed,
+                installed_cli_ids=self._installed_cli_ids(),
             )
             self._send_json(200, {"ok": True, "bundle": bundle})
             return
 
         if path == "/api/support/feedback/submit":
-            installed = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
             res = self.app.crashes.submit_via_gh_cli(
                 kind=str(body.get("kind") or "bug"),
                 title=str(body.get("title") or ""),
                 description=str(body.get("description") or ""),
                 crash_id=str(body.get("crashId") or ""),
                 include_diagnostics=bool(body.get("includeDiagnostics", True)),
-                installed_cli_ids=installed,
+                installed_cli_ids=self._installed_cli_ids(),
             )
             self._send_json(200, res)
             return
@@ -1196,6 +1214,20 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     # ── Dedicated Handler Helpers ──────────────────────────────────────────
+
+    def _installed_cli_ids(self) -> list[str]:
+        try:
+            return [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
+        except Exception:
+            return []
+
+    def _schedule_crash_submit(self, rec: dict[str, Any] | None) -> bool:
+        if not rec or not rec.get("id"):
+            return False
+        return self.app.crashes.schedule_auto_submit(
+            str(rec["id"]),
+            installed_cli_ids=self._installed_cli_ids(),
+        )
 
     def _resolve_launch_cwd(self, raw_cwd: str) -> str:
         txt = (raw_cwd or "").strip()

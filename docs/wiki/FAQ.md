@@ -9,8 +9,8 @@ Everything new users, power users, and plugin authors ask about **Hell'sGate** (
 ### Do I need Python, `uv`, or separate commands after installing?
 No. The 1-command installers ([Getting Started & Install](https://github.com/Madboy11/Hells-Gate/wiki/Getting-Started-and-Install)) automatically install `uv`, provision managed Python `3.12` (when host Python `< 3.11`), add `PATH`, install `hellsgate`, start the OS background daemon, sync 7 bundled AI skills, and open the dashboard. Even on manual `uv` / `pip` installs, `hellsgate open` and `hellsgate toggle` auto-start the daemon whenever `http://127.0.0.1:8765/api/health` is offline.
 
-### Does Hell'sGate upload my files, API keys, or crash logs?
-No. Hell'sGate binds strictly to `127.0.0.1`, stores API keys inside OS keychains (`secret-tool`, macOS Keychain, Windows DPAPI), enforces `realpath` containment across workspaces, and scrubs usernames, home directories, emails, tokens, and API key prefixes (`AIza`, `sk-`, `ghp_`) locally before generating crash issue drafts.
+### Does Hell'sGate upload my files or API keys, and how does auto crash reporting work?
+Private **vault files, prompts, and API keys** never upload automatically — Hell'sGate binds strictly to `127.0.0.1`, stores API keys inside OS keychains (`secret-tool`, macOS Keychain, Windows DPAPI), and enforces `realpath` containment across workspaces. For **crash diagnostics**, Hell'sGate strips usernames, home directories, hostnames, emails, tokens, and API key prefixes (`AIza`, `sk-`, `ghp_`) locally, deduplicates by stack fingerprint, and can **auto-submit 0-PII crash reports** (`autoSubmitCrashReports: true` default, toggleable in **Settings**) automatically in the background via a configured HTTPS relay (`crashRelayUrl`) or authenticated local `gh` CLI (`queued_no_auth` locally if neither is configured).
 
 ---
 

@@ -217,6 +217,9 @@ CREATE TABLE IF NOT EXISTS crash_reports (
     app_tab TEXT NOT NULL DEFAULT '',
     os_info TEXT NOT NULL DEFAULT '',
     sanitized_json TEXT NOT NULL DEFAULT '{}',
+    fingerprint TEXT NOT NULL DEFAULT '',
+    submit_status TEXT NOT NULL DEFAULT 'local',
+    issue_url TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 
@@ -263,6 +266,18 @@ class Database:
     def _init_schema(self) -> None:
         with self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            existing_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(crash_reports)").fetchall()
+            }
+            migrations = (
+                ("fingerprint", "TEXT NOT NULL DEFAULT ''"),
+                ("submit_status", "TEXT NOT NULL DEFAULT 'local'"),
+                ("issue_url", "TEXT NOT NULL DEFAULT ''"),
+            )
+            for col_name, col_def in migrations:
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE crash_reports ADD COLUMN {col_name} {col_def}")
 
     def _seed_defaults(self) -> None:
         now = utc_iso()

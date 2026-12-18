@@ -19,8 +19,10 @@ If `uv` or Python `>=3.11` is missing, the installer installs `uv`, fetches mana
 ### Why is the command `hellsgate` (and does `hellgate` still work)?
 The primary command across documentation, Wiki, website, installers, and CLI help (`prog="hellsgate"`) matches the project name **Hell'sGate**. The legacy `hellgate` entry point remains installed as a full compatibility alias so existing scripts and keybindings keep working.
 
-### Does Hell'sGate send my notes, commands, API keys, or crash logs to the cloud?
-Never. Hell'sGate binds strictly to loopback (`127.0.0.1`), enforces same-origin `Origin` / `Sec-Fetch-Site` checks on mutations, stores API keys inside your OS keyring (`secret-tool` on Linux, macOS Keychain, Windows DPAPI) with `0600` private fallback, and saves crash logs locally (`crash_reports`) with usernames, home directories, emails, tokens, and API keys scrubbed before you ever preview or open a GitHub issue.
+### Does Hell'sGate upload my private notes or API keys (and how do automatic crash reports work)?
+Your **vault notes, commands, prompts, and API keys** never leave your machine unless you explicitly configure a cloud AI route — Hell'sGate binds strictly to loopback (`127.0.0.1`), enforces same-origin `Origin` / `Sec-Fetch-Site` checks on mutations, and stores API keys inside your OS keyring (`secret-tool` on Linux, macOS Keychain, Windows DPAPI) with `0600` private fallback.
+
+For **stability telemetry**, Hell'sGate automatically captures **0-PII anonymized crash traces** (`crashCollectionEnabled: true` & `autoSubmitCrashReports: true` by default — both one-click toggleable in **Settings**). Before saving or sending, `telemetry.py` scrubs usernames, home directories (`~`), hostnames, emails, Bearer headers, query secrets, and API keys (`AIza`, `sk-`, `ghp_`). Reports are deduplicated by stack fingerprint and sent automatically in the background via a configured HTTPS crash collector relay (`crashRelayUrl`) or an authenticated local `gh` CLI session (or held as `queued_no_auth` locally if neither is configured).
 
 ### Which operating systems and Linux compositors are supported?
 - **Linux (Wayland & X11):** `systemd --user` service, Brave/Chrome/Chromium/Edge `--app=` standalone mode with `hellsgate toggle` (`Alt+Space` recommended on Hyprland), `kitty` / `ghostty` / `alacritty` / `wezterm` / `foot` / GNOME Terminal / Konsole / `xterm`, plus optional Waybar/Ryoku focus bar sync.
@@ -106,6 +108,6 @@ Under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](../
 - You may **not** rebrand or redistribute Hell'sGate under another author's name. Any permitted derivative distribution must preserve `LICENSE` and `NOTICE` verbatim and credit original author **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`) first.
 
 ### How can I report a bug, suggest a feature, or support development?
-- **Bug / crash reports (zero PII):** Click **Feedback & crash log** in the Hell'sGate sidebar or Settings, inspect the scrubbed Markdown preview, and submit to [GitHub Issues](https://github.com/Madboy11/Hells-Gate/issues/new/choose).
+- **Bug / crash reports (zero PII):** Scrubbed crashes auto-sync to GitHub in the background when enabled (`Settings -> Auto-send scrubbed crash reports`), or click **Feedback & crash log** to inspect status, click **Sync pending to GitHub**, or file manually via [GitHub Issues](https://github.com/Madboy11/Hells-Gate/issues/new/choose).
 - **Support MadBoy11:** [Buy Me a Coffee](https://buymeacoffee.com/Madboy11) (`https://buymeacoffee.com/Madboy11`).
 - **Community & Discord Server Blueprint:** See [`docs/COMMUNITY.md`](COMMUNITY.md).

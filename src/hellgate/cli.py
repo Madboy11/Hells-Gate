@@ -170,6 +170,9 @@ def build_parser() -> argparse.ArgumentParser:
     rep_prev.add_argument("--kind", default="bug", choices=["bug", "feature", "feedback"])
     rep_prev.add_argument("--title", default="")
     rep_prev.add_argument("--crash-id", default="")
+    rep_subm = rep_sub.add_parser("submit", help="Submit pending sanitized crash traces to GitHub via relay or gh CLI")
+    rep_subm.add_argument("--crash-id", default="")
+    rep_subm.add_argument("--force", action="store_true")
 
     s_key = sub.add_parser("key", help="Manage External API Keys (masked display)")
     key_sub = s_key.add_subparsers(dest="key_cmd", required=True)
@@ -529,7 +532,9 @@ def main(argv: list[str] | None = None) -> int:
             if not crashes:
                 print("No local crash reports recorded.")
             for c in crashes:
-                print(f"{c['id']}  {c['createdAt']}  {c['source']}  {c['errorType']}: {c['message']}")
+                st = c.get("submitStatus", "local")
+                url = f" -> {c['issueUrl']}" if c.get("issueUrl") else ""
+                print(f"{c['id']}  [{st}]  {c['createdAt']}  {c['source']}  {c['errorType']}: {c['message']}{url}")
             return 0
         if args.report_cmd == "clear":
             print(f"Cleared {app.crashes.clear_crashes()} local crash report(s).")
@@ -544,6 +549,15 @@ def main(argv: list[str] | None = None) -> int:
                 installed_cli_ids=installed,
             )
             print(f"GitHub URL: {bundle['githubUrl']}\n\n{bundle['body']}")
+            return 0
+        if args.report_cmd == "submit":
+            installed = [p["id"] for p in app.platforms.list_platforms() if p.get("installed")]
+            res = app.crashes.retry_pending_crashes(
+                installed_cli_ids=installed,
+                crash_id=args.crash_id,
+                force=bool(args.force),
+            )
+            print(json.dumps(res, indent=2))
             return 0
 
     parser.print_help()

@@ -22,9 +22,12 @@ Hell'sGate is designed as a **local-first, zero-cloud control studio**. This doc
 
 ---
 
-## 3. Privacy-First Crash Collection & GitHub Feedback
-- **Local Until Submitted:** Crash traces stay strictly in local SQLite (`crash_reports`) unless the user explicitly inspects the sanitized payload and clicks **Open on GitHub** or **Submit via `gh` CLI**.
-- **Automatic PII & Token Scrubbing (`telemetry.py`):** Strips OS usernames, home directory paths (`/home/<user>`, `/Users/<user>`, `C:\Users\<user>` -> `~`), hostnames, email addresses, query tokens, Bearer headers, and provider keys (`AIza...`, `sk-...`, `ghp_...`). Vault note contents and key stores are never included.
+## 3. Privacy-First Crash Collection & Automatic GitHub Reporting
+- **Zero-PII Scrubbing Before Persist/Send (`telemetry.py`):** Strips OS usernames, home directory paths (`/home/<user>`, `/Users/<user>`, `C:\Users\<user>` -> `~`), hostnames, email addresses, query tokens, Bearer headers, and provider keys (`AIza...`, `sk-...`, `ghp_...`). Vault note contents, prompts, and key stores are never included.
+- **Anonymous Auto-Submit & Fingerprint Deduplication:** When **Capture anonymized crash traces** (`crashCollectionEnabled`) and **Auto-send scrubbed crash reports to GitHub** (`autoSubmitCrashReports`) are enabled (both on by default, toggleable in **Settings**), Hell'sGate computes a deterministic stack fingerprint (`compute_fingerprint`), deduplicates against previously sent/open issues, enforces a `10/24h` daily cap, and reports automatically in the background via either:
+  1. A configured HTTPS collector relay (`crashRelayUrl` / `HELLGATE_CRASH_RELAY_URL`, holding server-side GitHub credentials), **or**
+  2. Local authenticated `gh` CLI (`gh issue create -R Madboy11/Hells-Gate` after verifying `gh auth status`).
+- **No Embedded GitHub Tokens:** Hell'sGate never ships or hardcodes a GitHub PAT inside client code. When neither a collector relay nor authenticated `gh` exists on the machine, scrubbed reports stay local with status `queued_no_auth` until synced or submitted via **Open on GitHub**.
 
 ---
 

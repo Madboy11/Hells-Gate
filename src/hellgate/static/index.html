@@ -1249,8 +1249,15 @@
             <label class="toggle-row">
               <input type="checkbox" id="set-crash-collect" checked>
               <div>
-                <strong>Capture anonymized local crash traces</strong>
-                <div class="card-meta">Stays strictly on this machine until you review and click Open on GitHub (zero PII/tokens)</div>
+                <strong>Capture anonymized crash traces</strong>
+                <div class="card-meta">Automatically scrubs home paths, usernames, hostnames, emails, and tokens (zero PII)</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-crash-autosubmit" checked>
+              <div>
+                <strong>Auto-send scrubbed crash reports to GitHub</strong>
+                <div class="card-meta">Deduplicates by stack fingerprint and files anonymous issues via HTTPS relay or authenticated gh CLI</div>
               </div>
             </label>
           </div>
@@ -1263,6 +1270,7 @@
             <div class="field"><label for="set-ingest-bin">obsidian-ingest path</label><input type="text" id="set-ingest-bin" placeholder="~/.local/bin/obsidian-ingest"></div>
             <div class="field"><label for="set-ingest-env">Legacy ingest env file</label><input type="text" id="set-ingest-env" placeholder="~/.config/obsidian-ingest/env"></div>
             <div class="field"><label for="set-plugin-registry">Custom plugin store registry URL (https://...json)</label><input type="text" id="set-plugin-registry" placeholder="https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"></div>
+            <div class="field"><label for="set-crash-relay">Anonymous crash collector relay URL (https://..., optional)</label><input type="text" id="set-crash-relay" placeholder="https://crash-relay.example.workers.dev/report"></div>
             <div class="field"><label for="set-auto-quota-interval">Quota reset check interval (sec, min 30)</label><input type="number" id="set-auto-quota-interval" min="30" max="3600" placeholder="90"></div>
           </div>
         </details>
@@ -1352,10 +1360,13 @@
         <div class="crash-vault-wrap" style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
           <div class="card-head" style="margin-bottom:10px;">
             <div>
-              <h3>Local sanitized crash log</h3>
-              <p class="card-desc" style="margin-bottom:0;">Captured errors live here locally so you can audit or delete them anytime</p>
+              <h3>Captured sanitized crash log</h3>
+              <p class="card-desc" style="margin-bottom:0;">Scrubbed crashes auto-sync to GitHub in the background when enabled; inspect, retry, or delete anytime</p>
             </div>
-            <button type="button" class="btn sm danger" id="btn-crash-clear">Clear all logs</button>
+            <div class="row-actions">
+              <button type="button" class="btn sm accent" id="btn-crash-retry-all">Sync pending to GitHub</button>
+              <button type="button" class="btn sm danger" id="btn-crash-clear">Clear all logs</button>
+            </div>
           </div>
           <div id="crash-list"></div>
         </div>

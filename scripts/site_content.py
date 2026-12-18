@@ -27,7 +27,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                 ],
                 "bullets": [
                     "**1-Command Auto-Bootstrap:** `scripts/install.sh` and `scripts/install.ps1` automatically provision `uv`, Python `3.12` (when `< 3.11`), user `PATH`, background service, `7` bundled AI skills, and open the standalone window.",
-                    "**Zero Cloud Lock-In:** Binds strictly to `127.0.0.1`, stores API keys inside OS keyrings (`secret-tool`, macOS Keychain, Windows DPAPI), and never transmits private notes or crash traces off your machine.",
+                    "**Zero Cloud Lock-In:** Binds strictly to `127.0.0.1`, stores API keys inside OS keyrings (`secret-tool`, macOS Keychain, Windows DPAPI), and never transmits private notes, prompts, or secrets off your machine.",
                     "**Clean Multi-Page Documentation:** Every feature reference, CLI flag, REST endpoint, SDK schema, and diagnostic fix lives directly inside this `docs/` portal without forcing you off-site.",
                 ],
                 "callout": {
@@ -248,7 +248,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                 "heading": "Settings, Interactive Tour & Zero-PII Crash Vault (#settings)",
                 "media": {"src": "assets/media/settings-sdk.png", "alt": "Settings view showing runtime toggles, isolated webapp toggle, bundled skills sync, and anonymized feedback controls"},
                 "paragraphs": [
-                    "Configure bind host/port, isolated webapp browser toggle, `Ask launch folder before every Launch`, `Share main history`, `Auto-reclaim Pro/default AGY account on reset`, custom Plugin Registry URLs, replayable Split-Portal opening animation, guided page walkthrough reset, 1-click skills sync, and scrubbed crash previews (`CrashReporter`).",
+                    "Configure bind host/port, isolated webapp browser toggle, `Ask launch folder before every Launch`, `Share main history`, `Auto-reclaim Pro/default AGY account on reset`, custom Plugin Registry / Crash Relay URLs, replayable Split-Portal opening animation, guided page walkthrough reset, 1-click skills sync, and automatic zero-PII crash reporting (`CrashReporter`).",
                 ],
             },
         ],
@@ -497,7 +497,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                 "id": "zero-pii-telemetry",
                 "heading": "Zero-PII crash scrubbing policy",
                 "paragraphs": [
-                    "Crash reports stay inside your local `crash_reports` SQLite table until you inspect them and explicitly open GitHub. Before persisting or previewing (`telemetry.py`), Hell'sGate automatically strips OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefixes (`AIza...`, `sk-...`, `ghp_...`).",
+                    "Crash reports automatically strip OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefixes (`AIza...`, `sk-...`, `ghp_...`) before persisting (`telemetry.py`). When `autoSubmitCrashReports` is enabled (default, toggleable in **Settings**), crashes deduplicate by `compute_fingerprint()` (capped at `10/24h`) and auto-submit in the background via a configured HTTPS relay (`crashRelayUrl`) or authenticated `gh` CLI (`queued_no_auth` locally if neither is configured).",
                 ],
             },
         ],
@@ -528,7 +528,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                         ["`cmd ...`", "`[query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--packages] [--pkg ...] [--json]`", "Queries `276` commands & `144` multi-stage package playbooks"],
                         ["`plugin ...`", "`list|store [--refresh]|install|remove|init|validate [--no-probe]|enable|disable`", "Manages Store packs, scaffolds extensions & pins SHA-256 trust digests"],
                         ["`skills ...`", "`list|install [--target auto|all|agents|gemini|claude|codex|opencode|<dir>] [--force]`", "Installs the `7` bundled AI skills safely into agent directories"],
-                        ["`key ...` / `study` / `report`", "`key {list,add,delete}` · `study list` · `report {list,clear,preview}`", "Secure stdin API keys (`getpass`), study progress summary & 0-PII issue drafts"],
+                        ["`key ...` / `study` / `report`", "`key {list,add,delete}` · `study list` · `report {list,clear,preview,submit}`", "Secure stdin API keys (`getpass`), study progress summary & 0-PII issue sync"],
                     ],
                 },
             },
@@ -542,7 +542,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                         ["Study Hub", "`GET /api/study/pathways`, `POST /api/study/pathways/{generate,save}`, `POST /api/study/topic/toggle`, `POST /api/tutor`, `POST /api/generate-pyq`, `POST /api/check-solution`"],
                         ["Agents, Failover & Keys", "`GET /api/platforms`, `GET/POST /api/agy`, `POST /api/agents/failover`, `POST /api/platforms/{connect,disconnect,add,auth,import,run,remove,share-history}`, `GET/POST /api/keys`, `GET/POST /api/routing`"],
                         ["Vaults, Graph & Commands", "`GET/POST /api/workspaces`, `GET /api/note`, `GET /api/graph`, `POST /api/{yt-transcript,clip-youtube,convert-raw,polish-drafts}`, `GET/POST /api/commands`"],
-                        ["Plugins, Skills & Support", "`GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,validate,init,install,remove}`, `GET/POST /api/skills/install`, `GET/POST /api/settings`, `GET/POST /api/support/*`"],
+                        ["Plugins, Skills & Support", "`GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,validate,init,install,remove}`, `GET/POST /api/skills/install`, `GET/POST /api/settings`, `POST /api/support/crashes{/retry,/delete,/clear}`, `POST /api/support/feedback/{preview,submit}`"],
                     ],
                 },
             },
@@ -559,6 +559,8 @@ DOC_PAGES: list[dict[str, Any]] = [
                         "HELLGATE_DATA_DIR     # Custom hellgate.db / profiles / plugins / notes root",
                         "HELLGATE_HOST         # Bind host (default 127.0.0.1)",
                         "HELLGATE_PORT         # Bind port (default 8765)",
+                        "HELLGATE_CRASH_RELAY_URL   # Optional HTTPS crash collector endpoint",
+                        "HELLGATE_DISABLE_AUTO_CRASH_SUBMIT=1  # Disable automatic crash reporting",
                         "HELLGATE_DISABLE_KEYRING=1  # Force 0600 file secrets without OS keyring",
                         "HELLGATE_DISABLE_RYOKU=1    # Disable Linux Ryoku focus bar telemetry",
                     ]),

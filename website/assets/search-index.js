@@ -257,7 +257,7 @@ window.HELLSGATE_SEARCH_INDEX = [
     "desc": "Security & Privacy Model \u00b7 Extensibility & Security",
     "kind": "Section",
     "href": "docs/security.html#zero-pii-telemetry",
-    "keywords": "Crash reports stay inside your local `crash_reports` SQLite table until you inspect them and explicitly open GitHub. Before persisting or previewing (`telemetry.py`), Hell'sGate au"
+    "keywords": "Crash reports automatically strip OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefix"
   },
   {
     "title": "Docs: CLI Reference & Loopback REST API",

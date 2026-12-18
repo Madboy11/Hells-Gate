@@ -21,6 +21,8 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
+os.environ.setdefault("HELLGATE_DISABLE_AUTO_CRASH_SUBMIT", "1")
+
 from hellgate import cli
 from hellgate.config import resolve_paths, save_settings
 from hellgate.migrate import migrate_gate_studio
@@ -2329,6 +2331,221 @@ class HellGateTests(unittest.TestCase):
 
         html = (Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="set-webapp-isolated"', html)
+
+    def test_auto_crash_submission_relay_gh_dedup_and_privacy(self) -> None:
+        from hellgate.config import load_settings
+        from hellgate.db import Database
+        from hellgate.telemetry import compute_fingerprint
+
+        # 1) Legacy DB migration adds fingerprint/submit_status/issue_url safely
+        with self.app.db.connect() as conn:
+            conn.execute("DROP TABLE crash_reports")
+            conn.execute(
+                """
+                CREATE TABLE crash_reports (
+                    id TEXT PRIMARY KEY,
+                    source TEXT NOT NULL,
+                    error_type TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    stack_trace TEXT NOT NULL DEFAULT '',
+                    app_tab TEXT NOT NULL DEFAULT '',
+                    os_info TEXT NOT NULL DEFAULT '',
+                    sanitized_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+        migrated_db = Database(self.paths)
+        with migrated_db.connect() as conn:
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(crash_reports)").fetchall()}
+        self.assertTrue({"fingerprint", "submit_status", "issue_url"}.issubset(cols))
+
+        # 2) Fingerprint ignores volatile addresses/line numbers
+        fp1 = compute_fingerprint("backend", "KeyError", "Missing obj at 0x7ff1234", 'File "a.py", line 14')
+        fp2 = compute_fingerprint("backend", "KeyError", "Missing obj at 0x7ff9999", 'File "a.py", line 88')
+        self.assertEqual(fp1, fp2)
+        self.assertEqual(len(fp1), 12)
+
+        # 3) Settings validation rejects non-HTTPS crashRelayUrl
+        with self.assertRaises(ValueError):
+            save_settings(self.paths, {"crashRelayUrl": "http://insecure.example/report"})
+        save_settings(self.paths, {"crashRelayUrl": "", "autoSubmitCrashReports": True})
+        self.assertTrue(load_settings(self.paths)["autoSubmitCrashReports"])
+
+        fake_home = str(Path.home())
+        c1 = self.app.crashes.record_crash(
+            source="http-get",
+            error_type="RuntimeError",
+            message=f"Broken pipe for user@example.com at {fake_home}/vault with sk-proj-secret1234567890",
+            stack=f'File "{fake_home}/src/server.py", line 101',
+            app_tab="agents",
+        )
+        assert c1 is not None
+
+        # 4) No relay + no gh auth -> queued_no_auth cleanly without raising
+        with mock.patch("shutil.which", return_value=None):
+            res_no_auth = self.app.crashes.auto_submit_crash(c1["id"], installed_cli_ids=["agy"])
+        self.assertFalse(res_no_auth["ok"])
+        self.assertEqual(res_no_auth["status"], "queued_no_auth")
+        self.assertEqual(self.app.crashes.get_crash(c1["id"])["submitStatus"], "queued_no_auth")
+
+        # 5) Configured HTTPS relay submits 0-PII payload and deduplicates repeats locally
+        save_settings(self.paths, {"crashRelayUrl": "https://relay.example.invalid/report"})
+        posted_payloads: list[dict] = []
+
+        class _FakeResp:
+            def __init__(self, body: dict) -> None:
+                self._raw = json.dumps(body).encode("utf-8")
+
+            def read(self) -> bytes:
+                return self._raw
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def _fake_urlopen(req, timeout=8):
+            posted_payloads.append(json.loads(req.data.decode("utf-8")))
+            return _FakeResp({"ok": True, "issueUrl": "https://github.com/Madboy11/Hells-Gate/issues/99"})
+
+        with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            res_relay = self.app.crashes.auto_submit_crash(c1["id"], installed_cli_ids=["agy"])
+        self.assertTrue(res_relay["ok"])
+        self.assertEqual(res_relay["status"], "submitted")
+        self.assertEqual(res_relay["via"], "relay")
+        self.assertEqual(len(posted_payloads), 1)
+        sent = posted_payloads[0]
+        self.assertNotIn("user@example.com", sent["body"])
+        self.assertNotIn("sk-proj-secret", sent["body"])
+        self.assertNotIn(fake_home, sent["body"])
+        self.assertIn(sent["fingerprint"], sent["body"])
+        stored1 = self.app.crashes.get_crash(c1["id"])
+        self.assertEqual(stored1["submitStatus"], "submitted")
+        self.assertEqual(stored1["issueUrl"], "https://github.com/Madboy11/Hells-Gate/issues/99")
+
+        # Duplicate crash with same fingerprint is linked locally without issuing second HTTP call
+        c_dup = self.app.crashes.record_crash(
+            source="http-get",
+            error_type="RuntimeError",
+            message=f"Broken pipe for user@example.com at {fake_home}/vault with sk-proj-secret1234567890",
+            stack=f'File "{fake_home}/src/server.py", line 202',
+            app_tab="agents",
+        )
+        assert c_dup is not None
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("Should deduplicate locally")):
+            res_dup = self.app.crashes.auto_submit_crash(c_dup["id"])
+        self.assertTrue(res_dup["ok"])
+        self.assertEqual(res_dup["status"], "duplicate")
+        self.assertEqual(res_dup["issueUrl"], "https://github.com/Madboy11/Hells-Gate/issues/99")
+
+        # 6) Authenticated gh CLI fallback + open issue deduplication
+        save_settings(self.paths, {"crashRelayUrl": ""})
+        c2 = self.app.crashes.record_crash(
+            source="frontend",
+            error_type="TypeError",
+            message="Cannot read properties of null (reading render)",
+            stack="at renderGraph (app.js:404)",
+            app_tab="vaults",
+        )
+        assert c2 is not None
+        gh_calls: list[list[str]] = []
+
+        def _fake_gh_run(cmd, **kwargs):
+            gh_calls.append(cmd)
+            subcmd = cmd[1:3] if len(cmd) >= 3 else cmd[1:]
+            if subcmd == ["auth", "status"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="Logged in\n", stderr="")
+            if subcmd == ["issue", "list"]:
+                # First call returns empty list (no existing open issue)
+                first_time = sum(1 for c in gh_calls if c[1:3] == ["issue", "list"]) == 1
+                out = "[]" if first_time else json.dumps([{"url": "https://github.com/Madboy11/Hells-Gate/issues/105"}])
+                return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+            if subcmd == ["issue", "create"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="https://github.com/Madboy11/Hells-Gate/issues/105\n", stderr="")
+            raise AssertionError(f"Unexpected gh command: {cmd}")
+
+        with mock.patch("shutil.which", return_value="/usr/bin/gh"), \
+             mock.patch("subprocess.run", side_effect=_fake_gh_run):
+            res_gh = self.app.crashes.auto_submit_crash(c2["id"], installed_cli_ids=["agy", "opencode"])
+        self.assertTrue(res_gh["ok"])
+        self.assertEqual(res_gh["status"], "submitted")
+        self.assertEqual(res_gh["via"], "gh")
+        self.assertEqual(res_gh["issueUrl"], "https://github.com/Madboy11/Hells-Gate/issues/105")
+
+        # Subsequent open issue match via gh issue list avoids duplicate issue create
+        c3 = self.app.crashes.record_crash(
+            source="cli",
+            error_type="OSError",
+            message="Unique error not yet seen locally",
+            stack="at cli.py:12",
+        )
+        assert c3 is not None
+        with mock.patch("shutil.which", return_value="/usr/bin/gh"), \
+             mock.patch("subprocess.run", side_effect=_fake_gh_run):
+            res_gh_dup = self.app.crashes.auto_submit_crash(c3["id"])
+        self.assertEqual(res_gh_dup["status"], "duplicate")
+        self.assertEqual(res_gh_dup["via"], "gh-dedup")
+        self.assertEqual(len([c for c in gh_calls if c[1:3] == ["issue", "create"]]), 1)
+
+        # 7) Opt-out toggle stops auto submission unless explicitly forced via retry
+        save_settings(self.paths, {"autoSubmitCrashReports": False, "crashRelayUrl": "https://relay.example.invalid/report"})
+        c4 = self.app.crashes.record_crash(source="backend", error_type="ValueError", message="Opt-out test error")
+        assert c4 is not None
+        self.assertEqual(self.app.crashes.auto_submit_crash(c4["id"])["status"], "disabled")
+        with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            res_retry = self.app.crashes.retry_pending_crashes(crash_id=c4["id"], force=True)
+        self.assertEqual(res_retry["submitted"], 1)
+
+        # 8) schedule_auto_submit runs on daemon thread cleanly when allowed, and HTTP endpoints work
+        called_sched = threading.Event()
+        with mock.patch.object(self.app.crashes, "is_auto_submit_enabled", return_value=True), \
+             mock.patch.object(self.app.crashes, "auto_submit_crash", side_effect=lambda *a, **kw: called_sched.set()) as m_auto:
+            self.assertTrue(self.app.crashes.schedule_auto_submit(c4["id"], allow_in_tests=True))
+            self.assertTrue(called_sched.wait(timeout=3.0))
+            m_auto.assert_called_once()
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/support/crashes",
+                data=json.dumps({"source": "frontend", "errorType": "UIError", "message": "HTTP test"}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                body = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(body["ok"])
+            self.assertIn("fingerprint", body["crash"])
+
+            req_retry = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/support/crashes/retry",
+                data=json.dumps({"id": body["crash"]["id"], "force": False}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_retry, timeout=5) as r:
+                r_body = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(r_body["ok"])
+            self.assertEqual(r_body["result"]["disabled"], 1)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "report", "list"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "report", "submit"]), 0)
+
+        html = (Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
+        app_js = (Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="set-crash-autosubmit"', html)
+        self.assertIn('id="set-crash-relay"', html)
+        self.assertIn('id="btn-crash-retry-all"', html)
+        self.assertNotIn(".innerHTML", app_js)
 
 
 if __name__ == "__main__":

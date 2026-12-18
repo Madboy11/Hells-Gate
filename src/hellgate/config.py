@@ -142,6 +142,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "gateIntroEnabled": True,
     "rememberLastTab": True,
     "crashCollectionEnabled": True,
+    "autoSubmitCrashReports": True,
+    "crashRelayUrl": "",
     "launchCwd": "",
     "recentLaunchCwds": [],
     "dismissedGuides": [],
@@ -156,6 +158,7 @@ def default_settings() -> dict[str, Any]:
     cfg = copy.deepcopy(DEFAULT_SETTINGS)
     cfg["host"] = os.environ.get("HELLGATE_HOST") or DEFAULT_HOST
     cfg["port"] = int(os.environ.get("HELLGATE_PORT") or DEFAULT_PORT)
+    cfg["crashRelayUrl"] = os.environ.get("HELLGATE_CRASH_RELAY_URL", "").strip()
     cfg["localTranscribeBin"] = str(Path.home() / ".local" / "bin" / "local-transcribe")
     cfg["obsidianIngestBin"] = str(Path.home() / ".local" / "bin" / "obsidian-ingest")
     cfg["legacyIngestEnv"] = str(Path.home() / ".config" / "obsidian-ingest" / "env")
@@ -174,6 +177,9 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
     except (OSError, ValueError):
         pass
     base["webappIsolatedProfile"] = bool(base.get("webappIsolatedProfile", True))
+    base["crashCollectionEnabled"] = bool(base.get("crashCollectionEnabled", True))
+    base["autoSubmitCrashReports"] = bool(base.get("autoSubmitCrashReports", True))
+    base["crashRelayUrl"] = str(base.get("crashRelayUrl") or os.environ.get("HELLGATE_CRASH_RELAY_URL", "")).strip()
     base["autoQuotaReclaimOnReset"] = bool(base.get("autoQuotaReclaimOnReset", True))
     try:
         raw_iv = base.get("autoQuotaCheckIntervalSec", 90)
@@ -229,6 +235,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
         elif k in (
             "webappIsolatedProfile",
             "crashCollectionEnabled",
+            "autoSubmitCrashReports",
             "shareAgentHistory",
             "askLaunchDirOnEveryLaunch",
             "gateIntroEnabled",
@@ -238,6 +245,11 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             "autoQuotaReclaimOnReset",
         ):
             cur[k] = bool(v)
+        elif k == "crashRelayUrl":
+            u = str(v or "").strip()
+            if u and not u.startswith("https://"):
+                raise ValueError("Crash relay URL must start with https://")
+            cur[k] = u
         elif k == "autoQuotaCheckIntervalSec":
             if isinstance(v, bool):
                 raise ValueError("autoQuotaCheckIntervalSec must be an integer.")
