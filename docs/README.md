@@ -36,6 +36,7 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | [Comprehensive GitHub Wiki Sources](wiki/Home.md) | 0-to-100 multi-page Wiki (`docs/wiki/` -> `https://github.com/Madboy11/Hells-Gate/wiki`) covering install, architecture, SDK, Store publishing & curated packs |
 | [Project Website & Interactive Portal](../website/index.html) | Standalone static site (`website/` -> `https://madboy11.github.io/Hells-Gate/` via GitHub Pages) with interactive Docs/SDK portal, Plugin Store browser, Builder & FAQs |
 | [Community & Discord Server Blueprint](COMMUNITY.md) | Community growth strategy, plugin/rice showcase channels & copy-paste Discord setup kit |
+| [Buy Me a Coffee & Showcase Kit](BUY_ME_A_COFFEE.md) | Copy-paste BMC tagline/bio/tiers, cover banner, GitHub Social Preview & Profile README spotlight |
 | [System Security & Privacy Architecture](SECURITY.md) | Threat boundaries, loopback HTTP guards, keyring vs `0600` secret storage, `realpath` workspace containment & zero-PII scrubbing |
 | [Development & Quality Gates](development.md) | Dev server workflow, static checks (`ruff`, `node --check`, `compileall`), test suite & Playwright visual verification |
 | [GitHub Setup, Releases & Packaging](GITHUB_SETUP.md) | Repository About metadata, social preview, issue labels, branch protection, wheel releases & installation distribution |

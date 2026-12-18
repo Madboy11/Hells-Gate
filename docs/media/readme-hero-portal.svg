@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Hell'sGate — Threshold and Foundry local command center">
+  <style>
+    .grid-line { stroke: #221f1d; stroke-width: 1; }
+    .frame-line { stroke: #312c29; stroke-width: 1; fill: none; }
+    .tick { stroke: #ea622c; stroke-width: 1.5; }
+    .mono { font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; letter-spacing: 0.14em; fill: #9f968e; }
+    .mono-bright { font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; letter-spacing: 0.08em; fill: #efeae4; }
+    .mono-accent { font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; letter-spacing: 0.14em; fill: #f3885c; }
+    .title { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 74px; font-weight: 500; letter-spacing: -0.02em; fill: #efeae4; }
+    .title-accent { fill: #ea622c; }
+    .subtitle { font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 19px; font-weight: 400; fill: #bdb5ad; }
+    .stat-num { font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; fill: #efeae4; }
+    .stat-green { fill: #6cd09e; }
+    .stat-lbl { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 11px; letter-spacing: 0.08em; fill: #9f968e; }
+
+    .pillar-left {
+      transform-origin: 184px 176px;
+      transform: translateX(-6px);
+      animation: partLeft 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .pillar-right {
+      transform-origin: 184px 176px;
+      transform: translateX(6px);
+      animation: partRight 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .keystone {
+      transform-origin: 184px 176px;
+      animation: keyPulse 3.6s ease-in-out infinite;
+    }
+    .hero-copy {
+      opacity: 1;
+      transform: translateX(0);
+      animation: copyIn 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .live-dot {
+      animation: dotPulse 2.4s ease-in-out infinite;
+    }
+    .scan-bar {
+      animation: scanMove 6.5s linear infinite;
+    }
+    @keyframes partLeft {
+      0% { transform: translateX(18px); }
+      100% { transform: translateX(-6px); }
+    }
+    @keyframes partRight {
+      0% { transform: translateX(-18px); }
+      100% { transform: translateX(6px); }
+    }
+    @keyframes keyPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; }
+      50% { transform: scale(1.12) rotate(0deg); opacity: 1; }
+    }
+    @keyframes copyIn {
+      0% { opacity: 0.15; transform: translateX(-12px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.38; }
+    }
+    @keyframes scanMove {
+      0% { transform: translateX(-120px); opacity: 0; }
+      12% { opacity: 0.7; }
+      88% { opacity: 0.7; }
+      100% { transform: translateX(1240px); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pillar-left, .pillar-right, .keystone, .hero-copy, .live-dot, .scan-bar {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .pillar-left { transform: translateX(-6px) !important; }
+      .pillar-right { transform: translateX(6px) !important; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0b0b"/>
+      <stop offset="55%" stop-color="#121010"/>
+      <stop offset="100%" stop-color="#161311"/>
+    </linearGradient>
+    <linearGradient id="emberHairline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ea622c" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ea622c" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ea622c" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="stageClip">
+      <rect x="0" y="0" width="1200" height="360" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#stageClip)">
+    <rect x="0" y="0" width="1200" height="360" fill="url(#bgGrad)"/>
+
+    <!-- Subtle architectural blueprint grid -->
+    <g opacity="0.55">
+      <line class="grid-line" x1="60" y1="0" x2="60" y2="360"/>
+      <line class="grid-line" x1="308" y1="0" x2="308" y2="360"/>
+      <line class="grid-line" x1="600" y1="0" x2="600" y2="360"/>
+      <line class="grid-line" x1="900" y1="0" x2="900" y2="360"/>
+      <line class="grid-line" x1="1140" y1="0" x2="1140" y2="360"/>
+      <line class="grid-line" x1="0" y1="54" x2="1200" y2="54"/>
+      <line class="grid-line" x1="0" y1="278" x2="1200" y2="278"/>
+    </g>
+
+    <!-- Animated ember top scanline -->
+    <rect class="scan-bar" x="0" y="0" width="180" height="2" fill="url(#emberHairline)"/>
+
+    <!-- Outer frame and corner ticks -->
+    <rect x="1" y="1" width="1198" height="358" rx="15" class="frame-line"/>
+    <path class="tick" d="M 18 32 V 18 H 32 M 1168 18 H 1182 V 32 M 18 328 V 342 H 32 M 1168 342 H 1182 V 328" fill="none"/>
+
+    <!-- Top meta bar -->
+    <circle class="live-dot" cx="62" cy="30" r="4" fill="#48b884"/>
+    <text class="mono-bright" x="75" y="34">127.0.0.1:8765</text>
+    <text class="mono" x="218" y="34">LOCAL-FIRST STUDIO</text>
+    <text class="mono-accent" x="1138" y="34" text-anchor="end">APACHE-2.0  &#183;  BY MADBOY11</text>
+
+    <!-- Split-Portal Animated Mark -->
+    <g>
+      <path class="pillar-left" fill="#efeae4" d="M 102 108 L 132 78 H 155 V 250 H 102 Z"/>
+      <path class="pillar-right" fill="#ea622c" d="M 213 78 H 236 L 266 108 V 250 H 213 Z"/>
+      <polygon class="keystone" fill="#ea622c" points="184,148 202,166 184,184 166,166"/>
+    </g>
+
+    <!-- Wordmark & Tagline -->
+    <g class="hero-copy">
+      <text class="mono-accent" x="342" y="106">THRESHOLD &amp; FOUNDRY  &#183;  PYTHON &gt;= 3.11</text>
+      <text class="title" x="340" y="182">Hell's<tspan class="title-accent">Gate</tspan></text>
+      <text class="subtitle" x="342" y="222">One local command center, zero cloud lock-in.</text>
+      <text class="mono" x="342" y="250">STUDY HUB  &#183;  MULTI-AGENT POOL  &#183;  COMMAND DICTIONARY  &#183;  PLUGIN SDK</text>
+    </g>
+
+    <!-- Bottom telemetry rail -->
+    <g>
+      <text class="stat-num" x="62" y="316">8</text>
+      <text class="stat-lbl" x="62" y="335">STUDIO ROOMS</text>
+
+      <text class="stat-num" x="242" y="316">276</text>
+      <text class="stat-lbl" x="242" y="335">OS COMMANDS</text>
+
+      <text class="stat-num" x="434" y="316">144</text>
+      <text class="stat-lbl" x="434" y="335">APP PLAYBOOKS</text>
+
+      <text class="stat-num" x="634" y="316">5</text>
+      <text class="stat-lbl" x="634" y="335">STORE PACKS</text>
+
+      <text class="stat-num" x="814" y="316">7</text>
+      <text class="stat-lbl" x="814" y="335">AI SKILLS</text>
+
+      <text class="stat-num stat-green" x="984" y="316">0</text>
+      <text class="stat-lbl" x="984" y="335">RUNTIME PYPI DEPS</text>
+    </g>
+  </g>
+</svg>
