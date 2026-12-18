@@ -46,6 +46,8 @@ Most developer setups scatter focus timers, syllabus roadmaps, Markdown vaults, 
 - **Faster releases:** Packaging standalone wheels, docs, and video walkthroughs.
 
 If Hell'sGate saved you hours of terminal lookups, broken agent sessions, or tab clutter, a coffee genuinely keeps the foundry lit.
+
+**Links:** [Website & Store](https://madboy11.github.io/Hells-Gate/) · [GitHub](https://github.com/Madboy11/Hells-Gate) · [Discord Community](https://discord.gg/Rteh3WXXph)
 ```
 
 ### Goal / Wishlist Copy
