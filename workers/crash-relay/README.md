@@ -2,9 +2,14 @@
 
 Because GitHub's REST API requires authentication to open issues (`POST /repos/Madboy11/Hells-Gate/issues`) and embedding a GitHub Personal Access Token inside open-source client code would leak repository write access and get auto-revoked by GitHub Secret Scanning, this lightweight Cloudflare Worker acts as an anonymous intake endpoint for Hell'sGate clients.
 
-## Features
-- Accepts scrubbed crash payloads (`<= 24 KiB`) and runs secondary server-side regex redaction for home paths, emails, Bearer headers, and provider/GitHub tokens.
-- Validates the 12-character crash fingerprint (`hellsgate-fingerprint`) and checks open GitHub issues *before* creating a new issue to prevent duplicates.
+## Live Deployment
+The official Hell'sGate relay is already deployed at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` and wired into `DEFAULT_CRASH_RELAY_URL` inside [`src/hellgate/telemetry.py`](../../src/hellgate/telemetry.py). End users do **not** deploy or configure anything.
+
+## Protections
+- Accepts scrubbed `POST` JSON payloads (`<= 24 KiB`) from `HellsGate/` user agents with strict hex fingerprint validation (`^[a-f0-9]{8,16}$`) and control-character stripping.
+- Applies secondary server-side regex redaction for home paths, emails, Bearer headers, and provider/GitHub tokens.
+- Includes a per-isolate rate guard (`6` POSTs / `60s` per IP -> HTTP `429`). For global DDoS/flood protection, add a **Cloudflare Dashboard -> Security -> WAF -> Rate limiting rule** (`5` POSTs / `1m` per IP -> Block).
+- Checks open GitHub issues *before* creating a new issue; when a duplicate occurs, updates a compact occurrence counter (`<!-- hellsgate-occurrences: N -->`) right on the canonical issue instead of spamming comments or creating a duplicate.
 - Automatically applies `bug` and `auto-crash` labels (with clean fallback if `auto-crash` does not exist yet).
 
 ## 3-Step Deployment (Free Cloudflare Workers Plan)

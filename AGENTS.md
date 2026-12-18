@@ -7,10 +7,10 @@
 - **Stack:** Pure Python `>=3.11` (`src/hellgate/`, stdlib `sqlite3` + `ThreadingHTTPServer` + `urllib.request`) + static modular HTML/CSS/JS UI.
 
 ## 2. Verified Commands
-- **Dev Server:** `PYTHONPATH=src python3 -m hellgate serve --port 8765`
+- **Dev Server:** `PYTHONPATH=src python3 -m hellgate serve --port 8765` (installed primary CLI: `hellsgate`, compatibility alias: `hellgate`)
 - **Test:** `PYTHONPATH=src pytest -q` (and `PYTHONPATH=src python3 -m unittest discover -s tests -q`)
-- **Lint / Compile:** `python3 -m compileall -q src tests` (plus `ruff check src tests` in CI)
-- **JS Check:** Check embedded/static JS cleanly with `node --check src/hellgate/static/app.js`
+- **Lint / Compile:** `python3 -m compileall -q src tests .github/scripts` (plus `ruff check src tests .github/scripts`)
+- **JS Check:** Check embedded/static JS cleanly with `node --check src/hellgate/static/app.js src/hellgate/static/gate-boot.js workers/crash-relay/worker.js`
 - **Build:** `python3 -m build` / `uv build` (or `pip install --no-build-isolation -e .`)
 - **Scaffold / Gate Check:** `python3 ~/.gemini/config/skills/ai-dev-pipeline/scripts/scaffold.py validate .`
 

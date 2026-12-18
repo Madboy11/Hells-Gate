@@ -43,8 +43,10 @@ On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these
 
 > **Privacy, Terms & Automatic Deduplication Reminder:** Users confirm [`TERMS.md`](../TERMS.md) during installation (`install.sh` / `install.ps1`) or on first launch. Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before saving or sending. Crashes deduplicate by fingerprint (`compute_fingerprint`), auto-submit via the HTTPS relay (`workers/crash-relay/`), `GITHUB_TOKEN`/`GH_TOKEN`, or `gh` CLI — **never** by embedding a GitHub token inside shipped client code — and `.github/workflows/crash-dedup.yml` automatically consolidates and closes any duplicate crash issues opened on GitHub.
 
-### Ready-to-Deploy Zero-Auth Crash Relay (Cloudflare Worker)
-Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), a complete production Cloudflare Worker lives under [`workers/crash-relay/`](../workers/crash-relay/README.md). Deploy it in 3 commands (`npx wrangler secret put GITHUB_TOKEN` + `npx wrangler deploy`) and set `DEFAULT_CRASH_RELAY_URL` in [`src/hellgate/telemetry.py`](../src/hellgate/telemetry.py) (or export `HELLGATE_CRASH_RELAY_URL` / paste it in **Settings -> Advanced -> Anonymous crash collector relay URL**) before tagging a release.
+### Live Zero-Auth Crash Relay (Cloudflare Worker)
+Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), the production Cloudflare Worker under [`workers/crash-relay/`](../workers/crash-relay/README.md) is **live** at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` and wired into `DEFAULT_CRASH_RELAY_URL` in [`src/hellgate/telemetry.py`](../src/hellgate/telemetry.py). End users require zero Cloudflare or `gh` setup. To self-host a separate relay for a fork, run `npx wrangler deploy` + `npx wrangler secret put GITHUB_TOKEN` inside `workers/crash-relay/` and override via `HELLGATE_CRASH_RELAY_URL` or **Settings -> Advanced -> Anonymous crash collector relay URL**.
+
+> **Recommended Cloudflare WAF Rule (Anti-Abuse):** In Cloudflare Dashboard -> Security -> WAF -> Rate limiting rules, add a rule on `hellsgate-crash-relay` limiting `POST` requests to `5` requests / `1 minute` per IP (action: Block / 429).
 
 ---
 
@@ -64,31 +66,32 @@ Recommended Branch Protection (**Settings -> Branches -> Add branch ruleset** fo
 
 ## 4. Publishing Releases & Prebuilt Packages (`.whl` & `.tar.gz`)
 
-When cutting a release (e.g., `v0.1.0` or `v0.2.0`) for easy installation across Windows, macOS, and Linux:
+When cutting a release (replace `<ver>` with the matching version in `VERSION`, `pyproject.toml`, and `src/hellgate/__init__.py`) for easy installation across Windows, macOS, and Linux:
 
 ```bash
 # 1. Verify tests, lint, JS syntax & build cleanly
-ruff check src tests
-python3 -m compileall -q src tests
-node --check src/hellgate/static/app.js src/hellgate/static/gate-boot.js
+ruff check src tests .github/scripts
+python3 -m compileall -q src tests .github/scripts
+node --check src/hellgate/static/app.js src/hellgate/static/gate-boot.js workers/crash-relay/worker.js
 pytest -v
 rm -rf dist build && python -m build
 
 # 2. Tag & push release with attached wheel + source tarball via GitHub CLI
-git tag -a v0.2.0 -m "Hell'sGate v0.2.0"
-git push origin v0.2.0
-gh release create v0.2.0 dist/*.whl dist/*.tar.gz \
+VER="$(cat VERSION)"
+git tag -a "v${VER}" -m "Hell'sGate v${VER}"
+git push origin "v${VER}"
+gh release create "v${VER}" dist/*.whl dist/*.tar.gz \
   -R Madboy11/Hells-Gate \
-  --title "Hell'sGate v0.2.0" \
-  --notes "Split-portal brand kit, Command Dictionary (Linux/macOS/Windows), interactive Account Sign-In & shared history toggle, Community Plugin SDK, and anonymized GitHub feedback."
+  --title "Hell'sGate v${VER}" \
+  --notes "Apache-2.0 open-source license, installation Terms & Conditions, zero-interaction anonymous crash relay + GitHub auto-deduplication, Command & Terminal Help Center, Plugins & Store (v0.2.0 desktop-accent-theme), and AGY Auto-Failover."
 ```
 
 ### Installing on Other Machines
 - **Public repository / release wheel (`uv` — all OSes):**
   ```bash
   uv tool install git+https://github.com/Madboy11/Hells-Gate.git
-  # Or directly from a Release wheel:
-  uv tool install https://github.com/Madboy11/Hells-Gate/releases/download/v0.2.0/hellgate-0.1.0-py3-none-any.whl
+  # Or directly from a Release wheel (matching VERSION):
+  uv tool install https://github.com/Madboy11/Hells-Gate/releases/download/v<ver>/hellgate-<ver>-py3-none-any.whl
   ```
 - **Private repository access (authorized teammates or your secondary PCs):**
   - **SSH:** `uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git` (with SSH key added in GitHub Settings)

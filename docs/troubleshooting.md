@@ -84,11 +84,11 @@ Hell'sGate isolates standalone `--app=` launches by default into `<data_dir>/web
 
 ---
 
-## 8. Privacy-Safe Crash Inspection & GitHub Reporting
+## 9. Privacy-Safe Crash Inspection & Automatic GitHub Reporting
 
-If the UI or backend encounters an exception while **`Capture anonymized local crash traces`** is enabled:
+Once [`TERMS.md`](../TERMS.md) is accepted during installation (or first launch), Hell'sGate captures unhandled HTTP, frontend, CLI, and thread exceptions locally and submits zero-PII traces automatically via the built-in Cloudflare Worker relay (`https://hellsgate-crash-relay.vanshgamer1101.workers.dev`), `GITHUB_TOKEN`/`GH_TOKEN`, or authenticated `gh` CLI (duplicate issues auto-close via `.github/workflows/crash-dedup.yml`):
 
-1. Open **Settings -> Support, sanitized crash reports & GitHub feedback** (or click **`Feedback & crash log`** in the bottom-left sidebar).
-2. Or run `hellsgate report preview --kind bug --title "Short summary"` in terminal.
-3. Inspect the scrubbed Markdown preview (`usernames`, `/home/...` / `C:\Users\...`, emails, API keys, and Bearer headers are automatically replaced with `[REDACTED]`).
-4. Click **Open on GitHub** or **Submit directly via gh CLI** only if you choose to report it.
+1. Open **Settings -> Support, sanitized crash reports & GitHub feedback** (or click **`Feedback & crash log`** in the bottom-left sidebar) to inspect delivery status, click **Sync pending to GitHub**, or toggle capture/auto-submit off anytime.
+2. In terminal, run `hellsgate report list`, `hellsgate report preview --kind bug --title "Short summary"`, `hellsgate report submit`, or `hellsgate report clear`.
+3. Every report automatically replaces home paths (`~`), OS usernames (`<user>`), hostnames (`<host>`), emails (`<redacted-email>`), query secrets (`<redacted>`), and API keys / Bearer tokens (`<redacted-secret>`).
+4. Set `HELLGATE_DISABLE_AUTO_CRASH_SUBMIT=1` to disable automatic background submission completely via environment variable.

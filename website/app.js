@@ -368,7 +368,7 @@
       catLabel: "Community & License",
       q: "Does Hell'sGate upload my private notes, API keys, or crash reports?",
       a: [
-        "Your notes, commands, prompts, and API keys stay strictly local (127.0.0.1 bind, OS keychains via secret-tool / macOS Keychain / Windows DPAPI, realpath workspace checks). Installers and first-run Terms confirm strictly anonymous crash diagnostics: telemetry.py strips usernames, home directories, hostnames, emails, tokens, and API key prefixes automatically, deduplicates by stack fingerprint, submits automatically without user interaction via HTTPS relay, GITHUB_TOKEN, or gh CLI, and duplicate GitHub issues close automatically via workflow.",
+        "Your notes, commands, prompts, and API keys stay strictly local (127.0.0.1 bind, OS keychains via secret-tool / macOS Keychain / Windows DPAPI, realpath workspace checks). Installers and first-run Terms confirm strictly anonymous crash diagnostics: telemetry.py strips usernames (<user>), home directories (~), hostnames (<host>), emails (<redacted-email>), tokens, and API key prefixes (<redacted-secret>) automatically, deduplicates by stack fingerprint, submits automatically with zero setup via the built-in Cloudflare Worker relay (https://hellsgate-crash-relay.vanshgamer1101.workers.dev), GITHUB_TOKEN, or gh CLI, and duplicate GitHub issues close automatically via workflow.",
       ],
     },
     {
@@ -378,6 +378,69 @@
       q: "What license applies, and how is the community Discord organized?",
       a: [
         "Hell'sGate is open-source under the Apache License, Version 2.0 (Apache-2.0): anyone may freely use, modify, build upon, redistribute, and commercially sell Hell'sGate or derivatives, provided LICENSE, copyright notices, and NOTICE attribution crediting Original Author MadBoy11 (https://github.com/Madboy11/Hells-Gate) remain intact on every redistribution. For Forum channels, Plugin Showcases, and the Discord Server Blueprint, see the Community page.",
+      ],
+    },
+    {
+      id: "faq-what-is",
+      cat: "general",
+      catLabel: "General & Install",
+      q: "What is Hell'sGate?",
+      a: [
+        "Hell'sGate (hellsgate) is a local-first Python >=3.11 personal command studio running on http://127.0.0.1:8765/ with zero external PyPI runtime dependencies. It unifies 8 studio rooms across Threshold (Overview, Study Hub, Routine & Habits) and Foundry (Notes & Inbox, Commands, Agents & Keys, Plugins & Store, Settings).",
+      ],
+    },
+    {
+      id: "faq-os-support",
+      cat: "general",
+      catLabel: "General & Install",
+      q: "Which operating systems and Linux compositors are supported?",
+      a: [
+        "Linux (Wayland & X11 with systemd --user, Chromium/Brave/Edge --app=, Hyprland Alt+Space toggle, kitty/ghostty/alacritty/wezterm/foot/konsole/xterm, secret-tool), macOS (Apple Silicon & Intel with LaunchAgent, iTerm2/Terminal.app, Keychain), and Windows 10/11 (Scheduled Task via pythonw.exe, wt.exe/pwsh/CMD, DPAPI).",
+      ],
+    },
+    {
+      id: "faq-store-packs",
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "Which plugins come in the official Community Store right now?",
+      a: [
+        "Five curated offline-ready packs ship in registry/community-plugins.json: desktop-accent-theme (v0.2.0, ui:theme with Ryoku v2.0+/GTK4/Matugen/KDE/macOS/Windows sync & monotonic WCAG clamping), hyprland-wayland-pack, docker-ops-pack, git-worktree-flow, and hello-hellgate-plugin.",
+      ],
+    },
+    {
+      id: "faq-build-plugin",
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "How can someone make and publish their own Hell'sGate plugin?",
+      a: [
+        "Run hellsgate plugin init my-pack (or use Plugins & Store -> Developer kit), implement hellgate-plugin.json plus commands.json, plugin.py, or theme.json, verify with hellsgate plugin validate . --json, push to GitHub with topic hellgate-plugin, and submit a PR adding metadata to registry/community-plugins.json.",
+      ],
+    },
+    {
+      id: "faq-launch-cwd",
+      cat: "agents",
+      catLabel: "Agents & Quotas",
+      q: "How do I choose a different project folder before spawning a CLI terminal?",
+      a: [
+        "Leave Prompt for destination folder on every Launch enabled in Settings (askLaunchDirOnEveryLaunch), or pick any folder from the Dir dropdown / Browse picker in Agents & Keys or Overview before clicking Launch, Run parallel, or Relay chat.",
+      ],
+    },
+    {
+      id: "faq-existing-obsidian",
+      cat: "webapp",
+      catLabel: "Webapp & Study",
+      q: "What happens if I have existing Obsidian Vaults?",
+      a: [
+        "Register any local folder in Notes & Inbox (#vaults). Hell'sGate indexes Markdown and .canvas boards in place without copying files out of your vault, resolves [[wikilinks]], supports obsidian:// deep links, and visualizes active agent file touches on the live Knowledge & Agent Graph.",
+      ],
+    },
+    {
+      id: "faq-terms-dedup",
+      cat: "community",
+      catLabel: "Community & License",
+      q: "How do installation Terms & Conditions and duplicate crash removal work?",
+      a: [
+        "install.sh and install.ps1 prompt to accept TERMS.md during installation (pass --accept-terms / -AcceptTerms / HELLGATE_ACCEPT_TERMS=1 for CI); manual pip/uv installs see a one-time modal on first open. Duplicate crash reports are blocked pre-creation by the live Cloudflare Worker relay (updating a compact occurrence counter on the canonical issue) and automatically consolidated and closed by .github/workflows/crash-dedup.yml.",
       ],
     },
   ];

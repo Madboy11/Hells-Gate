@@ -57,13 +57,14 @@ Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) 
 
 - **Clean First Start:** Fresh installs begin with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
 - **Automatic Quota Failover & Reset Reclaim:** When `agy-cli-manager` is present, Hell'sGate monitors 5h & weekly quotas, switches automatically on exhaustion (`agent:agy:auto`), defers gracefully on Secret Service locks, and reclaims your preferred Pro/default account once its reset timer expires.
+- **Settings & Terms (`#settings`):** Review [`TERMS.md`](https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md) (anonymous crash reporting + **Apache License 2.0** attribution to **MadBoy11**), toggle auto-submit or inspect the live Cloudflare Worker relay (`workers/crash-relay/`) and automatic GitHub deduplication (`.github/workflows/crash-dedup.yml`).
 - **Standalone Webapp Mode:** Run `hellsgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
 
 ---
 
-## Support & Attribution
+## Support, License & Attribution
 
-Built and maintained by **MadBoy11** ([GitHub](https://github.com/Madboy11/Hells-Gate)). If **Hell'sGate** saves you time on Linux, macOS, or Windows workflows:
+Built and maintained by **MadBoy11** ([GitHub](https://github.com/Madboy11/Hells-Gate)) under the **Apache License, Version 2.0** ([`LICENSE`](https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE) + [`NOTICE`](https://github.com/Madboy11/Hells-Gate/blob/main/NOTICE) — free to use, modify, redistribute & sell with attribution to **MadBoy11** preserved). If **Hell'sGate** saves you time on Linux, macOS, or Windows workflows:
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Madboy11-EA622C?style=for-the-badge&logo=buy-me-a-coffee&logoColor=EFEAE4)](https://buymeacoffee.com/Madboy11)
 

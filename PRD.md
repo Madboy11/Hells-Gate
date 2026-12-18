@@ -1,23 +1,23 @@
-# PRD — HellGate
+# PRD — Hell'sGate
 
 ## 1. Problem Statement & Vision
 Personal productivity, technical learning, and multi-agent AI development live in fragmented tools (`gate-studio`, `agy-cli-manager`, terminal CLIs, API keys, and Obsidian/Markdown notes) and are currently locked to a single Arch Linux host setup.
 
-**HellGate** evolves that local prototype into a **cross-platform (Windows, macOS, Linux), installable personal command & AI orchestration dashboard (`127.0.0.1`)** packaged cleanly for GitHub (`Madboy11/HellGate`):
-- Serves as the **single local home dashboard** for daily focus, routine, to-dos, habits, workspaces/vaults, and AI agents.
-- Provides a dedicated **Study Hub** housing **GATE CS 2027** plus an **AI Pathway / Syllabus Builder** where dropping any subject, unit, chapter list, and details structures a full trackable syllabus via any connected agent platform or configured external API key.
-- Provides an **Agents, Accounts & External API Keys Hub** to connect/disconnect agentic platforms (`agy`, `opencode`, `claude`, `codex`, custom CLIs), run **multiple isolated accounts per platform** simultaneously, store external API keys (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom OpenAI-compatible endpoints), and route **which engine/account/key handles which HellGate workflow**.
+**Hell'sGate** evolves that local prototype into a **cross-platform (Windows, macOS, Linux), installable personal command & AI orchestration dashboard (`127.0.0.1`)** packaged cleanly for GitHub (`Madboy11/Hells-Gate`) under **Apache License 2.0 (`Apache-2.0`)**:
+- Serves as the **single local home dashboard** for daily focus, routine, to-dos, habits, workspaces/vaults, commands, plugins, and AI agents.
+- Provides a dedicated **Study Hub** with a clean blank start plus an **AI Pathway / Syllabus Builder** (**Drop Syllabus**) where dropping any subject, unit, chapter list, and details structures a full trackable syllabus via any connected agent platform, configured external API key, or offline parser (legacy `GATE CS 2027` progress remains importable via `hellsgate migrate`).
+- Provides an **Agents, Accounts & External API Keys Hub** to connect/disconnect installed agentic platforms (`agy`, `opencode`, `claude`, `codex`, custom CLIs), run **multiple isolated accounts per platform** simultaneously (with AGY Auto-Failover & Reset Reclaim), store external API keys (`Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, custom OpenAI-compatible endpoints), and route **which engine/account/key handles which Hell'sGate workflow**.
 
 ## 2. Target Users & Platforms
 - **Primary User:** Developer / student orchestrating multiple AI coding CLIs, personal projects, study pathways, and Markdown/Obsidian notes.
 - **Supported Operating Systems:** Windows 10/11, macOS (Apple Silicon & Intel), Linux (Wayland/Hyprland, X11, GNOME/KDE).
-- **Packaging:** Standard Python `>=3.11` package (`pyproject.toml`, `hellgate` CLI entry point) installable via `uv tool install`, `pipx install`, or `pip install`.
+- **Packaging:** Standard Python `>=3.11` package (`pyproject.toml`, primary `hellsgate` CLI entry point + `hellgate` alias) installable via `scripts/install.sh`, `scripts/install.ps1`, `uv tool install`, `pipx install`, or `pip install`.
 
 ## 3. Core Flows & Functional Requirements
 - **FLOW-1 — Overview Command Dashboard:**
   - Displays live focus timer, active routine blocks, pinned to-dos, study pathway summary cards, connected agent platforms count, saved accounts summary, and recent background jobs.
 - **FLOW-2 — Dedicated Study Hub & Custom AI Pathway Builder:**
-  - Hosts **GATE CS 2027** (338 topics across 11 sections) plus arbitrary user-created **Learning Pathways / Roadmaps / Syllabi**.
+  - Starts clean on fresh installs (zero pre-seeded syllabus clutter) with a 1-click **Sample syllabus** helper and arbitrary user-created **Learning Pathways / Roadmaps / Syllabi** (legacy `GATE CS 2027` progress migrates cleanly via `hellsgate migrate`).
   - **Drop-Syllabus Flow:** User pastes/drops subject/exam title, description/target date, and raw syllabus outline (units, chapters, topics). HellGate sends a structured JSON extraction prompt to whichever connected CLI platform or External API Key is assigned to `pathway_builder` (plus deterministic offline parser option), displays editable preview, saves into SQLite (`pathways`, `pathway_units`, `pathway_topics`), and optionally writes Markdown checklists to a configured workspace/Obsidian vault.
   - Per-pathway **AI Tutor**, **PYQ / Quiz Generator**, and **Solution / Mistake Grader** routed through the active Task Routing Matrix or overridden per action.
 - **FLOW-3 — Agentic Platforms Connect / Disconnect & Multi-Account Isolation:**
@@ -30,12 +30,13 @@ Personal productivity, technical learning, and multi-agent AI development live i
 - **FLOW-5 — Routine, Habits, History & Workspaces / Raw Inbox:**
   - Full weekly routine tracker, time-block audit, habits, stopwatch, pinned to-dos.
   - Multi-workspace Markdown browser & canvas viewer, Raw Inbox clipping + HTTP compatibility endpoints (`POST /api/yt-transcript`, `POST /api/clip-youtube`, `GET /api/focus`, `POST /api/focus`) for Brave Web Clipper & Linux Ryoku widget integration.
-- **FLOW-6 — Cross-Platform CLI, Webapp Launcher & Service Installer:**
-  - `hellgate serve [--host 127.0.0.1] [--port 8765]`
-  - `hellgate open` (opens browser in `--app=` window mode across Chrome/Brave/Edge or OS default browser)
-  - `hellgate install-service` / `uninstall-service` (Linux `systemd --user`, macOS `LaunchAgent`, Windows Task Scheduler / Startup launcher)
-  - `hellgate migrate-gate-studio` (imports existing `~/.local/state/gate-studio/` data, Obsidian 5 vaults, and Ryoku focus hooks cleanly)
-  - `hellgate doctor`, `hellgate agent ...`, `hellgate key ...`
+- **FLOW-6 — Cross-Platform CLI, Webapp Launcher, Service Installer & Privacy-Safe Crash Relay:**
+  - `hellsgate serve [--host 127.0.0.1] [--port 8765]`
+  - `hellsgate open` / `hellsgate toggle` (opens/toggles isolated `--app=` Chromium/Brave/Edge window or OS default browser)
+  - `hellsgate install-service` / `uninstall-service` (Linux `systemd --user`, macOS `LaunchAgent`, Windows Task Scheduler)
+  - `hellsgate migrate` (imports existing `~/.local/state/gate-studio/` data, Obsidian vaults, and Ryoku focus hooks cleanly)
+  - `hellsgate doctor`, `hellsgate agent ...`, `hellsgate cmd ...`, `hellsgate plugin ...`, `hellsgate skills ...`, `hellsgate report ...`, `hellsgate terms ...`, `hellsgate key ...`, `hellsgate study ...`
+  - Zero-PII anonymous crash reporting accepted during installation (`TERMS.md`, `install.sh`/`install.ps1`, first-run modal), delivered automatically via Cloudflare Worker relay (`workers/crash-relay/`) and deduplicated by `.github/workflows/crash-dedup.yml`.
 
 ## 4. Non-Goals (v1)
 - Multi-tenant cloud hosting, public internet exposure, or user authentication login gates (strictly bound to `127.0.0.1` loopback by default).
@@ -48,10 +49,10 @@ Personal productivity, technical learning, and multi-agent AI development live i
 - External key secrets never serialized into HTML state payloads, logs, or git-tracked files.
 
 ## 6. Acceptance Criteria
-1. Clean install on Linux, macOS, and Windows via `pip install .` / `uv tool install .` exposes `hellgate` CLI with zero compiled/native dependencies.
-2. `hellgate serve` starts HTTP + SQLite backend cleanly on an empty home directory without requiring Obsidian, `kitty`, or `agy`.
+1. Clean install on Linux, macOS, and Windows via `scripts/install.sh` / `scripts/install.ps1` / `pip install .` / `uv tool install .` exposes `hellsgate` (`hellgate` alias) with zero compiled/native dependencies.
+2. `hellsgate serve` starts HTTP + SQLite backend cleanly on an empty home directory without requiring Obsidian, `kitty`, or `agy`.
 3. Disconnecting a platform disables it across Task Routing and Study/Agent actions; connecting re-enables it cleanly.
 4. Adding an external API key stores it safely, returns only a masked hint in `/api/keys` / `/api/state`, and lets users bind it to specific workflow slots (e.g. `pathway_builder`, `raw_ingest`).
-5. Dropping a custom subject + units + chapters payload generates and saves a structured Study Pathway with full interactive checklist parity alongside GATE CS 2027.
+5. Dropping a custom subject + units + chapters payload generates and saves a structured Study Pathway with full interactive checklist parity.
 6. Multi-OS CI (`ubuntu-latest`, `macos-latest`, `windows-latest`) passes all lint, typecheck, and unit/integration tests.
 7. Local Arch Linux migration preserves existing GATE progress, routine schedule, 5 Obsidian vaults, Web Clipper compatibility, Ryoku focus widget sync, and `Alt + Space` Brave webapp binding.

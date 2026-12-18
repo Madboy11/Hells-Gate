@@ -35,8 +35,10 @@ Hells-Gate/
 ├── scripts/
 │   ├── install.sh                 # Zero-dependency 1-command Linux/macOS bootstrapper (Terms, uv, Python 3.12, PATH, daemon)
 │   └── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Scheduled Task)
+│   └── scripts/
+│       └── dedup_crashes.py       # Stdlib GitHub API crash deduplication & issue-closing script
 ├── workers/
-│   └── crash-relay/               # Optional Cloudflare Worker anonymous crash intake & pre-dedup relay
+│   └── crash-relay/               # Live Cloudflare Worker anonymous crash intake & pre-dedup relay
 ├── website/                       # Standalone static Project Website, interactive Docs/SDK portal & Plugin Store browser
 │   ├── index.html, styles.css, app.js, .nojekyll
 │   └── assets/                    # Self-hosted IBM Plex Sans & Newsreader fonts, brand SVGs, media & community-plugins.json
@@ -110,7 +112,7 @@ All tables use parameterized queries inside `Database.connect()` (`src/hellgate/
 | `agent_sessions` | History of Hell'sGate-launched agent sessions (`platform_id`, `account_name`, `cwd`, `started_at`) |
 | `custom_commands` | User-added custom snippets inside Command Dictionary |
 | `command_favorites` | Starred Command Dictionary IDs |
-| `crash_reports` | Scrubbed local crash reports awaiting user review or deletion |
+| `crash_reports` | Scrubbed local crash reports, fingerprints, delivery status (`submitted`, `duplicate`, `queued_terms`, `queued_no_auth`, `failed`), and linked GitHub issue URLs |
 | `plugins_state` | Installed community plugin opt-in state and pinned SHA-256 folder digest (`trusted_sha256`) |
 | `meta` | Key-value state & preferences (`schema_version`, migration stamps, `plugin_theme_mode`, `plugin_store_remote_cache`) |
 

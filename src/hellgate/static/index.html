@@ -1257,7 +1257,7 @@
               <input type="checkbox" id="set-crash-autosubmit" checked>
               <div>
                 <strong>Auto-send scrubbed crash reports to GitHub</strong>
-                <div class="card-meta">Deduplicates by stack fingerprint and files anonymous issues via HTTPS relay or authenticated gh CLI</div>
+                <div class="card-meta">Deduplicates by stack fingerprint and files anonymous issues via the built-in HTTPS relay (or local token/gh)</div>
               </div>
             </label>
           </div>
@@ -1270,7 +1270,7 @@
             <div class="field"><label for="set-ingest-bin">obsidian-ingest path</label><input type="text" id="set-ingest-bin" placeholder="~/.local/bin/obsidian-ingest"></div>
             <div class="field"><label for="set-ingest-env">Legacy ingest env file</label><input type="text" id="set-ingest-env" placeholder="~/.config/obsidian-ingest/env"></div>
             <div class="field"><label for="set-plugin-registry">Custom plugin store registry URL (https://...json)</label><input type="text" id="set-plugin-registry" placeholder="https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"></div>
-            <div class="field"><label for="set-crash-relay">Anonymous crash collector relay URL (https://..., optional)</label><input type="text" id="set-crash-relay" placeholder="https://crash-relay.example.workers.dev/report"></div>
+            <div class="field"><label for="set-crash-relay">Custom crash relay URL override (optional — official relay is built in)</label><input type="text" id="set-crash-relay" placeholder="Default: https://hellsgate-crash-relay.vanshgamer1101.workers.dev"></div>
             <div class="field"><label for="set-auto-quota-interval">Quota reset check interval (sec, min 30)</label><input type="number" id="set-auto-quota-interval" min="30" max="3600" placeholder="90"></div>
           </div>
         </details>

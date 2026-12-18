@@ -163,15 +163,22 @@ hellsgate plugin disable <plugin_id>
 
 ---
 
-## Scrubbed Diagnostics & GitHub Feedback (`hellsgate report`)
+## Scrubbed Diagnostics, Terms & GitHub Feedback (`hellsgate report` / `hellsgate terms`)
 
 ```bash
 hellsgate report list
 hellsgate report clear
 hellsgate report preview [--kind bug|feature|feedback] [--title "..."] [--crash-id ID]
+hellsgate report submit [--crash-id ID] [--force]
+
+hellsgate terms show
+hellsgate terms status [--json]
+hellsgate terms accept [--disable-crashes] [--json]
 ```
 
-- `report preview`: Outputs a scrubbed JSON bundle (`issueUrl`, `title`, `markdown`, `diagnostics`) with usernames, home paths, emails, API keys, and Bearer tokens stripped cleanly.
+- `report preview`: Outputs a scrubbed JSON bundle (`githubUrl`, `title`, `body`, `label`, `privacyAudit`) with usernames (`<user>`), home paths (`~`), hostnames (`<host>`), emails (`<redacted-email>`), API keys, and Bearer tokens (`<redacted-secret>`) stripped cleanly.
+- `report submit`: Flushes pending scrubbed local crash reports (`local`, `queued_terms`, `queued_no_auth`, `failed`) through the live Cloudflare Worker relay (`DEFAULT_CRASH_RELAY_URL`), `GITHUB_TOKEN`/`GH_TOKEN`, or authenticated `gh` CLI.
+- `terms accept`: Persists acceptance of [`TERMS.md`](../TERMS.md) (`termsAccepted`, `termsAcceptedAt`, `termsVersion`). Invoked automatically by `scripts/install.sh` and `scripts/install.ps1` after confirmation (`--disable-crashes` accepts Apache-2.0 terms while keeping crash capture disabled).
 
 ---
 
@@ -204,3 +211,7 @@ hellsgate study list
 | `HELLGATE_DISABLE_RYOKU` | Disable Linux Ryoku status-bar focus file sync |
 | `HELLGATE_LEGACY_GATE_STUDIO` | Custom path when running `hellsgate migrate` |
 | `HELLGATE_PLUGIN_ID` / `HELLGATE_PLUGIN_DATA` | Passed cleanly inside `python -I` plugin sandbox subprocesses |
+| `HELLGATE_ACCEPT_TERMS` | Set to `1` / `true` for non-interactive Terms acceptance in CI/containers |
+| `HELLGATE_CRASH_RELAY_URL` | Override the built-in HTTPS crash relay URL (`DEFAULT_CRASH_RELAY_URL`) |
+| `HELLGATE_DISABLE_AUTO_CRASH_SUBMIT` | Set to `1` to disable automatic background crash submission & global exception hooks |
+| `HELLGATE_GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_TOKEN` | Optional token for direct GitHub REST API crash submission fallback |

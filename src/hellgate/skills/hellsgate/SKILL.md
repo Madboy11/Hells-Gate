@@ -7,7 +7,7 @@ description: Complete operating manual and Community Plugin SDK guide for Hell's
 
 Use this skill whenever:
 - Answering questions about Hell'sGate features, all 8 dashboard sections, CLI commands, SQLite schema, HTTP API, or security rules.
-- Operating Hell'sGate workflows (`serve`, `open`, `toggle`, `doctor`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`, `skills`) or project documentation (`docs/wiki/`, `website/`).
+- Operating Hell'sGate workflows (`serve`, `open`, `toggle`, `doctor`, `agent`, `cmd`, `plugin`, `report`, `terms`, `key`, `study`, `skills`) or project documentation (`docs/wiki/`, `website/`).
 - Building, auditing, testing, or packaging a **Hell'sGate Community Plugin** (`hellgate-plugin.json`, `plugin.py`, `commands.json`, `theme.json`).
 
 ---
@@ -63,7 +63,8 @@ hellsgate plugin enable <plugin_id> | disable <plugin_id>
 hellsgate skills list [--json]
 hellsgate skills install [--target auto|all|agents|gemini|claude|codex|opencode|<path>] [--force] [--json]
 
-hellsgate report list | clear | preview [--kind bug|feature|feedback] [--title "..."] [--crash-id ID]
+hellsgate report list | clear | preview [--kind bug|feature|feedback] [--title "..."] [--crash-id ID] | submit [--crash-id ID] [--force]
+hellsgate terms show | status [--json] | accept [--disable-crashes] [--json]
 ```
 
 ---
@@ -119,8 +120,8 @@ When a user asks to build a Hell'sGate extension/plugin, **follow this exact san
 2. Run verification checks after every edit:
    ```bash
    node --check src/hellgate/static/app.js && node --check src/hellgate/static/gate-boot.js
-   uvx ruff check src tests
-   python3 -m compileall -q src tests
+   uvx ruff check src tests .github/scripts
+   python3 -m compileall -q src tests .github/scripts
    PYTHONPATH=src pytest -v
    ```
 3. Never commit personal emails, home paths (`/home/<user>`), API tokens, or private Obsidian notes.

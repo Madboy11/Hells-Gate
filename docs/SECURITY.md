@@ -30,7 +30,7 @@ Hell'sGate is designed as a **local-first, zero-cloud control studio**. This doc
   2. Direct GitHub REST API (`GITHUB_TOKEN` / `GH_TOKEN` env var if present), **or**
   3. Local authenticated `gh` CLI (`gh issue create -R Madboy11/Hells-Gate`).
 - **Automatic Duplicate Issue Closure (`.github/workflows/crash-dedup.yml`):** Any duplicate crash issue opened on GitHub with a matching `hellsgate-fingerprint` or normalized error signature is automatically linked onto the original open issue, labeled `duplicate`, and closed.
-- **No Embedded GitHub Tokens:** Hell'sGate never ships or hardcodes a GitHub PAT inside client code. When neither a collector relay, token env var, nor authenticated `gh` exists on the machine, scrubbed reports queue locally (`queued_no_auth`) and retry automatically via `start_crash_sync_loop()`.
+- **No Embedded GitHub Tokens:** Hell'sGate never ships or hardcodes a GitHub PAT inside client code. When the built-in Cloudflare Worker relay (`https://hellsgate-crash-relay.vanshgamer1101.workers.dev`), token env var, or authenticated `gh` are unavailable/offline, scrubbed reports queue locally (`queued_no_auth`) and retry automatically via `start_crash_sync_loop()`.
 
 ---
 

@@ -2060,6 +2060,27 @@ class HellGateTests(unittest.TestCase):
         self.assertIn("actions/deploy-pages@v4", pages_yml)
         self.assertIn("/pages", pages_yml)
 
+        # Single-source-of-truth drift guards across docs, skills & website
+        from hellgate.plugins import ALLOWED_THEME_TOKENS
+
+        faq_md_count = len(re.findall(r"^### ", (root / "docs" / "FAQ.md").read_text(encoding="utf-8"), re.M))
+        faq_js_count = len(re.findall(r'id:\s*"faq-', js))
+        self.assertEqual(faq_md_count, faq_js_count, "docs/FAQ.md and website/app.js FAQ_ITEMS drifted out of sync")
+        self.assertIn(f"{faq_md_count} Answers", home_html)
+        self.assertIn(f"{len(ALLOWED_THEME_TOKENS)} allowlisted CSS tokens", plugins_html)
+        self.assertNotIn("13 allowlisted CSS tokens", plugins_html)
+        for meta_tag in ('property="og:title"', 'property="og:image"', 'name="twitter:card"', "TERMS.md", "Apache-2.0"):
+            self.assertIn(meta_tag, home_html)
+        for ref_doc in (
+            root / "docs" / "cli.md",
+            root / "docs" / "wiki" / "Docs-and-Architecture.md",
+            root / "src" / "hellgate" / "skills" / "hellsgate" / "SKILL.md",
+        ):
+            txt = ref_doc.read_text(encoding="utf-8")
+            self.assertIn("report list", txt)
+            self.assertIn("submit", txt)
+            self.assertIn("terms", txt)
+
     def test_docs_alignment_and_showcase_media_parity(self) -> None:
         root = Path(__file__).resolve().parents[1]
 

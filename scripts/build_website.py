@@ -147,6 +147,14 @@ def render_shell(
   <meta name="theme-color" content="#0c0b0b">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{html.escape(title, quote=True)}">
+  <meta property="og:description" content="{html.escape(description, quote=True)}">
+  <meta property="og:image" content="https://madboy11.github.io/Hells-Gate/assets/media/hero-overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{html.escape(title, quote=True)}">
+  <meta name="twitter:description" content="{html.escape(description, quote=True)}">
+  <meta name="twitter:image" content="https://madboy11.github.io/Hells-Gate/assets/media/hero-overview.png">
   <title>{html.escape(title)}</title>
   <link rel="icon" type="image/svg+xml" href="{prefix}/assets/brand/hellsgate-app-icon.svg">
   <link rel="icon" href="{prefix}/assets/brand/favicon.ico" sizes="32x32">
@@ -205,7 +213,8 @@ def render_shell(
       <a class="footer-link" href="{prefix}/faq/index.html">FAQ</a>
       <a class="footer-link" href="{prefix}/community/index.html">Community</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">Terms</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a class="coffee-link" id="footer-coffee-link" href="https://buymeacoffee.com/Madboy11" target="_blank" rel="noopener noreferrer">
         <svg class="ico" aria-hidden="true"><use href="#i-coffee"/></svg>
@@ -267,6 +276,7 @@ def render_home_html() -> str:
               </button>
             </div>
             <div class="copy-feedback" id="install-copy-status" aria-live="polite"></div>
+            <div class="install-meta" style="padding:0 16px 12px;">Installers confirm <a href="https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">TERMS.md</a> (0-PII anonymous crash reporting &amp; Apache-2.0 attribution; pass <code class="mono">--accept-terms</code> / <code class="mono">-AcceptTerms</code> for CI).</div>
           </div>
         </div>
 
@@ -457,7 +467,7 @@ def render_home_html() -> str:
         <a class="pillar-card" id="faq" href="./faq/index.html">
           <div>
             <div class="pillar-icon-row">
-              <span>13 Answers</span>
+              <span>20 Answers</span>
               <svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>
             </div>
             <h3>Project FAQs</h3>
@@ -568,7 +578,7 @@ def render_plugins_html() -> str:
               <strong>Scaffold starter files:</strong> Run <code class="mono">hellsgate plugin init my-pack</code> (or click <strong>Developer kit</strong> inside in-app <strong>Plugins &amp; Store</strong>) to generate manifest, commands, isolated Python handler, and test suite.
             </li>
             <li>
-              <strong>Declare minimal permissions:</strong> Choose from <code class="mono">commands:contribute</code>, <code class="mono">ui:widget</code> (in-app Overview cards via DOM <code class="mono">textContent</code>, not desktop overlays), or <code class="mono">ui:theme</code> (13 allowlisted CSS tokens).
+              <strong>Declare minimal permissions:</strong> Choose from <code class="mono">commands:contribute</code>, <code class="mono">ui:widget</code> (in-app Overview cards via DOM <code class="mono">textContent</code>, not desktop overlays), or <code class="mono">ui:theme</code> (15 allowlisted CSS tokens).
             </li>
             <li>
               <strong>Audit &amp; trust pin:</strong> Verify locally with <code class="mono">hellsgate plugin validate . --json</code>, install via <code class="mono">hellsgate plugin install .</code>, and approve SHA-256 trust with <code class="mono">hellsgate plugin enable my-pack</code>.

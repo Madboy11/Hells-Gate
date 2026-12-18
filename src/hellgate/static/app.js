@@ -5790,7 +5790,7 @@ function renderSupportSection() {
       const statusMeta = {
         submitted: ["Sent to GitHub", "pill ok"],
         duplicate: ["Linked duplicate", "pill ok"],
-        queued_no_auth: ["Queued (needs relay/gh)", "pill"],
+        queued_no_auth: ["Queued (retry pending)", "pill"],
         queued_terms: ["Awaiting Terms", "pill warn"],
         failed: ["Delivery failed", "pill warn"],
         rate_limited: ["Daily cap", "pill"],

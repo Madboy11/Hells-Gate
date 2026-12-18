@@ -36,6 +36,8 @@ New users and fresh OS user accounts do **not** need to pre-install Python `>= 3
 - *Optional (recommended):* [`uv`](https://docs.astral.sh/uv/) or [`pipx`](https://pipx.pypa.io/) for isolated global CLI installation
 - *Optional (recommended):* Chromium-based browser (**Brave**, **Google Chrome**, **Chromium**, or **Microsoft Edge**) for frameless `--app=` webapp windows (falls back automatically to your default OS browser if missing)
 
+> **Terms & Conditions During Install:** Both `scripts/install.sh` and `scripts/install.ps1` confirm [`TERMS.md`](../TERMS.md) (anonymous zero-PII crash reporting + Apache-2.0 attribution). For automated CI/unattended runs, pass `--accept-terms` (`install.sh`), `-AcceptTerms` (`install.ps1`), or `HELLGATE_ACCEPT_TERMS=1`. Manual `uv`/`pip` installs display a one-time Terms prompt on first dashboard open (or run `hellsgate terms accept`).
+
 > **Installing from a Private Repo or Airgapped Machine:** While `Madboy11/Hells-Gate` is private on GitHub, either configure SSH keys / GitHub HTTPS credentials or build a portable wheel on an authorized machine (`python -m build`) and install `dist/hellgate-0.1.0-py3-none-any.whl` via `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl` or `uv tool install`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
 
 ---

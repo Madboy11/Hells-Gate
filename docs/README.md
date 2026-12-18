@@ -10,7 +10,7 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 |---|---|
 | [Installation & OS Setup](installation.md) | `uv` / `pipx` / `pip` / offline wheel installs, Linux `systemd` + `Alt+Space` toggle, macOS `LaunchAgent`, Windows Scheduled Task, upgrades & uninstall |
 | [Frequently Asked Questions (FAQ)](FAQ.md) | Plain-English answers for auto-install, `ui:widget` vs desktop widgets, `desktop-accent-theme`, parallel accounts, webapp container isolation & licensing |
-| [CLI Reference](cli.md) | Every `hellsgate` command, flag, `--root` override, exit code & JSON payload (`serve`, `open`, `toggle`, `doctor`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) plus `hellgate` alias |
+| [CLI Reference](cli.md) | Every `hellsgate` command, flag, `--root` override, exit code & JSON payload (`serve`, `open`, `toggle`, `doctor`, `agent`, `cmd`, `plugin`, `skills`, `report`, `terms`, `key`, `study`) plus `hellgate` alias |
 | [Troubleshooting & Diagnostics](troubleshooting.md) | Fixing `agy` isolated keyring auth, active parallel session history locks, missing binaries, Windows PATH, port conflicts & sanitized crash bundles |
 
 ## 2. Master Every Surface & Workflow
@@ -42,4 +42,4 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | [Engineering Roadmap](roadmap.md) | Measurable milestones for startup speed, desktop packaging, offline LLM endpoints & plugin signing |
 | [Architecture Decisions (`DECISIONS.md`)](../DECISIONS.md) | Recorded ADRs explaining core stack & isolation choices |
 | [Engineering Rules (`AGENTS.md`)](../AGENTS.md) | Non-negotiable coding standards for human & AI contributors |
-| [Contributing](../CONTRIBUTING.md) · [Security Policy](../SECURITY.md) · [Changelog](../CHANGELOG.md) · [Notice](../NOTICE) · [License](../LICENSE) | Community governance, vulnerability reporting, release notes & attribution license |
+| [Contributing](../CONTRIBUTING.md) · [Terms](../TERMS.md) · [Security Policy](../SECURITY.md) · [Changelog](../CHANGELOG.md) · [Notice](../NOTICE) · [License](../LICENSE) | Community governance, anonymous crash-reporting Terms, vulnerability reporting, release notes & Apache-2.0 license (`MadBoy11` attribution) |

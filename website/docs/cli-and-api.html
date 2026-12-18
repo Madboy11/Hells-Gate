@@ -7,6 +7,14 @@
   <meta name="theme-color" content="#0c0b0b">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CLI &amp; REST API Reference | Hell&#x27;sGate Docs">
+  <meta property="og:description" content="Complete command-line flags for hellsgate (hellgate compatibility alias), recognized environment variables, the 14-table SQLite schema, and every HTTP JSON endpoint on 127.0.0.1:8765.">
+  <meta property="og:image" content="https://madboy11.github.io/Hells-Gate/assets/media/hero-overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CLI &amp; REST API Reference | Hell&#x27;sGate Docs">
+  <meta name="twitter:description" content="Complete command-line flags for hellsgate (hellgate compatibility alias), recognized environment variables, the 14-table SQLite schema, and every HTTP JSON endpoint on 127.0.0.1:8765.">
+  <meta name="twitter:image" content="https://madboy11.github.io/Hells-Gate/assets/media/hero-overview.png">
   <title>CLI &amp; REST API Reference | Hell&#x27;sGate Docs</title>
   <link rel="icon" type="image/svg+xml" href="../assets/brand/hellsgate-app-icon.svg">
   <link rel="icon" href="../assets/brand/favicon.ico" sizes="32x32">
@@ -192,8 +200,10 @@
 HELLGATE_DATA_DIR     # Custom hellgate.db / profiles / plugins / notes root
 HELLGATE_HOST         # Bind host (default 127.0.0.1)
 HELLGATE_PORT         # Bind port (default 8765)
-HELLGATE_CRASH_RELAY_URL   # Optional HTTPS crash collector endpoint
+HELLGATE_ACCEPT_TERMS=1    # Accept TERMS.md non-interactively (CI/containers)
+HELLGATE_CRASH_RELAY_URL   # Override built-in HTTPS crash relay URL
 HELLGATE_DISABLE_AUTO_CRASH_SUBMIT=1  # Disable automatic crash reporting
+HELLGATE_GITHUB_TOKEN      # Optional token for direct GitHub REST crash fallback
 HELLGATE_DISABLE_KEYRING=1  # Force 0600 file secrets without OS keyring
 HELLGATE_DISABLE_RYOKU=1    # Disable Linux Ryoku focus bar telemetry</code></pre>
 </div>
@@ -238,7 +248,8 @@ HELLGATE_DISABLE_RYOKU=1    # Disable Linux Ryoku focus bar telemetry</code></pr
       <a class="footer-link" href="../faq/index.html">FAQ</a>
       <a class="footer-link" href="../community/index.html">Community</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">Terms</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a class="coffee-link" id="footer-coffee-link" href="https://buymeacoffee.com/Madboy11" target="_blank" rel="noopener noreferrer">
         <svg class="ico" aria-hidden="true"><use href="#i-coffee"/></svg>

@@ -65,7 +65,8 @@ Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, pr
 | `cmd` | `hellsgate cmd [query] [--os auto\|all\|linux\|macos\|windowsPs\|windowsCmd] [--cat C] [--packages] [--pkg ID_OR_BIN] [--json]` |
 | `plugin` | `list` · `store [--refresh] [--json]` · `install <source> [--subdir D] [--force] [--json]` · `remove <id>` · `init <id> [--dir .] [--name "..."]` · `validate <path> [--no-probe] [--json]` · `enable <id>` · `disable <id>` |
 | `skills` | `hellsgate skills list [--json]` · `hellsgate skills install [--target auto\|all\|agents\|gemini\|claude\|codex\|opencode\|<dir>] [--force] [--json]` |
-| `report` | `hellsgate report list` · `clear` · `preview [--kind bug\|feature\|feedback] [--title "..."] [--crash-id ID]` |
+| `report` | `hellsgate report list` · `clear` · `preview [--kind bug\|feature\|feedback] [--title "..."] [--crash-id ID]` · `submit [--crash-id ID] [--force]` |
+| `terms` | `hellsgate terms show` · `status [--json]` · `accept [--disable-crashes] [--json]` |
 | `key` / `study` | `hellsgate key list \| add --label L --provider P [--model M] [--base-url U] \| delete <id>` · `hellsgate study list` |
 
 ### Environment Variables
@@ -78,6 +79,10 @@ Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, pr
 | `HELLGATE_DISABLE_RYOKU` | Disable Linux Ryoku focus bar integration |
 | `HELLGATE_LEGACY_GATE_STUDIO` | Custom legacy source folder for `hellsgate migrate` |
 | `HELLGATE_PLUGIN_ID` / `HELLGATE_PLUGIN_DATA` | Injected safely inside isolated `python -I` plugin subprocesses |
+| `HELLGATE_ACCEPT_TERMS` | Non-interactive Terms acceptance (`1`/`true`) for CI/container installs |
+| `HELLGATE_CRASH_RELAY_URL` | Override built-in HTTPS crash relay (`DEFAULT_CRASH_RELAY_URL`) |
+| `HELLGATE_DISABLE_AUTO_CRASH_SUBMIT` | Disable automatic crash submission & global hooks (`1`) |
+| `HELLGATE_GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_TOKEN` | Optional direct GitHub REST API fallback token |
 
 ---
 
