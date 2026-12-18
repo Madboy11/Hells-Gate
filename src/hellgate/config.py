@@ -132,7 +132,8 @@ def atomic_write_text(path: Path, content: str, *, private: bool = False) -> Non
 DEFAULT_SETTINGS: dict[str, Any] = {
     "host": DEFAULT_HOST,
     "port": DEFAULT_PORT,
-    "browserProfile": "Profile 1" if sys.platform.startswith("linux") else "",
+    "webappIsolatedProfile": True,
+    "browserProfile": "",
     "preferredTerminal": "auto",
     "obsidianMode": False,
     "syncPathwaysToMarkdown": True,
@@ -172,6 +173,7 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
             base.update(loaded)
     except (OSError, ValueError):
         pass
+    base["webappIsolatedProfile"] = bool(base.get("webappIsolatedProfile", True))
     base["autoQuotaReclaimOnReset"] = bool(base.get("autoQuotaReclaimOnReset", True))
     try:
         raw_iv = base.get("autoQuotaCheckIntervalSec", 90)
@@ -224,7 +226,17 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
         elif k == "dismissedGuides" and isinstance(v, list):
             valid_tabs = {"overview", "study", "routine", "vaults", "commands", "agents", "plugins", "settings"}
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
-        elif k in ("crashCollectionEnabled", "shareAgentHistory", "askLaunchDirOnEveryLaunch", "gateIntroEnabled", "rememberLastTab", "syncPathwaysToMarkdown", "obsidianMode", "autoQuotaReclaimOnReset"):
+        elif k in (
+            "webappIsolatedProfile",
+            "crashCollectionEnabled",
+            "shareAgentHistory",
+            "askLaunchDirOnEveryLaunch",
+            "gateIntroEnabled",
+            "rememberLastTab",
+            "syncPathwaysToMarkdown",
+            "obsidianMode",
+            "autoQuotaReclaimOnReset",
+        ):
             cur[k] = bool(v)
         elif k == "autoQuotaCheckIntervalSec":
             if isinstance(v, bool):

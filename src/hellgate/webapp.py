@@ -1,6 +1,7 @@
 """Cross-platform standalone webapp (--app=) launcher & window toggle for Chromium browsers."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -53,12 +54,58 @@ def find_chromium_browser() -> str | None:
     return None
 
 
-def open_webapp(url: str, *, profile_directory: str = "", browser_fallback: bool = True) -> str:
+def _prepare_webapp_profile_dir(user_data_dir: Path | str) -> Path:
+    """Create isolated webapp user-data-dir and clear Chromium crash-restore markers cleanly."""
+    root = Path(user_data_dir).expanduser()
+    default_dir = root / "Default"
+    default_dir.mkdir(parents=True, exist_ok=True)
+    pref_path = default_dir / "Preferences"
+    data: dict[str, Any] = {}
+    if pref_path.is_file():
+        try:
+            loaded = json.loads(pref_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, ValueError):
+            data = {}
+    prof = data.setdefault("profile", {})
+    if isinstance(prof, dict):
+        prof["exit_type"] = "Normal"
+        prof["exited_cleanly"] = True
+    sess = data.setdefault("session", {})
+    if isinstance(sess, dict):
+        sess["restore_on_startup"] = 5
+    br = data.setdefault("browser", {})
+    if isinstance(br, dict):
+        br["has_seen_welcome_page"] = True
+        br["check_default_browser"] = False
+    with contextlib.suppress(OSError):
+        pref_path.write_text(json.dumps(data), encoding="utf-8")
+    return root
+
+
+def open_webapp(
+    url: str,
+    *,
+    profile_directory: str = "",
+    user_data_dir: Path | str | None = None,
+    browser_fallback: bool = True,
+) -> str:
     """Open URL as a frameless webapp window (--app=), falling back cleanly to default browser."""
     browser = find_chromium_browser()
     if browser:
-        cmd = [browser]
-        if profile_directory.strip():
+        cmd = [
+            browser,
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--hide-crash-restore-bubble",
+            "--disable-session-crashed-bubble",
+            "--simulate-outdated-no-au=Tue, 31 Dec 2099 23:59:59 GMT",
+        ]
+        if user_data_dir:
+            isolated = _prepare_webapp_profile_dir(user_data_dir)
+            cmd.append(f"--user-data-dir={isolated}")
+        elif profile_directory.strip():
             cmd.append(f"--profile-directory={profile_directory.strip()}")
         cmd.append(f"--app={url}")
         spawn_detached(cmd, subprocess_mod=subprocess)
@@ -125,7 +172,14 @@ def _acquire_launch_cooldown(cooldown: float) -> bool:
         return True
 
 
-def _toggle_hyprland_webapp(url: str, *, profile_directory: str, browser_fallback: bool, launch_cooldown: float) -> str:
+def _toggle_hyprland_webapp(
+    url: str,
+    *,
+    profile_directory: str,
+    user_data_dir: Path | str | None,
+    browser_fallback: bool,
+    launch_cooldown: float,
+) -> str:
     parsed = urllib.parse.urlparse(url)
     host = parsed.hostname or "127.0.0.1"
     clients = _hypr_query("clients")
@@ -170,7 +224,12 @@ def _toggle_hyprland_webapp(url: str, *, profile_directory: str, browser_fallbac
 
     if not _acquire_launch_cooldown(launch_cooldown):
         return "debounced"
-    launcher = open_webapp(url, profile_directory=profile_directory, browser_fallback=browser_fallback)
+    launcher = open_webapp(
+        url,
+        profile_directory=profile_directory,
+        user_data_dir=user_data_dir,
+        browser_fallback=browser_fallback,
+    )
     return f"launched:{launcher}"
 
 
@@ -178,6 +237,7 @@ def toggle_webapp(
     url: str,
     *,
     profile_directory: str = "",
+    user_data_dir: Path | str | None = None,
     browser_fallback: bool = True,
     launch_cooldown: float = 3.0,
 ) -> str:
@@ -187,6 +247,7 @@ def toggle_webapp(
             return _toggle_hyprland_webapp(
                 url,
                 profile_directory=profile_directory,
+                user_data_dir=user_data_dir,
                 browser_fallback=browser_fallback,
                 launch_cooldown=launch_cooldown,
             )
@@ -195,5 +256,10 @@ def toggle_webapp(
 
     if not _acquire_launch_cooldown(launch_cooldown):
         return "debounced"
-    launcher = open_webapp(url, profile_directory=profile_directory, browser_fallback=browser_fallback)
+    launcher = open_webapp(
+        url,
+        profile_directory=profile_directory,
+        user_data_dir=user_data_dir,
+        browser_fallback=browser_fallback,
+    )
     return f"launched:{launcher}"

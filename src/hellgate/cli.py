@@ -211,6 +211,14 @@ def _ensure_cli_daemon(args: argparse.Namespace, settings: dict[str, Any]) -> tu
     return _client_host(bind_host), bind_port
 
 
+def _webapp_launch_kwargs(paths: Any, settings: dict[str, Any]) -> dict[str, Any]:
+    use_isolated = bool(settings.get("webappIsolatedProfile", True))
+    return {
+        "profile_directory": str(settings.get("browserProfile") or ""),
+        "user_data_dir": (paths.data_dir / "webapp-profile") if use_isolated else None,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -224,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         host = args.host or str(settings["host"])
         port = int(args.port or settings["port"])
         if getattr(args, "open", False):
-            open_webapp(f"http://{_client_host(host)}:{port}/", profile_directory=str(settings.get("browserProfile") or ""))
+            open_webapp(f"http://{_client_host(host)}:{port}/", **_webapp_launch_kwargs(paths, settings))
         serve(host=host, port=port, root=args.root)
         return 0
 
@@ -233,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         client_host, bind_port = _ensure_cli_daemon(args, settings)
         hash_part = f"#{args.tab.lstrip('#')}" if getattr(args, "tab", "") else ""
         url = f"http://{client_host}:{bind_port}/{hash_part}"
-        result = toggle_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
+        result = toggle_webapp(url, **_webapp_launch_kwargs(paths, settings))
         print(f"Toggled {url}: {result}")
         return 0
 
@@ -242,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         client_host, bind_port = _ensure_cli_daemon(args, settings)
         hash_part = f"#{args.tab.lstrip('#')}" if args.tab else ""
         url = f"http://{client_host}:{bind_port}/{hash_part}"
-        launcher = open_webapp(url, profile_directory=str(settings.get("browserProfile") or ""))
+        launcher = open_webapp(url, **_webapp_launch_kwargs(paths, settings))
         print(f"Opened {url} via {launcher}")
         return 0
 

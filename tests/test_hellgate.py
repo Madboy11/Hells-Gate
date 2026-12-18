@@ -2188,6 +2188,70 @@ class HellGateTests(unittest.TestCase):
                 f"Expected primary hellsgate CLI example in {required_doc.relative_to(root)}",
             )
 
+    def test_isolated_webapp_profile_prevents_restore_and_update_nags(self) -> None:
+        from hellgate import webapp
+        from hellgate.config import DEFAULT_SETTINGS
+
+        self.assertTrue(DEFAULT_SETTINGS["webappIsolatedProfile"])
+        self.assertEqual(DEFAULT_SETTINGS["browserProfile"], "")
+
+        # 1) _prepare_webapp_profile_dir resets crashed session state cleanly
+        iso_dir = self.root / "data" / "webapp-profile"
+        pref_dir = iso_dir / "Default"
+        pref_dir.mkdir(parents=True)
+        (pref_dir / "Preferences").write_text(
+            json.dumps(
+                {
+                    "profile": {"exit_type": "Crashed", "exited_cleanly": False},
+                    "session": {"restore_on_startup": 1},
+                    "custom": {"keep": 42},
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        with mock.patch.object(webapp, "find_chromium_browser", return_value="/fake/brave"), \
+             mock.patch.object(webapp.subprocess, "Popen") as m_popen:
+            used = webapp.open_webapp(
+                "http://127.0.0.1:8765/",
+                profile_directory="Profile 1",
+                user_data_dir=iso_dir,
+            )
+            self.assertEqual(used, "brave")
+            cmd = m_popen.call_args[0][0]
+            self.assertIn(f"--user-data-dir={iso_dir}", cmd)
+            self.assertNotIn("--profile-directory=Profile 1", cmd)
+            self.assertIn("--no-first-run", cmd)
+            self.assertIn("--no-default-browser-check", cmd)
+            self.assertIn("--hide-crash-restore-bubble", cmd)
+            self.assertIn("--disable-session-crashed-bubble", cmd)
+            self.assertTrue(any(a.startswith("--simulate-outdated-no-au=") for a in cmd))
+            self.assertIn("--app=http://127.0.0.1:8765/", cmd)
+
+        cleaned = json.loads((pref_dir / "Preferences").read_text(encoding="utf-8"))
+        self.assertEqual(cleaned["profile"]["exit_type"], "Normal")
+        self.assertTrue(cleaned["profile"]["exited_cleanly"])
+        self.assertEqual(cleaned["session"]["restore_on_startup"], 5)
+        self.assertEqual(cleaned["custom"]["keep"], 42)
+
+        # 2) cli.main open/toggle passes isolated user_data_dir when webappIsolatedProfile=True, else None
+        with mock.patch.object(cli, "ensure_service_running", return_value={"ok": True}), \
+             mock.patch.object(cli, "open_webapp", return_value="brave") as m_open, \
+             mock.patch.object(cli, "toggle_webapp", return_value="reopened") as m_tog, \
+             mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "open"]), 0)
+            self.assertEqual(m_open.call_args.kwargs.get("user_data_dir"), self.paths.data_dir / "webapp-profile")
+            self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
+            self.assertEqual(m_tog.call_args.kwargs.get("user_data_dir"), self.paths.data_dir / "webapp-profile")
+
+            save_settings(self.paths, {"webappIsolatedProfile": False, "browserProfile": "Profile 1"})
+            self.assertEqual(cli.main(["--root", str(self.root), "open"]), 0)
+            self.assertIsNone(m_open.call_args.kwargs.get("user_data_dir"))
+            self.assertEqual(m_open.call_args.kwargs.get("profile_directory"), "Profile 1")
+
+        html = (Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="set-webapp-isolated"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

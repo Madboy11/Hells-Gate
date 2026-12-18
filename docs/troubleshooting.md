@@ -75,6 +75,15 @@ hellsgate install-service
 
 ---
 
+## 8. Browser "Restore pages?" or "Can't update Brave" Popup on Webapp Launch
+
+Hell'sGate isolates standalone `--app=` launches by default into `<data_dir>/webapp-profile` (`webappIsolatedProfile: true` in **Settings**) rather than your personal Chromium `Profile 1`, clears stale `"exit_type": "Crashed"` / session-restore flags automatically before opening, and passes `--hide-crash-restore-bubble`, `--disable-session-crashed-bubble`, and `--simulate-outdated-no-au`.
+
+- Keep **Isolate dashboard browser profile (recommended)** enabled in **Settings** so clicking **Restore** in your regular browser never reopens old dashboard or media windows.
+- If Brave still displays `"Can't update Brave"` in your *regular* browsing windows on Arch Linux, update `brave-bin` (`yay -S brave-bin`) so the main browser binary isn't beyond Chromium's build-age window.
+
+---
+
 ## 8. Privacy-Safe Crash Inspection & GitHub Reporting
 
 If the UI or backend encounters an exception while **`Capture anonymized local crash traces`** is enabled:

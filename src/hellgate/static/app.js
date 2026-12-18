@@ -5165,6 +5165,7 @@ function renderSettingsTab() {
   document.getElementById("set-term").value = s.preferredTerminal || "auto";
 
   const setChk = (id, val) => { const c = document.getElementById(id); if (c) c.checked = Boolean(val); };
+  setChk("set-webapp-isolated", s.webappIsolatedProfile !== false);
   setChk("set-ask-launch-dir", s.askLaunchDirOnEveryLaunch !== false);
   setChk("set-share-history", Boolean(s.shareAgentHistory));
   setChk("set-auto-quota-reclaim", s.autoQuotaReclaimOnReset !== false);
@@ -6232,6 +6233,7 @@ function wireStaticListeners() {
     const payload = {
       host: document.getElementById("set-host").value.trim(),
       port: Number(document.getElementById("set-port").value || 8765),
+      webappIsolatedProfile: document.getElementById("set-webapp-isolated") ? document.getElementById("set-webapp-isolated").checked : true,
       browserProfile: document.getElementById("set-browser").value.trim(),
       preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
       askLaunchDirOnEveryLaunch: askLaunch,
