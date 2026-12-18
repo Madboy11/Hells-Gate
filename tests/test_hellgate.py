@@ -1305,6 +1305,7 @@ class HellGateTests(unittest.TestCase):
 
         env_patch = {
             "HOME": str(fake_home),
+            "USERPROFILE": str(fake_home),
             "XDG_CONFIG_HOME": str(cfg_dir),
             "XDG_CACHE_HOME": str(cache_dir),
         }
@@ -1944,11 +1945,12 @@ class HellGateTests(unittest.TestCase):
         self.assertTrue(ps_script.is_file())
         if os.name != "nt":
             self.assertTrue(os.access(sh_script, os.X_OK), "scripts/install.sh must be executable")
-        if shutil.which("bash"):
-            chk = subprocess.run(["bash", "-n", str(sh_script)], capture_output=True, text=True, check=False)
-            self.assertEqual(chk.returncode, 0, f"bash -n failed: {chk.stderr}")
+            if shutil.which("bash"):
+                chk = subprocess.run(["bash", "-n", str(sh_script)], capture_output=True, text=True, check=False)
+                self.assertEqual(chk.returncode, 0, f"bash -n failed: {chk.stderr}")
 
         sh_txt = sh_script.read_text(encoding="utf-8")
+        self.assertNotIn("\r\n", sh_txt, "scripts/install.sh must use LF line endings")
         for marker in (
             "hellsgate",
             "--from",

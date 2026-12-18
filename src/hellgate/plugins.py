@@ -388,6 +388,7 @@ def _exec_isolated_plugin_python(
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
         "HELLGATE_PLUGIN_ID": plugin_id,
+        "HELLGATE_TARGET_PLATFORM": sys.platform,
     }
     for env_k in ("HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "DBUS_SESSION_BUS_ADDRESS", "USERPROFILE"):
         if env_k in os.environ:

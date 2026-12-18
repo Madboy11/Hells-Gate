@@ -393,11 +393,12 @@ def _extract_from_windows() -> dict[str, Any] | None:
 
 
 def detect_desktop_raw() -> dict[str, Any]:
-    if sys.platform == "darwin":
+    target_platform = (os.environ.get("HELLGATE_TARGET_PLATFORM") or sys.platform).strip().lower()
+    if target_platform == "darwin":
         hit = _extract_from_macos()
         if hit:
             return {**hit, "detected": True}
-    elif sys.platform == "win32":
+    elif target_platform == "win32":
         hit = _extract_from_windows()
         if hit:
             return {**hit, "detected": True}
