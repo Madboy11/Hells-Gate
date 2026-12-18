@@ -14,6 +14,7 @@
 **Project & Support**
 
 - [Project Website (GitHub Pages)](https://madboy11.github.io/Hells-Gate/)
+- [Join Discord Server](https://discord.gg/Rteh3WXXph)
 - [Community & Discord Guide](https://github.com/Madboy11/Hells-Gate/wiki/Community-and-Discord)
 - [Repository README](https://github.com/Madboy11/Hells-Gate/blob/main/README.md)
 - [All Guides (`docs/`)](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md)

@@ -7,13 +7,14 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
 [![CI](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
+[![Discord](https://img.shields.io/badge/Discord-Join_Community-191716?style=for-the-badge&logo=discord&logoColor=EFEAE4)](https://discord.gg/Rteh3WXXph)
 
 [![Linux](https://img.shields.io/badge/Linux-121010?style=for-the-badge&logo=linux&logoColor=EFEAE4)](docs/installation.md#linux)
 [![macOS](https://img.shields.io/badge/macOS-121010?style=for-the-badge&logo=apple&logoColor=EFEAE4)](docs/installation.md#macos)
 [![Windows](https://img.shields.io/badge/Windows-121010?style=for-the-badge&logo=windows&logoColor=EFEAE4)](docs/installation.md#windows)
 [![Local SQLite + OS Keyring](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-121010?style=for-the-badge)](docs/SECURITY.md)
 
-<kbd>[Install](#install)</kbd> &middot; <kbd>[Tour](#inside-the-studio)</kbd> &middot; <kbd>[Architecture](#architecture-and-privacy)</kbd> &middot; <kbd>[Plugin SDK](#build-a-plugin)</kbd> &middot; <kbd>[Docs Portal](https://madboy11.github.io/Hells-Gate/docs/)</kbd> &middot; <kbd>[FAQ](https://madboy11.github.io/Hells-Gate/faq/)</kbd> &middot; <kbd>[Community](docs/COMMUNITY.md)</kbd> &middot; <kbd>[Support](docs/BUY_ME_A_COFFEE.md)</kbd>
+<kbd>[Install](#install)</kbd> &middot; <kbd>[Tour](#inside-the-studio)</kbd> &middot; <kbd>[Architecture](#architecture-and-privacy)</kbd> &middot; <kbd>[Plugin SDK](#build-a-plugin)</kbd> &middot; <kbd>[Docs Portal](https://madboy11.github.io/Hells-Gate/docs/)</kbd> &middot; <kbd>[FAQ](https://madboy11.github.io/Hells-Gate/faq/)</kbd> &middot; <kbd>[Discord](https://discord.gg/Rteh3WXXph)</kbd> &middot; <kbd>[Support](docs/BUY_ME_A_COFFEE.md)</kbd>
 
 </div>
 
@@ -355,6 +356,6 @@ Full 20-question list: [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website F
 
 <br />
 
-<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="docs/FAQ.md">FAQ</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="docs/COMMUNITY.md">Community</a> &middot; <a href="docs/BUY_ME_A_COFFEE.md">Support Kit</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a></sub>
+<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="https://discord.gg/Rteh3WXXph">Discord</a> &middot; <a href="docs/FAQ.md">FAQ</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="docs/COMMUNITY.md">Community</a> &middot; <a href="docs/BUY_ME_A_COFFEE.md">Support Kit</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a></sub>
 
 </div>

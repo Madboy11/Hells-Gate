@@ -110,4 +110,4 @@ Yes. Hell'sGate is open-source software released under the **Apache License, Ver
 ### How can I report a bug, suggest a feature, or support development?
 - **Bug / crash reports (zero PII):** Scrubbed crashes auto-sync to GitHub in the background when enabled (`Settings -> Auto-send scrubbed crash reports`), or click **Feedback & crash log** to inspect status, click **Sync pending to GitHub**, or file manually via [GitHub Issues](https://github.com/Madboy11/Hells-Gate/issues/new/choose).
 - **Support MadBoy11:** [Buy Me a Coffee](https://buymeacoffee.com/Madboy11) (`https://buymeacoffee.com/Madboy11`).
-- **Community & Discord Server Blueprint:** See [`docs/COMMUNITY.md`](COMMUNITY.md).
+- **Join the Community:** [Hell'sGate Discord](https://discord.gg/Rteh3WXXph) (`https://discord.gg/Rteh3WXXph`) & blueprint in [`docs/COMMUNITY.md`](COMMUNITY.md).

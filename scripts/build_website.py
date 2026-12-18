@@ -212,6 +212,7 @@ def render_shell(
       <a class="footer-link" href="{prefix}/plugins/index.html">Plugins</a>
       <a class="footer-link" href="{prefix}/faq/index.html">FAQ</a>
       <a class="footer-link" href="{prefix}/community/index.html">Community</a>
+      <a class="footer-link" href="https://discord.gg/Rteh3WXXph" target="_blank" rel="noopener noreferrer">Discord</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">Terms</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a>
@@ -709,10 +710,16 @@ def render_community_html() -> str:
             Structured channels for plugin creators, Linux/macOS/Windows power users, Study Hub learners, and contributors — plus a ready-to-deploy Discord server layout with GitHub Webhooks.
           </p>
         </div>
-        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md" target="_blank" rel="noopener noreferrer">
-          <span>Full Guide on GitHub</span>
-          <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
-        </a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="https://discord.gg/Rteh3WXXph" target="_blank" rel="noopener noreferrer">
+            <span>Join Discord Server</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+          <a class="btn" href="https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md" target="_blank" rel="noopener noreferrer">
+            <span>Full Guide on GitHub</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </div>
       </div>
     </div>
   </section>
@@ -799,7 +806,7 @@ def render_community_html() -> str:
         <ol class="doc-steps">
           <li>In Discord, open <strong>#github-feed &rarr; Edit Channel &rarr; Integrations &rarr; Webhooks &rarr; New Webhook</strong> and copy the URL.</li>
           <li>On GitHub (<strong>Settings &rarr; Webhooks &rarr; Add webhook</strong>), paste the Discord URL with <code>/github</code> appended at the end (<code class="mono">https://discord.com/api/webhooks/&lt;id&gt;/&lt;token&gt;/github</code>), set content type <code>application/json</code>, and subscribe to <strong>Releases</strong>, <strong>Pull requests</strong>, <strong>Issues</strong>, and <strong>Discussions</strong>.</li>
-          <li>Once created, paste your permanent <code>discord.gg/...</code> invite link into <code>README.md</code>, <code>website/community/index.html</code>, and <code>.github/ISSUE_TEMPLATE/config.yml</code>.</li>
+          <li>Official permanent invite link wired across the repo: <a href="https://discord.gg/Rteh3WXXph" target="_blank" rel="noopener noreferrer"><code>https://discord.gg/Rteh3WXXph</code></a>.</li>
         </ol>
       </div>
     </div>

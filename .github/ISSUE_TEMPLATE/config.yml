@@ -9,6 +9,9 @@ contact_links:
   - name: Hell'sGate Plugin Store & SDK Workbench
     url: https://madboy11.github.io/Hells-Gate/plugins/
     about: Browse Store packs and copy validated python -I starter templates.
+  - name: Join the Hell'sGate Discord
+    url: https://discord.gg/Rteh3WXXph
+    about: Ask install/OS questions, share Study Pathways & desktop themes, or showcase plugins.
   - name: Community Guide & Discord Blueprint
     url: https://madboy11.github.io/Hells-Gate/community/
     about: Community showcases, Plugin Registry PRs & Discord server setup kit.

@@ -1,6 +1,6 @@
 # Hell'sGate Community Strategy & Discord Server Blueprint
 
-Practical recommendations to grow the **Hell'sGate** open/source-available community around **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`), paired with a complete, copy-paste-ready **Discord Server Blueprint**.
+Practical recommendations to grow the **Hell'sGate** open/source-available community around **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`), paired with the official Discord server ([**Join `discord.gg/Rteh3WXXph`**](https://discord.gg/Rteh3WXXph)) and its reproducible **Discord Server Blueprint**.
 
 ---
 
@@ -102,10 +102,10 @@ Welcome to the official **Hell'sGate** community — built around MadBoy11's loc
 
 ---
 
-## 3. Where to Plug Your Invite Link Once Created
+## 3. Official Discord Invite Link
 
-After generating a permanent Discord invite (`Set expire after: Never`, `Max number of uses: No limit`), add your real URL (`https://discord.gg/<your-code>`) to:
-1. [`README.md`](../README.md) header badge & bottom community strip.
-2. [`website/index.html`](../website/index.html) `#community` section & footer links.
-3. [`docs/wiki/_Sidebar.md`](wiki/_Sidebar.md) & [`docs/wiki/Home.md`](wiki/Home.md).
-4. [`.github/ISSUE_TEMPLATE/config.yml`](../.github/ISSUE_TEMPLATE/config.yml) as an instant `Community Support (Discord)` contact link.
+The permanent Hell'sGate Discord invite (**[`https://discord.gg/Rteh3WXXph`](https://discord.gg/Rteh3WXXph)**) is wired into:
+1. [`README.md`](../README.md) header badge, quick-link bar & bottom community strip.
+2. [`website/community/index.html`](../website/community/index.html) & global website footer (`scripts/build_website.py`).
+3. [`docs/wiki/_Sidebar.md`](wiki/_Sidebar.md), [`docs/wiki/Home.md`](wiki/Home.md) & [`docs/wiki/Community-and-Discord.md`](wiki/Community-and-Discord.md).
+4. [`.github/ISSUE_TEMPLATE/config.yml`](../.github/ISSUE_TEMPLATE/config.yml) as an instant `Join the Hell'sGate Discord` contact link.

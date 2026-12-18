@@ -49,7 +49,7 @@ Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) 
 | Store Architecture & Publishing Guide | [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution) | [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json) |
 | All 5 Curated Store Packs | [Community Plugins Directory](https://github.com/Madboy11/Hells-Gate/wiki/Community-Plugins-Directory) | [`examples/hello-hellgate-plugin`](https://github.com/Madboy11/Hells-Gate/tree/main/examples/hello-hellgate-plugin) |
 | Frequently Asked Questions | [FAQ](https://github.com/Madboy11/Hells-Gate/wiki/FAQ) | [`docs/FAQ.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/FAQ.md) |
-| Community & Discord Server Kit | [Community & Discord](https://github.com/Madboy11/Hells-Gate/wiki/Community-and-Discord) | [`docs/COMMUNITY.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md) |
+| Community & Discord Server Kit | [Community & Discord](https://github.com/Madboy11/Hells-Gate/wiki/Community-and-Discord) · [Join Discord](https://discord.gg/Rteh3WXXph) | [`docs/COMMUNITY.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md) |
 
 ---
 

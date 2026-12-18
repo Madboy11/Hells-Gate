@@ -1,6 +1,6 @@
 # Community Growth & Discord Server Guide
 
-How contributors, plugin authors, theme creators, and learners participate in **Hell'sGate** (`Madboy11/Hells-Gate`), plus the ready-to-deploy **Discord Server Blueprint**.
+How contributors, plugin authors, theme creators, and learners participate in **Hell'sGate** (`Madboy11/Hells-Gate`), plus the official Discord server ([**`https://discord.gg/Rteh3WXXph`**](https://discord.gg/Rteh3WXXph)) and its reproducible Blueprint.
 
 For the full blueprint and copy-paste templates, see [`docs/COMMUNITY.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md).
 
