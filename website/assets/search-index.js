@@ -253,11 +253,11 @@ window.HELLSGATE_SEARCH_INDEX = [
     "keywords": ""
   },
   {
-    "title": "Zero-PII crash scrubbing policy",
+    "title": "Zero-PII crash scrubbing, Terms & automatic GitHub deduplication",
     "desc": "Security & Privacy Model \u00b7 Extensibility & Security",
     "kind": "Section",
     "href": "docs/security.html#zero-pii-telemetry",
-    "keywords": "Crash reports automatically strip OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefix"
+    "keywords": "Installers (`install.sh` / `install.ps1`) and the first-run modal confirm `TERMS.md` disclosing anonymous zero-PII crash reporting and Apache-2.0 attribution. Crash reports automat"
   },
   {
     "title": "Docs: CLI Reference & Loopback REST API",

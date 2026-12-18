@@ -12,7 +12,7 @@
 
 A cross-platform personal command hub, **Linux / macOS / Windows Command Dictionary**, **Study & AI Pathway studio**, **multi-account agent orchestrator**, **External API Key router**, and **Knowledge Vault & Live Agent Graph** — built cleanly in Python `>=3.11` with zero third-party runtime dependencies.
 
-[![License: Attribution (MadBoy11)](https://img.shields.io/badge/license-Attribution_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
 [![CI](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
 
@@ -88,7 +88,7 @@ curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/in
 irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
 ```
 
-*(Running inside a local clone? Run `./scripts/install.sh` or `.\scripts\install.ps1` directly — it auto-detects `.` cleanly. Supports `--from <wheel|path|url>`, `--with-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.)*
+*(Running inside a local clone? Run `./scripts/install.sh` or `.\scripts\install.ps1` directly — it auto-detects `.` cleanly. Installers prompt to confirm the [`TERMS.md`](TERMS.md) anonymous crash-reporting & Apache-2.0 notice; pass `--accept-terms` / `-AcceptTerms` for automated CI runs. Also supports `--from <wheel|path|url>`, `--with-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.)*
 
 > **Private or Offline Sharing:** While `Madboy11/Hells-Gate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`) passed via `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl`. See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
 
@@ -168,6 +168,7 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/COMMUNITY.md`](docs/COMMUNITY.md) | Community growth playbook, Plugin Store PR track & ready-to-deploy **Discord Server Blueprint**. |
 | [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) | Maintainer checklist: social preview, labels, branch protection, wheel releases & repository publishing. |
 | [`docs/roadmap.md`](docs/roadmap.md) | Performance baselines, packaging, local model connectors & telemetry roadmap. |
+| [`TERMS.md`](TERMS.md) | Installation Terms & Conditions for anonymous zero-PII crash reporting and attribution. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor rules, code organization & pull request gates. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Chronological release and development changelog. |
 
@@ -190,7 +191,7 @@ Quick answers to common questions (see [`docs/FAQ.md`](docs/FAQ.md) or the [sear
 - **Strict Loopback & Origin Isolation:** Bound by default to `127.0.0.1` (`http://127.0.0.1:8765/`). Rejects cross-origin `Origin` and `Sec-Fetch-Site: cross-site` mutations (`HTTP 403`) and attaches `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
 - **Zero Secret Leakage:** Plaintext API keys stay exclusively in OS keychains (`secret-tool` / macOS `security` / Windows DPAPI) or `0600` private storage and are never returned by HTTP endpoints or CLI lists.
 - **Zero-Trust Plugin Sandbox:** Community plugins stay disabled until reviewed and SHA-256 hash-pinned, pass AST safety validation, and run isolated inside `python -I` with stripped environment variables.
-- **Zero-PII Telemetry Policy:** Crash logs remain strictly local unless you inspect the exact sanitized Markdown preview (usernames, home directories, emails, tokens, and API secrets scrubbed) and explicitly submit an issue.
+- **Zero-PII Telemetry & Auto-Dedup Policy:** During installation (or first run via [`TERMS.md`](TERMS.md)), users confirm strictly anonymous crash reporting. Usernames, home directories, emails, tokens, API secrets, and vault contents are stripped locally before automatic submission to GitHub, and duplicate crash issues are automatically consolidated and closed.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for details.
 
@@ -199,7 +200,7 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for 
 ## Credits and License
 
 - **Original Author:** **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`)
-- Released under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](LICENSE)): free for personal, academic, and internal operational use and customization; redistributions and derivative forks must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) intact, list **MadBoy11** prominently first, and never redistribute rebranded copies under another author's name.
+- Released under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)): open-source software that anyone may freely use, modify, build upon, redistribute, and commercially sell, provided [`LICENSE`](LICENSE), copyright headers, and the mandatory [`NOTICE`](NOTICE) attribution crediting **Original Work & Author: Hell'sGate by MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** are preserved across all redistributions and derivative works (see [`TERMS.md`](TERMS.md)).
 
 ---
 

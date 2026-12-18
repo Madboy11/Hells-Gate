@@ -368,7 +368,7 @@
       catLabel: "Community & License",
       q: "Does Hell'sGate upload my private notes, API keys, or crash reports?",
       a: [
-        "Your notes, commands, prompts, and API keys stay strictly local (127.0.0.1 bind, OS keychains via secret-tool / macOS Keychain / Windows DPAPI, realpath workspace checks). For crash diagnostics, telemetry.py strips usernames, home directories, hostnames, emails, tokens, and API key prefixes automatically, deduplicates by stack fingerprint, and sends 0-PII crash reports automatically in the background via a configured HTTPS relay or authenticated gh CLI (or stays queued locally; toggleable anytime in Settings).",
+        "Your notes, commands, prompts, and API keys stay strictly local (127.0.0.1 bind, OS keychains via secret-tool / macOS Keychain / Windows DPAPI, realpath workspace checks). Installers and first-run Terms confirm strictly anonymous crash diagnostics: telemetry.py strips usernames, home directories, hostnames, emails, tokens, and API key prefixes automatically, deduplicates by stack fingerprint, submits automatically without user interaction via HTTPS relay, GITHUB_TOKEN, or gh CLI, and duplicate GitHub issues close automatically via workflow.",
       ],
     },
     {
@@ -377,7 +377,7 @@
       catLabel: "Community & License",
       q: "What license applies, and how is the community Discord organized?",
       a: [
-        "Hell'sGate is released under the Attribution License (MadBoy11): free for personal, academic, and internal customization; redistributing or rebranding under another author name is prohibited, and shared derivatives must retain LICENSE + NOTICE crediting MadBoy11 first. For Forum channels, Plugin Showcases, and the copy-paste Discord Server Blueprint with native GitHub Webhooks, see the Community page.",
+        "Hell'sGate is open-source under the Apache License, Version 2.0 (Apache-2.0): anyone may freely use, modify, build upon, redistribute, and commercially sell Hell'sGate or derivatives, provided LICENSE, copyright notices, and NOTICE attribution crediting Original Author MadBoy11 (https://github.com/Madboy11/Hells-Gate) remain intact on every redistribution. For Forum channels, Plugin Showcases, and the Discord Server Blueprint, see the Community page.",
       ],
     },
   ];

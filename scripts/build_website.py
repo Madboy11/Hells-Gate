@@ -461,7 +461,7 @@ def render_home_html() -> str:
               <svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>
             </div>
             <h3>Project FAQs</h3>
-            <p>Clear answers on 1-line setup, Hello Hell'sGate vs desktop widgets, Brave webapp isolation, shared agent history, and Attribution licensing.</p>
+            <p>Clear answers on 1-line setup, Terms &amp; crash reporting, Hello Hell'sGate vs desktop widgets, Brave webapp isolation, and Apache-2.0 licensing.</p>
           </div>
           <span class="text-link"><span>Read FAQs</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
         </a>
@@ -473,7 +473,7 @@ def render_home_html() -> str:
               <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>
             </div>
             <h3>Community &amp; Discord Kit</h3>
-            <p>Copy-paste Discord server blueprint with Forum triage, role colors &amp; /github webhooks, Store PR workflows, and Attribution rules.</p>
+            <p>Copy-paste Discord server blueprint with Forum triage, role colors &amp; /github webhooks, Store PR workflows, and Apache-2.0 attribution rules.</p>
           </div>
           <span class="text-link"><span>Open Community</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
         </a>
@@ -668,7 +668,7 @@ def render_faq_html() -> str:
         prefix="..",
         active_nav="faq",
         title="Frequently Asked Questions | Hell'sGate",
-        description="Answers on Hell'sGate installation, Hello Hell'sGate widget scope, Desktop Accent Theme, multi-account CLI pools, Brave webapp isolation, and Attribution License.",
+        description="Answers on Hell'sGate installation, Terms & crash reporting, Hello Hell'sGate widget scope, Desktop Accent Theme, multi-account CLI pools, Brave webapp isolation, and Apache-2.0 License.",
         body_html=body,
     )
 
@@ -686,7 +686,7 @@ def render_community_html() -> str:
         "Community Rules:",
         "1. Be constructive (follow CODE_OF_CONDUCT.md).",
         "2. Never share API keys, OAuth tokens, or unredacted logs — use hellsgate report preview first.",
-        "3. Never redistribute rebranded builds; MadBoy11 Attribution License applies.",
+        "3. Preserve Apache-2.0 LICENSE and NOTICE attribution to MadBoy11 on all redistributions & derivatives.",
         "4. Include `hellsgate doctor --json` inside #help-install-and-os forum threads.",
     ])
 
@@ -744,9 +744,9 @@ def render_community_html() -> str:
 
         <article class="community-card">
           <div>
-            <h3>Zero-PII bug triage &amp; Attribution License</h3>
+            <h3>Zero-PII bug triage &amp; Apache-2.0 License</h3>
             <p>
-              Preview redacted bug drafts cleanly via <code class="mono">hellsgate report preview</code>. Free for personal &amp; internal use under the Attribution License requiring prominent credit to <strong>MadBoy11</strong>.
+              Preview redacted bug drafts cleanly via <code class="mono">hellsgate report preview</code>. Open-source under Apache-2.0 (free to use, modify &amp; sell) while preserving mandatory credit to <strong>MadBoy11</strong> in <code class="mono">NOTICE</code>.
             </p>
           </div>
           <a class="text-link" href="https://github.com/Madboy11/Hells-Gate/issues/new/choose" target="_blank" rel="noopener noreferrer">
@@ -799,7 +799,7 @@ def render_community_html() -> str:
         prefix="..",
         active_nav="community",
         title="Community & Discord Blueprint | Hell'sGate",
-        description="Hell'sGate community growth tracks, Contribution guidelines, Attribution License policy, and copy-paste Discord Server Blueprint with GitHub webhooks.",
+        description="Hell'sGate community growth tracks, Contribution guidelines, Apache-2.0 attribution policy, and copy-paste Discord Server Blueprint with GitHub webhooks.",
         body_html=body,
     )
 

@@ -1,6 +1,28 @@
-Hell'sGate (`hellgate` / `hellsgate`)
-Original Author: MadBoy11 (https://github.com/Madboy11/HellGate)
-License: Source-Available & Mandatory Attribution License (see LICENSE)
+Hell'sGate (hellgate / hellsgate)
+Copyright 2026 MadBoy11 (https://github.com/Madboy11/Hells-Gate)
+
+This product includes software originally created and developed by MadBoy11
+(https://github.com/Madboy11/Hells-Gate).
+
+Mandatory Attribution Under Apache License 2.0 (Section 4(d))
+============================================================
+Any redistribution, fork, commercial offering, or Derivative Work based on
+Hell'sGate (in Source or Object form) MUST include a readable copy of this
+attribution notice in at least one of the following places:
+  1) A NOTICE text file distributed with the Derivative Work;
+  2) The Source form or accompanying documentation; or
+  3) An in-app credits, about, or footer display wherever third-party
+     notices normally appear.
+
+Required attribution credit:
+  Original Work & Author: Hell'sGate by MadBoy11 (https://github.com/Madboy11/Hells-Gate)
+
+In addition, per Apache License 2.0 Sections 4(a)-(c) and 6:
+  - Retain a copy of LICENSE and all copyright/attribution notices intact.
+  - Mark modified files clearly with notices stating what You changed.
+  - Do not use the name "MadBoy11" or "Hell'sGate" to imply endorsement of
+    modified or commercial derivatives, except as required for reasonable and
+    customary attribution describing the origin of the Work.
 
 Third-Party Standards, Companion Tools & Design Inspirations
 ============================================================
@@ -46,11 +68,7 @@ Third-Party Standards, Companion Tools & Design Inspirations
      licensed under the SIL Open Font License 1.1 (OFL-1.1).
 
 6. Community Extensions
-   Sample extension under examples/hello-hellgate-plugin/ is provided to demonstrate
-   the Hell'sGate Community Plugin SDK v1 manifest and isolated `python -I` protocol.
-   Third-party plugins authored with the SDK retain their own declared licenses.
-
-7. Attribution Requirement
-   Per LICENSE, any redistribution, fork, derivative distribution, or published theme/tool
-   based on Hell'sGate must credit Original Author: MadBoy11 prominently first, keep
-   LICENSE and this NOTICE intact, and document all modifications clearly.
+   Sample extension under examples/hello-hellgate-plugin/ is provided under the
+   Apache License 2.0 to demonstrate the Hell'sGate Community Plugin SDK v1
+   manifest and isolated `python -I` protocol. Third-party plugins authored with
+   the SDK retain their own declared licenses.

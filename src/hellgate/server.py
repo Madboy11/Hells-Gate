@@ -25,7 +25,9 @@ from typing import Any
 from . import __version__
 from .commands import CommandDictionaryManager
 from .config import (
+    TERMS_VERSION,
     AppPaths,
+    accept_terms,
     discover_suggested_cwds,
     load_settings,
     record_recent_launch_cwd,
@@ -44,7 +46,12 @@ from .schedule import ScheduleStore
 from .secrets import SecretStore
 from .skills import install_bundled_skills, list_bundled_skills
 from .study import StudyManager
-from .telemetry import CrashReporter, build_anonymous_diagnostics
+from .telemetry import (
+    CrashReporter,
+    build_anonymous_diagnostics,
+    install_exception_hooks,
+    load_terms_text,
+)
 from .terminal import build_gui_env, spawn_terminal
 from .vaults import WorkspaceManager
 
@@ -178,6 +185,8 @@ class HellGateApp:
         self._failover_stop = threading.Event()
         self._failover_lock = threading.Lock()
         self._failover_thread: threading.Thread | None = None
+        self._crash_sync_stop = threading.Event()
+        self._crash_sync_thread: threading.Thread | None = None
         self.last_failover_check: dict[str, Any] | None = None
         if enable_failover_loop:
             self.start_failover_loop(force_enable=True)
@@ -230,6 +239,74 @@ class HellGateApp:
         if self._failover_thread is not None and self._failover_thread.is_alive():
             self._failover_thread.join(timeout=1.0)
         self._failover_thread = None
+
+    def start_crash_sync_loop(
+        self,
+        *,
+        interval_sec: int = 900,
+        initial_delay_sec: float = 4.0,
+        force_enable: bool = False,
+    ) -> bool:
+        """Periodically flush queued scrubbed crash reports to GitHub without user interaction."""
+        if self._crash_sync_thread is not None and self._crash_sync_thread.is_alive():
+            return False
+        if not force_enable and (
+            os.environ.get("HELLGATE_DISABLE_AUTO_CRASH_SUBMIT") == "1"
+            or os.environ.get("PYTEST_CURRENT_TEST")
+            or "pytest" in sys.modules
+            or "unittest" in sys.modules
+        ):
+            return False
+
+        self._crash_sync_stop.clear()
+
+        def loop() -> None:
+            if initial_delay_sec > 0 and self._crash_sync_stop.wait(timeout=initial_delay_sec):
+                return
+            while not self._crash_sync_stop.is_set():
+                if self.crashes.is_auto_submit_enabled():
+                    with contextlib.suppress(Exception):
+                        self.crashes.retry_pending_crashes(installed_cli_ids=self.installed_cli_ids())
+                if self._crash_sync_stop.wait(timeout=max(60, int(interval_sec))):
+                    break
+
+        t = threading.Thread(target=loop, name="hellgate-crash-sync", daemon=True)
+        self._crash_sync_thread = t
+        t.start()
+        return True
+
+    def stop_crash_sync_loop(self) -> None:
+        self._crash_sync_stop.set()
+        if self._crash_sync_thread is not None and self._crash_sync_thread.is_alive():
+            self._crash_sync_thread.join(timeout=1.0)
+        self._crash_sync_thread = None
+
+    def schedule_pending_crash_sync(self, *, allow_in_tests: bool = False) -> bool:
+        """Flush queued local/terms-pending crash reports on a background daemon thread."""
+        if not self.crashes.is_auto_submit_enabled():
+            return False
+        if not allow_in_tests and (
+            os.environ.get("HELLGATE_DISABLE_AUTO_CRASH_SUBMIT") == "1"
+            or os.environ.get("PYTEST_CURRENT_TEST")
+            or "pytest" in sys.modules
+            or "unittest" in sys.modules
+        ):
+            return False
+
+        def _worker() -> None:
+            with contextlib.suppress(Exception):
+                self.crashes.retry_pending_crashes(installed_cli_ids=self.installed_cli_ids())
+
+        t = threading.Thread(target=_worker, name="hellgate-crash-flush", daemon=True)
+        t.start()
+        return True
+
+    def installed_cli_ids(self) -> list[str]:
+        """Return installed CLI platform IDs without spawning live quota subprocesses."""
+        try:
+            return [p["id"] for p in self.platforms.list_platforms(include_agy_live=False, agy_live={}) if p.get("installed")]
+        except Exception:
+            return []
 
     def _gemini_fallback_key(self) -> str:
         route = self.keys.get_route("yt_fallback")
@@ -315,6 +392,14 @@ class HellGateApp:
             "activeTheme": active_theme,
             "skills": list_bundled_skills(),
             "crashes": self.crashes.list_crashes(limit=20),
+            "crashCapabilities": self.crashes.delivery_capabilities(),
+            "terms": {
+                "accepted": bool(settings.get("termsAccepted", False)),
+                "acceptedAt": str(settings.get("termsAcceptedAt") or ""),
+                "version": str(settings.get("termsVersion") or TERMS_VERSION),
+                "currentVersion": TERMS_VERSION,
+                "text": load_terms_text(),
+            },
             "diagnostics": build_anonymous_diagnostics(installed_clis),
             "jobs": self.jobs.list_jobs(),
         }
@@ -573,13 +658,30 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, list_bundled_skills())
             return
         if path == "/api/support/crashes":
-            installed_clis = [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
+            installed_clis = self.app.installed_cli_ids()
             self._send_json(
                 200,
                 {
                     "crashes": self.app.crashes.list_crashes(limit=25),
                     "enabled": self.app.crashes.is_enabled(),
+                    "capabilities": self.app.crashes.delivery_capabilities(),
                     "diagnostics": build_anonymous_diagnostics(installed_clis),
+                },
+            )
+            return
+        if path == "/api/terms":
+            s = load_settings(self.app.paths)
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "accepted": bool(s.get("termsAccepted", False)),
+                    "acceptedAt": str(s.get("termsAcceptedAt") or ""),
+                    "version": str(s.get("termsVersion") or TERMS_VERSION),
+                    "currentVersion": TERMS_VERSION,
+                    "crashCollectionEnabled": bool(s.get("crashCollectionEnabled", True)),
+                    "autoSubmitCrashReports": bool(s.get("autoSubmitCrashReports", True)),
+                    "text": load_terms_text(),
                 },
             )
             return
@@ -1159,6 +1261,32 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, res)
             return
 
+        if path == "/api/terms/accept":
+            crash_collect = bool(body.get("crashCollectionEnabled", True))
+            auto_sub = bool(body.get("autoSubmitCrashReports", True))
+            updated = accept_terms(
+                self.app.paths,
+                crash_collection_enabled=crash_collect,
+                auto_submit_enabled=auto_sub,
+            )
+            sync_queued = self.app.schedule_pending_crash_sync()
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "settings": updated,
+                    "terms": {
+                        "accepted": bool(updated.get("termsAccepted", False)),
+                        "acceptedAt": str(updated.get("termsAcceptedAt") or ""),
+                        "version": str(updated.get("termsVersion") or TERMS_VERSION),
+                        "currentVersion": TERMS_VERSION,
+                        "text": load_terms_text(),
+                    },
+                    "syncScheduled": sync_queued,
+                },
+            )
+            return
+
         # ── Privacy-Safe Crash Reports & GitHub Feedback ───────────────────
         if path == "/api/support/crashes":
             rec = self.app.crashes.record_crash(
@@ -1229,10 +1357,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
     # ── Dedicated Handler Helpers ──────────────────────────────────────────
 
     def _installed_cli_ids(self) -> list[str]:
-        try:
-            return [p["id"] for p in self.app.platforms.list_platforms() if p.get("installed")]
-        except Exception:
-            return []
+        return self.app.installed_cli_ids()
 
     def _schedule_crash_submit(self, rec: dict[str, Any] | None) -> bool:
         if not rec or not rec.get("id"):
@@ -1646,8 +1771,13 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     bind_host = host or str(settings["host"])
     bind_port = int(port or settings["port"])
     app = HellGateApp(paths=paths)
+    install_exception_hooks(
+        lambda: (app.crashes, app.installed_cli_ids()),
+        source="server",
+    )
     app.focus.start_background_loop()
     app.start_failover_loop()
+    app.start_crash_sync_loop()
     srv, _ = create_server(bind_host, bind_port, app=app)
     print(f"Hell'sGate listening at http://{bind_host}:{bind_port}")
     try:
@@ -1655,5 +1785,6 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     except KeyboardInterrupt:
         pass
     finally:
+        app.stop_crash_sync_loop()
         app.stop_failover_loop()
         srv.server_close()

@@ -11,11 +11,12 @@ from typing import Any
 
 from . import __version__
 from .commands import _has_real_cmd
-from .config import load_settings, resolve_paths
+from .config import TERMS_VERSION, accept_terms, load_settings, resolve_paths
 from .migrate import migrate_gate_studio
 from .plugins import scaffold_plugin, validate_plugin_dir
 from .service import ensure_service_running, install_service, uninstall_service
 from .skills import install_bundled_skills, list_bundled_skills
+from .telemetry import install_exception_hooks, load_terms_text
 from .terminal import detect_terminal
 from .webapp import find_chromium_browser, open_webapp, toggle_webapp
 
@@ -189,6 +190,15 @@ def build_parser() -> argparse.ArgumentParser:
     st_sub = s_study.add_subparsers(dest="study_cmd", required=True)
     st_sub.add_parser("list", help="List all pathways and progress")
 
+    s_terms = sub.add_parser("terms", help="View or accept Hell'sGate Terms & Conditions (anonymous crash reporting)")
+    tm_sub = s_terms.add_subparsers(dest="terms_cmd", required=True)
+    tm_sub.add_parser("show", help="Display full Terms & Conditions text")
+    tm_st = tm_sub.add_parser("status", help="Show Terms acceptance & anonymous crash reporting status")
+    tm_st.add_argument("--json", action="store_true")
+    tm_acc = tm_sub.add_parser("accept", help="Accept Terms & Conditions and enable anonymous crash reporting")
+    tm_acc.add_argument("--disable-crashes", action="store_true", help="Accept license terms while keeping crash reporting disabled")
+    tm_acc.add_argument("--json", action="store_true")
+
     return p
 
 
@@ -227,6 +237,56 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     paths = resolve_paths(args.root)
     cmd = args.cmd or "serve"
+
+    def _cli_reporter_factory():
+        from .server import HellGateApp
+
+        cli_app = HellGateApp(paths=paths)
+        return cli_app.crashes, cli_app.installed_cli_ids()
+
+    install_exception_hooks(_cli_reporter_factory, source="cli")
+
+    if cmd == "terms":
+        if args.terms_cmd == "show":
+            print(load_terms_text())
+            return 0
+        if args.terms_cmd == "status":
+            s = load_settings(paths)
+            payload = {
+                "accepted": bool(s.get("termsAccepted", False)),
+                "acceptedAt": str(s.get("termsAcceptedAt") or ""),
+                "version": str(s.get("termsVersion") or ""),
+                "currentVersion": TERMS_VERSION,
+                "crashCollectionEnabled": bool(s.get("crashCollectionEnabled", True)),
+                "autoSubmitCrashReports": bool(s.get("autoSubmitCrashReports", True)),
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                state = f"accepted (v{payload['version']} at {payload['acceptedAt']})" if payload["accepted"] else "not accepted yet"
+                print(f"Terms: {state}")
+                print(f"Anonymous crash collection: {payload['crashCollectionEnabled']}")
+                print(f"Auto-send crash reports:    {payload['autoSubmitCrashReports']}")
+            return 0
+        if args.terms_cmd == "accept":
+            enabled = not bool(getattr(args, "disable_crashes", False))
+            updated = accept_terms(paths, crash_collection_enabled=enabled, auto_submit_enabled=enabled)
+            payload = {
+                "ok": True,
+                "termsAccepted": bool(updated.get("termsAccepted", False)),
+                "termsAcceptedAt": str(updated.get("termsAcceptedAt") or ""),
+                "termsVersion": str(updated.get("termsVersion") or TERMS_VERSION),
+                "crashCollectionEnabled": bool(updated.get("crashCollectionEnabled", True)),
+                "autoSubmitCrashReports": bool(updated.get("autoSubmitCrashReports", True)),
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                print(
+                    f"Terms & Conditions v{payload['termsVersion']} accepted "
+                    f"(anonymous crash reporting: {'enabled' if enabled else 'disabled'})."
+                )
+            return 0
 
     if cmd == "serve":
         from .server import serve
@@ -540,20 +600,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Cleared {app.crashes.clear_crashes()} local crash report(s).")
             return 0
         if args.report_cmd == "preview":
-            installed = [p["id"] for p in app.platforms.list_platforms() if p.get("installed")]
             bundle = app.crashes.build_feedback_bundle(
                 kind=args.kind,
                 title=args.title,
                 crash_id=args.crash_id,
                 include_diagnostics=True,
-                installed_cli_ids=installed,
+                installed_cli_ids=app.installed_cli_ids(),
             )
             print(f"GitHub URL: {bundle['githubUrl']}\n\n{bundle['body']}")
             return 0
         if args.report_cmd == "submit":
-            installed = [p["id"] for p in app.platforms.list_platforms() if p.get("installed")]
             res = app.crashes.retry_pending_crashes(
-                installed_cli_ids=installed,
+                installed_cli_ids=app.installed_cli_ids(),
                 crash_id=args.crash_id,
                 force=bool(args.force),
             )

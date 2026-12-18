@@ -8,8 +8,9 @@ Architecture rule: every module owns **one coherent boundary**. OS adaptations (
 Hells-Gate/
 ├── pyproject.toml                 # Package metadata, console scripts (hellsgate primary + hellgate alias), Ruff/Pytest config
 ├── VERSION                        # Current release version (0.1.0)
-├── LICENSE                        # Custom Source-Available & Mandatory Attribution License (MadBoy11)
-├── NOTICE                         # Third-party & ecosystem attribution notices
+├── LICENSE                        # Apache License, Version 2.0 (Apache-2.0)
+├── NOTICE                         # Mandatory MadBoy11 attribution (Apache-2.0 Section 4(d)) & third-party notices
+├── TERMS.md                       # Installation & first-run Terms & Conditions (zero-PII crash collection + attribution)
 ├── README.md                      # Primary landing showcase, quickstart & documentation map
 ├── CHANGELOG.md                   # Chronological release and development changelog
 ├── CONTRIBUTING.md                # Contributor guide, quality gates & PR rules
@@ -24,6 +25,7 @@ Hells-Gate/
 │   ├── ISSUE_TEMPLATE/            # bug_report.yml, feature_request.yml, config.yml
 │   └── workflows/
 │       ├── ci.yml                 # 6-target OS × Python matrix (Ubuntu/macOS/Windows × 3.11/3.12)
+│       ├── crash-dedup.yml        # Automatically links and closes duplicate GitHub crash report issues
 │       ├── docs-sync.yml          # Automated Markdown relative link & media validator
 │       ├── pages.yml              # Safe GitHub Pages deployment for website/ (https://madboy11.github.io/Hells-Gate/)
 │       └── wiki-sync.yml          # Syncs docs/wiki/*.md to GitHub Wiki on push
@@ -31,8 +33,10 @@ Hells-Gate/
 ├── registry/
 │   └── community-plugins.json     # Public Community Plugin Store index (GitHub PR submissions, 5 packs)
 ├── scripts/
-│   ├── install.sh                 # Zero-dependency 1-command Linux/macOS bootstrapper (uv, Python 3.12, PATH, daemon)
-│   └── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (uv, Python 3.12, PATH, Scheduled Task)
+│   ├── install.sh                 # Zero-dependency 1-command Linux/macOS bootstrapper (Terms, uv, Python 3.12, PATH, daemon)
+│   └── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Scheduled Task)
+├── workers/
+│   └── crash-relay/               # Optional Cloudflare Worker anonymous crash intake & pre-dedup relay
 ├── website/                       # Standalone static Project Website, interactive Docs/SDK portal & Plugin Store browser
 │   ├── index.html, styles.css, app.js, .nojekyll
 │   └── assets/                    # Self-hosted IBM Plex Sans & Newsreader fonts, brand SVGs, media & community-plugins.json

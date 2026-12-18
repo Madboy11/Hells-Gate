@@ -45,7 +45,7 @@ Practical recommendations to grow the **Hell'sGate** open/source-available commu
 
 | Category | Channel Name | Type | Access / Purpose |
 |---|---|---|---|
-| **THRESHOLD · START HERE** | `#welcome-and-rules` | Text (Read-only) | Attribution license reminder, code of conduct, quick links to Website / Wiki / FAQ |
+| **THRESHOLD · START HERE** | `#welcome-and-rules` | Text (Read-only) | Apache-2.0 attribution reminder, code of conduct, quick links to Website / Wiki / FAQ |
 | | `#announcements` | Announcement (Read-only) | Major releases, breaking migration notices, community challenges |
 | | `#github-feed` | Text (Webhook) | Automatic GitHub Releases, merged PRs, and `CI` milestones via Discord GitHub Webhook |
 | | `#faq-and-quickstart` | Text (Read-only) | Pinned 1-command installers, `hellsgate doctor`, and link to [`docs/FAQ.md`](FAQ.md) |
@@ -87,7 +87,7 @@ Welcome to the official **Hell'sGate** community — built around MadBoy11's loc
 **Community Rules:**
 1. Be respectful and constructive (follow CODE_OF_CONDUCT.md).
 2. Never share API keys, OAuth tokens, refresh files, or `~/.local/share/hellgate` secrets in screenshots or logs. Always use Hell'sGate's scrubbed `hellsgate report preview`.
-3. Never distribute unverified binaries or claim rebranded builds of Hell'sGate — attribution to MadBoy11 and the repository LICENSE are mandatory.
+3. Never distribute unverified binaries or omit required author attribution — Apache License 2.0 (`LICENSE` + `NOTICE` crediting MadBoy11) applies to all redistributions and commercial/open derivatives.
 4. Search #faq-and-quickstart and Forum threads first; include `hellsgate doctor --json` when asking install questions.
 5. Tag your custom plugin posts in #plugin-store-showcase with your GitHub repository URL and permission list (`commands:contribute`, `ui:widget`, `ui:theme`).
 ```

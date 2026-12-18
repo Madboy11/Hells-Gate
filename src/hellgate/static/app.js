@@ -1039,6 +1039,9 @@ function renderAll() {
   renderSkillsSection();
   renderSupportSection();
   renderPageGuide();
+  if (STATE.terms && !STATE.terms.accepted) {
+    openTermsModal(false);
+  }
   if (!location.hash && STATE.settings && STATE.settings.rememberLastTab !== false) {
     try {
       const savedTab = localStorage.getItem("hg_last_tab");
@@ -5209,6 +5212,41 @@ function setPluginTab(tabName) {
   });
 }
 
+function openTermsModal(reviewOnly = false) {
+  const m = document.getElementById("terms-modal");
+  if (!m) return;
+  const t = (STATE && STATE.terms) || {};
+  const s = (STATE && STATE.settings) || {};
+  const bodyEl = document.getElementById("terms-modal-body");
+  const chk = document.getElementById("terms-modal-crash-chk");
+  const closeBtn = document.getElementById("btn-terms-close");
+  const stEl = document.getElementById("terms-modal-status");
+  const accBtn = document.getElementById("btn-terms-accept");
+  if (bodyEl) {
+    bodyEl.textContent = t.text || "Hell'sGate collects strictly anonymous, zero-PII crash reports sent automatically to GitHub (Madboy11/Hells-Gate). Licensed under Apache-2.0 with mandatory attribution to MadBoy11.";
+  }
+  if (chk) {
+    chk.checked = t.accepted ? (s.crashCollectionEnabled !== false && s.autoSubmitCrashReports !== false) : true;
+  }
+  const canDismiss = Boolean(reviewOnly && t.accepted);
+  if (closeBtn) closeBtn.style.display = canDismiss ? "inline-flex" : "none";
+  if (accBtn) accBtn.textContent = t.accepted ? "Update preference" : "Accept & continue";
+  if (stEl) {
+    stEl.textContent = t.accepted
+      ? `Accepted v${t.version || "1.0"}${t.acceptedAt ? " · " + t.acceptedAt : ""} · Apache-2.0`
+      : "Accept Terms & Conditions to continue · 0 PII · Apache-2.0";
+  }
+  m.style.display = "flex";
+}
+
+function closeTermsModal(force = false) {
+  const m = document.getElementById("terms-modal");
+  if (!m) return;
+  const accepted = Boolean(STATE && STATE.terms && STATE.terms.accepted);
+  if (!force && !accepted) return;
+  m.style.display = "none";
+}
+
 function openAddPluginModal(prefillSource = "") {
   const m = document.getElementById("plg-modal");
   if (!m) return;
@@ -5753,6 +5791,7 @@ function renderSupportSection() {
         submitted: ["Sent to GitHub", "pill ok"],
         duplicate: ["Linked duplicate", "pill ok"],
         queued_no_auth: ["Queued (needs relay/gh)", "pill"],
+        queued_terms: ["Awaiting Terms", "pill warn"],
         failed: ["Delivery failed", "pill warn"],
         rate_limited: ["Daily cap", "pill"],
         local: ["Local only", "pill"],
@@ -5779,8 +5818,11 @@ function renderSupportSection() {
             const r = res.result || {};
             if ((r.submitted || 0) + (r.duplicate || 0) > 0) {
               showToast("Crash report delivered to GitHub");
+            } else if ((r.queuedTerms || 0) > 0) {
+              showToast("Accept Terms & Conditions first to send crash reports", true);
+              openTermsModal(false);
             } else {
-              showToast("Queued locally — configure HTTPS relay or gh auth login to auto-send", true);
+              showToast("Queued locally — configure HTTPS relay, GITHUB_TOKEN, or gh auth login to auto-send", true);
             }
             await refreshState();
           }),
@@ -6599,6 +6641,29 @@ function wireStaticListeners() {
     const b = await previewFeedbackPayload();
     await copyCmdText(`# ${b.title}\n\n${b.body}`, "sanitized report");
   }));
+  document.getElementById("btn-open-terms")?.addEventListener("click", () => openTermsModal(true));
+  document.getElementById("btn-footer-terms")?.addEventListener("click", () => openTermsModal(true));
+  document.getElementById("btn-terms-close")?.addEventListener("click", () => closeTermsModal(false));
+  document.getElementById("terms-modal")?.addEventListener("click", ev => {
+    if (ev.target && ev.target.id === "terms-modal") closeTermsModal(false);
+  });
+  document.getElementById("btn-terms-accept")?.addEventListener("click", () => safeAction(async () => {
+    const enabled = document.getElementById("terms-modal-crash-chk")
+      ? document.getElementById("terms-modal-crash-chk").checked
+      : true;
+    const res = await apiPost("/api/terms/accept", {
+      crashCollectionEnabled: enabled,
+      autoSubmitCrashReports: enabled,
+    });
+    if (STATE && res) {
+      if (res.settings) STATE.settings = res.settings;
+      if (res.terms) STATE.terms = res.terms;
+    }
+    closeTermsModal(true);
+    showToast(enabled ? "Terms accepted — anonymous crash reporting active" : "Terms accepted — crash reporting disabled");
+    await refreshState();
+  }));
+
   document.getElementById("btn-crash-retry-all")?.addEventListener("click", () => safeAction(async () => {
     const res = await apiPost("/api/support/crashes/retry", { force: true });
     const r = res.result || {};
@@ -6607,7 +6672,7 @@ function wireStaticListeners() {
     } else if ((r.submitted || 0) + (r.duplicate || 0) > 0) {
       showToast(`Synced ${r.submitted || 0} new / ${r.duplicate || 0} existing crash report(s) to GitHub`);
     } else {
-      showToast("No relay URL or authenticated gh CLI found — reports remain scrubbed locally", true);
+      showToast("No relay URL, GITHUB_TOKEN, or authenticated gh CLI found — reports remain scrubbed locally", true);
     }
     await refreshState();
   }));
@@ -6657,7 +6722,11 @@ function wireStaticListeners() {
       const acctMod = document.getElementById("acct-modal");
       const pkgMod = document.getElementById("pkg-modal");
       const plgMod = document.getElementById("plg-modal");
-      if (plgMod && plgMod.style.display !== "none") {
+      const termsMod = document.getElementById("terms-modal");
+      if (termsMod && termsMod.style.display !== "none") {
+        ev.preventDefault();
+        closeTermsModal(false);
+      } else if (plgMod && plgMod.style.display !== "none") {
         ev.preventDefault();
         closeAddPluginModal();
       } else if (pkgMod && pkgMod.style.display !== "none") {

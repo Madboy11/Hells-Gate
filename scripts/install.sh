@@ -13,6 +13,7 @@ FROM_SOURCE=""
 AGY_MODE="auto"
 NO_OPEN=0
 NO_SERVICE=0
+ACCEPT_TERMS=0
 HOST="127.0.0.1"
 PORT="8765"
 TMP_WORK=""
@@ -31,6 +32,7 @@ Options:
   --no-agy-manager      Skip installing agy-cli-manager even if agy is found
   --no-service          Skip registering/starting OS background daemon
   --no-open             Skip opening the standalone dashboard window
+  --accept-terms        Accept Terms & Conditions non-interactively (CI/automation)
   --host <addr>         Bind host for service (default: 127.0.0.1)
   --port <port>         Bind port for service (default: 8765)
   -h, --help            Show this help message
@@ -79,6 +81,10 @@ while [ "$#" -gt 0 ]; do
       NO_SERVICE=1
       shift
       ;;
+    --accept-terms)
+      ACCEPT_TERMS=1
+      shift
+      ;;
     --host)
       [ "$#" -ge 2 ] || { echo "Missing value for --host" >&2; exit 2; }
       HOST="$2"
@@ -116,6 +122,59 @@ if ! printf '%s' "$HOST" | grep -Eq '^[A-Za-z0-9._:-]+$'; then
   echo "Invalid host: $HOST" >&2
   exit 2
 fi
+
+confirm_terms() {
+  cat <<'EOF'
+
+========================================================================
+  Hell'sGate Terms & Conditions & License Notice (v1.0)
+========================================================================
+  1. Anonymous Crash Reporting:
+     Hell'sGate collects strictly anonymous, zero-PII crash reports
+     (error type, scrubbed stack trace, app version, OS/arch, Python
+     version, and detected CLI names) and submits them automatically
+     to Madboy11/Hells-Gate on GitHub to fix and deduplicate bugs.
+     Usernames, home paths, hostnames, emails, API keys, vault notes,
+     and prompts are scrubbed automatically before saving or sending.
+     You can inspect, clear, or toggle crash reporting anytime in
+     Settings or via `hellsgate report`.
+
+  2. Open-Source License (Apache License 2.0):
+     Hell'sGate is open-source under Apache-2.0. You may use, modify,
+     redistribute, and sell original or derivative works, provided
+     you keep LICENSE, copyright notices, and the NOTICE attribution
+     to Original Author MadBoy11 (https://github.com/Madboy11/Hells-Gate)
+     intact on every redistribution or derivative display.
+========================================================================
+EOF
+
+  if [ "$ACCEPT_TERMS" -eq 1 ] || [ "${HELLGATE_ACCEPT_TERMS:-}" = "1" ] || [ "${HELLGATE_ACCEPT_TERMS:-}" = "true" ]; then
+    log_ok "Terms & Conditions accepted (--accept-terms / HELLGATE_ACCEPT_TERMS)"
+    return 0
+  fi
+
+  ans=""
+  if [ -t 0 ]; then
+    printf 'Accept Terms & Conditions (including anonymous crash reporting)? [y/N]: '
+    IFS= read -r ans || true
+  elif (: < /dev/tty) 2>/dev/null; then
+    printf 'Accept Terms & Conditions (including anonymous crash reporting)? [y/N]: ' > /dev/tty
+    IFS= read -r ans < /dev/tty || true
+  else
+    echo "Non-interactive installation requires --accept-terms (or HELLGATE_ACCEPT_TERMS=1) to accept Terms & Conditions." >&2
+    exit 1
+  fi
+
+  case "$(printf '%s' "$ans" | tr '[:upper:]' '[:lower:]')" in
+    y|yes)
+      log_ok "Terms & Conditions accepted"
+      ;;
+    *)
+      echo "Installation cancelled: Terms & Conditions must be accepted to install Hell'sGate." >&2
+      exit 1
+      ;;
+  esac
+}
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
@@ -410,11 +469,13 @@ maybe_open_dashboard() {
   "$HELLSGATE_BIN" open --no-auto-start || true
 }
 
+confirm_terms
 ensure_uv
 ensure_python
 configure_shell_path
 resolve_source
 install_hellgate_tool
+"$HELLSGATE_BIN" terms accept >/dev/null 2>&1 || true
 install_optional_agy_manager
 
 log_info "Syncing bundled AI agent skills..."

@@ -22,7 +22,7 @@ The primary command across documentation, Wiki, website, installers, and CLI hel
 ### Does Hell'sGate upload my private notes or API keys (and how do automatic crash reports work)?
 Your **vault notes, commands, prompts, and API keys** never leave your machine unless you explicitly configure a cloud AI route — Hell'sGate binds strictly to loopback (`127.0.0.1`), enforces same-origin `Origin` / `Sec-Fetch-Site` checks on mutations, and stores API keys inside your OS keyring (`secret-tool` on Linux, macOS Keychain, Windows DPAPI) with `0600` private fallback.
 
-For **stability telemetry**, Hell'sGate automatically captures **0-PII anonymized crash traces** (`crashCollectionEnabled: true` & `autoSubmitCrashReports: true` by default — both one-click toggleable in **Settings**). Before saving or sending, `telemetry.py` scrubs usernames, home directories (`~`), hostnames, emails, Bearer headers, query secrets, and API keys (`AIza`, `sk-`, `ghp_`). Reports are deduplicated by stack fingerprint and sent automatically in the background via a configured HTTPS crash collector relay (`crashRelayUrl`) or an authenticated local `gh` CLI session (or held as `queued_no_auth` locally if neither is configured).
+For **stability telemetry**, Hell'sGate obtains acceptance of [`TERMS.md`](../TERMS.md) during installation (or on first launch for manual `pip`/`uv` installs) and automatically captures **0-PII anonymized crash traces** (`crashCollectionEnabled: true` & `autoSubmitCrashReports: true` by default — both one-click toggleable in **Settings**). Before saving or sending, `telemetry.py` scrubs usernames, home directories (`~`), hostnames, emails, Bearer headers, query secrets, and API keys (`AIza`, `sk-`, `ghp_`). Reports deduplicate locally by stack fingerprint, auto-submit without user interaction via a configured HTTPS crash collector relay (`workers/crash-relay/`), `GITHUB_TOKEN`/`GH_TOKEN`, or authenticated `gh` CLI, and duplicate GitHub issues are automatically consolidated and closed by `.github/workflows/crash-dedup.yml`.
 
 ### Which operating systems and Linux compositors are supported?
 - **Linux (Wayland & X11):** `systemd --user` service, Brave/Chrome/Chromium/Edge `--app=` standalone mode with `hellsgate toggle` (`Alt+Space` recommended on Hyprland), `kitty` / `ghostty` / `alacritty` / `wezterm` / `foot` / GNOME Terminal / Konsole / `xterm`, plus optional Waybar/Ryoku focus bar sync.
@@ -102,10 +102,10 @@ Register any local folder in **Notes & Inbox** (`#vaults`). Hell'sGate indexes M
 
 ## 5. Community, Licensing & Support
 
-### Can I fork Hell'sGate or publish modified versions?
-Under the **Hell'sGate Source-Available & Attribution License** ([`LICENSE`](../LICENSE) + [`NOTICE`](../NOTICE)):
-- You may use, study, and customize Hell'sGate freely for personal, academic, or internal work.
-- You may **not** rebrand or redistribute Hell'sGate under another author's name. Any permitted derivative distribution must preserve `LICENSE` and `NOTICE` verbatim and credit original author **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`) first.
+### Can I fork, modify, or commercially sell Hell'sGate?
+Yes. Hell'sGate is open-source software released under the **Apache License, Version 2.0** ([`LICENSE`](../LICENSE) + [`NOTICE`](../NOTICE)):
+- Anyone may freely use, study, modify, build upon, redistribute, and commercially sell Hell'sGate or derivative works.
+- Pursuant to **Apache-2.0 Section 4(c)–(d)** and [`NOTICE`](../NOTICE), all redistributions and derivative works MUST preserve `LICENSE`, copyright headers, and a readable copy of the attribution notice crediting **Original Work & Author: Hell'sGate by MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** in `NOTICE`, documentation, or an in-app credits display (without implying endorsement).
 
 ### How can I report a bug, suggest a feature, or support development?
 - **Bug / crash reports (zero PII):** Scrubbed crashes auto-sync to GitHub in the background when enabled (`Settings -> Auto-send scrubbed crash reports`), or click **Feedback & crash log** to inspect status, click **Sync pending to GitHub**, or file manually via [GitHub Issues](https://github.com/Madboy11/Hells-Gate/issues/new/choose).

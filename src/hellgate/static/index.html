@@ -1318,7 +1318,10 @@
             <h2>Support, sanitized crash reports &amp; GitHub feedback</h2>
             <p class="card-desc" style="margin-bottom:0;">Usernames, home directories, emails, API keys, and vault contents are stripped automatically before preview or submission</p>
           </div>
-          <span class="pill" id="support-privacy-pill">0 PII policy</span>
+          <div class="row-actions">
+            <button type="button" class="btn sm" id="btn-open-terms">Terms &amp; Apache-2.0</button>
+            <span class="pill" id="support-privacy-pill">0 PII policy</span>
+          </div>
         </div>
 
         <div class="form-grid">
@@ -1376,6 +1379,10 @@
     <footer class="app-footer" id="app-footer" aria-label="Project footer">
       <div class="app-footer-meta">
         <span>Built by <strong>MadBoy11</strong></span>
+        <span aria-hidden="true">&middot;</span>
+        <span class="count-mono" style="font-size:11px;">Apache-2.0</span>
+        <span aria-hidden="true">&middot;</span>
+        <button type="button" class="app-footer-text-link app-footer-btn" id="btn-footer-terms">Terms &amp; Privacy</button>
         <span aria-hidden="true">&middot;</span>
         <a class="app-footer-text-link" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
         <span aria-hidden="true">&middot;</span>
@@ -1511,6 +1518,26 @@
     <div class="modal-foot">
       <span class="count-mono" id="plg-modal-status" style="flex:1;min-width:0;">Zero secrets shared with plugins</span>
       <button type="button" class="btn accent" id="btn-plg-install-submit">Validate &amp; install</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="terms-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title">
+  <div class="modal-card acct-modal-card">
+    <div class="card-head" style="margin-bottom:10px;align-items:flex-start;flex-wrap:nowrap;">
+      <div style="flex:1;min-width:0;">
+        <h2 id="terms-modal-title">Terms &amp; Conditions — Anonymous Crash Reporting &amp; License</h2>
+        <p class="card-desc" id="terms-modal-sub" style="margin-bottom:0;">Required once for manual package installs (installers confirm during setup). Licensed under Apache-2.0 with attribution to MadBoy11.</p>
+      </div>
+      <button type="button" class="btn sm" id="btn-terms-close" style="flex-shrink:0;display:none;">Close</button>
+    </div>
+    <pre class="log-view terms-doc-view" id="terms-modal-body"></pre>
+    <div class="check-row" style="margin-top:10px;">
+      <label><input type="checkbox" id="terms-modal-crash-chk" checked> Collect and automatically send strictly anonymous, zero-PII crash reports to GitHub (<span class="count-mono">Madboy11/Hells-Gate</span>)</label>
+    </div>
+    <div class="modal-foot">
+      <span class="count-mono" id="terms-modal-status" style="flex:1;min-width:0;">0 PII · Apache-2.0 · MadBoy11 attribution preserved</span>
+      <button type="button" class="btn accent" id="btn-terms-accept">Accept &amp; continue</button>
     </div>
   </div>
 </div>

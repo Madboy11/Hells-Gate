@@ -46,4 +46,4 @@ The Hell'sGate mark evolves directly from the split threshold door on the launch
 - **Minimum size:** `16 × 16 px` for the standalone portal symbol; `140 px` wide for horizontal lockups (use stacked or standalone symbol in tight spaces).
 - **Color discipline:** Keep the left pylon chalk white (`#EFEAE4` dark / `#121010` light) and the right pylon Ember orange (`#EA622C`) on all brand-primary surfaces. Never apply rainbow gradients, drop shadows, blurs, or rotated skews to the symbol.
 - **Typography:** Self-hosted `Newsreader` (`--display`) for editorial titles paired with `IBM Plex Sans` (`--sans`) for studio UI and `JetBrains Mono` / monospace fallbacks (`--mono`) for paths, metrics, and commands (`SIL OFL 1.1` subsets bundled in `src/hellgate/static/fonts/`).
-- **Source attribution:** Redistributed modifications or derivative UI themes must retain attribution to **MadBoy11** and the full `LICENSE` notice.
+- **Source attribution:** Redistributed modifications, commercial offerings, or derivative UI themes must retain attribution to **MadBoy11** (`NOTICE`) and the full `LICENSE` (Apache-2.0) text.

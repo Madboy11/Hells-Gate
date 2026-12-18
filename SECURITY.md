@@ -25,4 +25,4 @@ Full technical controls live in [`docs/SECURITY.md`](docs/SECURITY.md). In brief
 - **Masked Secret Storage:** External API keys live in OS keychains (`secret-tool`, macOS `security`, Windows DPAPI) or `0600` private storage and are never exposed unmasked over HTTP or UI telemetry.
 - **Zero-Trust Plugin Sandbox:** Community plugins remain disabled until SHA-256 trust-pinned, pass AST scanning, and run via `python -I` (`PYTHONNOUSERSITE=1`) with stripped environment variables.
 - **Path Traversal & Shell Safety:** `/api/note` verifies `realpath` containment inside registered workspaces, and subprocess wrappers execute with `shell=False`.
-- **Zero-PII Feedback:** Crash dumps scrub usernames, home paths, email addresses, tokens, and API secrets before local display or optional user-triggered GitHub submission.
+- **Zero-PII Telemetry & Consent:** Crash dumps strip usernames, home paths, email addresses, tokens, and API secrets before local storage or automatic zero-interaction GitHub submission (accepted during installation via [`TERMS.md`](TERMS.md), toggleable anytime in **Settings**).

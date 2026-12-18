@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Cross-platform personal command dashboard, Study & AI Pathway builder, multi-platform agent account orchestrator, and external API key router."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "LicenseRef-HellGate-Attribution"
-license-files = ["LICENSE"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "TERMS.md"]
 authors = [
   { name = "MadBoy11" }
 ]
@@ -39,7 +39,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-hellgate = ["data/*.json", "data/plugin_packs/*/*", "static/*", "static/brand/*", "static/fonts/*", "skills/*", "skills/*/*", "skills/*/*/*"]
+hellgate = ["data/*.json", "data/*.md", "data/plugin_packs/*/*", "static/*", "static/brand/*", "static/fonts/*", "skills/*", "skills/*/*", "skills/*/*/*"]
 
 [tool.ruff]
 line-length = 120

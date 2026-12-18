@@ -209,13 +209,7 @@ def _extract_from_gtk_css(path: Path, label: str) -> dict[str, Any] | None:
     }
 
 
-def _extract_from_m3_json(path: Path, label: str) -> dict[str, Any] | None:
-    if not path.is_file():
-        return None
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+def _extract_from_m3_mapping(raw: dict[str, Any], label: str) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
     colors = raw.get("colors") if isinstance(raw.get("colors"), dict) else raw
@@ -234,21 +228,83 @@ def _extract_from_m3_json(path: Path, label: str) -> dict[str, Any] | None:
                 return rgb
         return None
 
-    accent = _pick("primary", "accent", "color4", "color1")
+    accent = _pick("primary", "mPrimary", "accent", "color4", "color1")
     if accent is None:
         return None
     return {
         "source": label,
         "accent": accent,
-        "accentFg": _pick("onPrimary", "on_primary"),
+        "accentFg": _pick("onPrimary", "mOnPrimary", "on_primary"),
         "bgDeep": _pick("surfaceContainerLowest", "surface_container_lowest"),
-        "bg": _pick("background", "surface", "color0"),
+        "bg": _pick("background", "surface", "mSurface", "color0"),
         "surface": _pick("surfaceContainerLow", "surface_container_low"),
         "surface2": _pick("surfaceContainer", "surface_container"),
-        "surface3": _pick("surfaceContainerHigh", "surface_container_high"),
-        "text": _pick("onSurface", "on_surface", "foreground", "color7"),
-        "border": _pick("outlineVariant", "outline_variant", "outline"),
+        "surface3": _pick("surfaceContainerHigh", "surface_container_high", "surfaceVariant", "mSurfaceVariant"),
+        "text": _pick("onSurface", "mOnSurface", "on_surface", "foreground", "color7"),
+        "border": _pick("outlineVariant", "outline_variant", "outline", "mOutline"),
     }
+
+
+def _extract_from_m3_json(path: Path, label: str) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return _extract_from_m3_mapping(raw, label)
+
+
+def _read_json_dict(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def _extract_from_ryoku_shell(cfg: Path) -> dict[str, Any] | None:
+    """Resolve Ryoku v2.0+ shell theme policy (signature or fixed themePalette) before wallpaper CSS/JSON."""
+    ryoku_dir = cfg / "ryoku"
+    shell = _read_json_dict(ryoku_dir / "shell.json")
+    ryogami = _read_json_dict(ryoku_dir / "ryogami.json")
+    if not shell and not ryogami:
+        return None
+
+    shell_theme = shell.get("theme") if isinstance(shell.get("theme"), dict) else {}
+    ryogami_theme = ryogami.get("theme") if isinstance(ryogami.get("theme"), dict) else {}
+    colours = str(shell_theme.get("colours") or "").strip().lower()
+    policy = str(ryogami_theme.get("policy") or "").strip().lower()
+    contrast = str(shell_theme.get("contrast") or "standard").strip().lower()
+    theme_palette = shell.get("themePalette")
+
+    if policy == "wallpaper" or (not policy and colours == "wallpaper" and not isinstance(theme_palette, dict)):
+        return None
+
+    if policy != "ryoku" and colours != "ryoku" and isinstance(theme_palette, dict) and theme_palette:
+        hit = _extract_from_m3_mapping(theme_palette, "Ryoku Shell Fixed Scheme (~/.config/ryoku/shell.json)")
+        if hit:
+            return hit
+
+    if policy == "ryoku" or (not policy and colours == "ryoku"):
+        high = contrast == "high"
+        return {
+            "source": "Ryoku Lithic Signature (~/.config/ryoku/shell.json)",
+            "accent": (206, 94, 50),
+            "accentFg": (0, 0, 0),
+            "bgDeep": (0, 0, 0),
+            "bg": (0, 0, 0),
+            "surface": (31, 29, 28) if high else (22, 21, 20),
+            "surface2": (37, 35, 33) if high else (27, 25, 24),
+            "surface3": (46, 44, 42) if high else (35, 33, 31),
+            "text": (230, 220, 210) if high else (205, 196, 186),
+            "text2": (205, 196, 186) if high else (176, 169, 160),
+            "border": (87, 84, 80) if high else (70, 67, 63),
+        }
+
+    return None
 
 
 def _extract_from_matugen_obsidian(path: Path) -> dict[str, Any] | None:
@@ -594,6 +650,10 @@ def _extract_from_windows() -> dict[str, Any] | None:
 
 
 def _detect_linux_palette(cfg: Path, cache: Path) -> dict[str, Any] | None:
+    ryoku_shell = _extract_from_ryoku_shell(cfg)
+    if ryoku_shell:
+        return ryoku_shell
+
     gtk4_path = cfg / "gtk-4.0" / "gtk.css"
     m3_ryoku_path = cache / "ryoku" / "colors.json"
     m3_matugen_path = cfg / "matugen" / "colors.json"

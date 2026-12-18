@@ -248,7 +248,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                 "heading": "Settings, Interactive Tour & Zero-PII Crash Vault (#settings)",
                 "media": {"src": "assets/media/settings-sdk.png", "alt": "Settings view showing runtime toggles, isolated webapp toggle, bundled skills sync, and anonymized feedback controls"},
                 "paragraphs": [
-                    "Configure bind host/port, isolated webapp browser toggle, `Ask launch folder before every Launch`, `Share main history`, `Auto-reclaim Pro/default AGY account on reset`, custom Plugin Registry / Crash Relay URLs, replayable Split-Portal opening animation, guided page walkthrough reset, 1-click skills sync, and automatic zero-PII crash reporting (`CrashReporter`).",
+                    "Configure bind host/port, isolated webapp browser toggle, `Ask launch folder before every Launch`, `Share main history`, `Auto-reclaim Pro/default AGY account on reset`, custom Plugin Registry / Crash Relay URLs, replayable Split-Portal opening animation, guided page walkthrough reset, 1-click skills sync, Terms & Conditions status, and automatic zero-PII crash reporting (`CrashReporter`).",
                 ],
             },
         ],
@@ -495,9 +495,9 @@ DOC_PAGES: list[dict[str, Any]] = [
             },
             {
                 "id": "zero-pii-telemetry",
-                "heading": "Zero-PII crash scrubbing policy",
+                "heading": "Zero-PII crash scrubbing, Terms & automatic GitHub deduplication",
                 "paragraphs": [
-                    "Crash reports automatically strip OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefixes (`AIza...`, `sk-...`, `ghp_...`) before persisting (`telemetry.py`). When `autoSubmitCrashReports` is enabled (default, toggleable in **Settings**), crashes deduplicate by `compute_fingerprint()` (capped at `10/24h`) and auto-submit in the background via a configured HTTPS relay (`crashRelayUrl`) or authenticated `gh` CLI (`queued_no_auth` locally if neither is configured).",
+                    "Installers (`install.sh` / `install.ps1`) and the first-run modal confirm `TERMS.md` disclosing anonymous zero-PII crash reporting and Apache-2.0 attribution. Crash reports automatically strip OS usernames, `/home/<user>` / `/Users/<user>` / `C:\\Users\\<user>` paths, hostnames, email addresses, query tokens, Bearer headers, and key prefixes (`AIza...`, `sk-...`, `ghp_...`) before persisting (`telemetry.py`). Once accepted, crashes deduplicate by `compute_fingerprint()` (capped at `10/24h`) and auto-submit without user interaction via a configured HTTPS relay (`workers/crash-relay/`), `GITHUB_TOKEN`/`GH_TOKEN`, or authenticated `gh` CLI — while `.github/workflows/crash-dedup.yml` automatically consolidates and closes duplicate GitHub issues.",
                 ],
             },
         ],
@@ -528,7 +528,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                         ["`cmd ...`", "`[query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--packages] [--pkg ...] [--json]`", "Queries `276` commands & `144` multi-stage package playbooks"],
                         ["`plugin ...`", "`list|store [--refresh]|install|remove|init|validate [--no-probe]|enable|disable`", "Manages Store packs, scaffolds extensions & pins SHA-256 trust digests"],
                         ["`skills ...`", "`list|install [--target auto|all|agents|gemini|claude|codex|opencode|<dir>] [--force]`", "Installs the `7` bundled AI skills safely into agent directories"],
-                        ["`key ...` / `study` / `report`", "`key {list,add,delete}` · `study list` · `report {list,clear,preview,submit}`", "Secure stdin API keys (`getpass`), study progress summary & 0-PII issue sync"],
+                        ["`key` / `study` / `report` / `terms`", "`key {list,add,delete}` · `study list` · `report {list,clear,preview,submit}` · `terms {show,status,accept}`", "Secure stdin API keys, study summary, 0-PII issue sync & Terms acceptance"],
                     ],
                 },
             },
@@ -542,7 +542,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                         ["Study Hub", "`GET /api/study/pathways`, `POST /api/study/pathways/{generate,save}`, `POST /api/study/topic/toggle`, `POST /api/tutor`, `POST /api/generate-pyq`, `POST /api/check-solution`"],
                         ["Agents, Failover & Keys", "`GET /api/platforms`, `GET/POST /api/agy`, `POST /api/agents/failover`, `POST /api/platforms/{connect,disconnect,add,auth,import,run,remove,share-history}`, `GET/POST /api/keys`, `GET/POST /api/routing`"],
                         ["Vaults, Graph & Commands", "`GET/POST /api/workspaces`, `GET /api/note`, `GET /api/graph`, `POST /api/{yt-transcript,clip-youtube,convert-raw,polish-drafts}`, `GET/POST /api/commands`"],
-                        ["Plugins, Skills & Support", "`GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,validate,init,install,remove}`, `GET/POST /api/skills/install`, `GET/POST /api/settings`, `POST /api/support/crashes{/retry,/delete,/clear}`, `POST /api/support/feedback/{preview,submit}`"],
+                        ["Plugins, Skills & Support", "`GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,validate,init,install,remove}`, `GET/POST /api/skills/install`, `GET/POST /api/settings`, `GET /api/terms`, `POST /api/terms/accept`, `POST /api/support/crashes{/retry,/delete,/clear}`, `POST /api/support/feedback/{preview,submit}`"],
                     ],
                 },
             },

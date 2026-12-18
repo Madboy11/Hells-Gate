@@ -22,12 +22,15 @@ Hell'sGate is designed as a **local-first, zero-cloud control studio**. This doc
 
 ---
 
-## 3. Privacy-First Crash Collection & Automatic GitHub Reporting
+## 3. Privacy-First Crash Collection, Terms & Automatic GitHub Reporting
+- **Installation & First-Run Consent (`TERMS.md`, `termsAccepted`):** Both bootstrap installers (`scripts/install.sh`, `scripts/install.ps1`) and the first-run dashboard modal present [`TERMS.md`](../TERMS.md) disclosing anonymous zero-PII crash collection and Apache-2.0 attribution before enabling automatic external transmission.
 - **Zero-PII Scrubbing Before Persist/Send (`telemetry.py`):** Strips OS usernames, home directory paths (`/home/<user>`, `/Users/<user>`, `C:\Users\<user>` -> `~`), hostnames, email addresses, query tokens, Bearer headers, and provider keys (`AIza...`, `sk-...`, `ghp_...`). Vault note contents, prompts, and key stores are never included.
-- **Anonymous Auto-Submit & Fingerprint Deduplication:** When **Capture anonymized crash traces** (`crashCollectionEnabled`) and **Auto-send scrubbed crash reports to GitHub** (`autoSubmitCrashReports`) are enabled (both on by default, toggleable in **Settings**), Hell'sGate computes a deterministic stack fingerprint (`compute_fingerprint`), deduplicates against previously sent/open issues, enforces a `10/24h` daily cap, and reports automatically in the background via either:
-  1. A configured HTTPS collector relay (`crashRelayUrl` / `HELLGATE_CRASH_RELAY_URL`, holding server-side GitHub credentials), **or**
-  2. Local authenticated `gh` CLI (`gh issue create -R Madboy11/Hells-Gate` after verifying `gh auth status`).
-- **No Embedded GitHub Tokens:** Hell'sGate never ships or hardcodes a GitHub PAT inside client code. When neither a collector relay nor authenticated `gh` exists on the machine, scrubbed reports stay local with status `queued_no_auth` until synced or submitted via **Open on GitHub**.
+- **Anonymous Auto-Submit & Fingerprint Deduplication:** Once Terms are accepted (`termsAccepted: true`, plus `crashCollectionEnabled: true` & `autoSubmitCrashReports: true`), Hell'sGate captures unhandled HTTP, frontend, CLI, and thread crashes (`install_exception_hooks`), computes a deterministic stack fingerprint (`compute_fingerprint`), deduplicates locally and on GitHub, enforces a `10/24h` daily cap, and reports automatically in the background via:
+  1. A configured HTTPS collector relay (`crashRelayUrl` / `HELLGATE_CRASH_RELAY_URL`, deployable from [`workers/crash-relay/`](../workers/crash-relay/README.md)),
+  2. Direct GitHub REST API (`GITHUB_TOKEN` / `GH_TOKEN` env var if present), **or**
+  3. Local authenticated `gh` CLI (`gh issue create -R Madboy11/Hells-Gate`).
+- **Automatic Duplicate Issue Closure (`.github/workflows/crash-dedup.yml`):** Any duplicate crash issue opened on GitHub with a matching `hellsgate-fingerprint` or normalized error signature is automatically linked onto the original open issue, labeled `duplicate`, and closed.
+- **No Embedded GitHub Tokens:** Hell'sGate never ships or hardcodes a GitHub PAT inside client code. When neither a collector relay, token env var, nor authenticated `gh` exists on the machine, scrubbed reports queue locally (`queued_no_auth`) and retry automatically via `start_crash_sync_loop()`.
 
 ---
 

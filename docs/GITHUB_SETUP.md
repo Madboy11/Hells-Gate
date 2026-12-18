@@ -34,48 +34,17 @@ Hell'sGate already includes `.github/ISSUE_TEMPLATE/`:
 - `feature_request.yml` (adds label `enhancement`)
 - `config.yml` (links community developers to `docs/PLUGIN_SDK.md`)
 
-On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these three labels exist so Hell'sGate's **Open on GitHub** / **`gh issue create`** actions attach labels cleanly:
+On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these labels exist so Hell'sGate's **Open on GitHub**, **`gh issue create`**, and `.github/workflows/crash-dedup.yml` attach labels cleanly:
 - `bug` (built-in)
 - `enhancement` (built-in)
+- `duplicate` (built-in)
 - `feedback` (`#EA622C` — click **New label** if missing!)
+- `auto-crash` (`#D97706` — optional label attached automatically by crash relay / REST submissions)
 
-> **Privacy & Automatic Reporting Reminder:** Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before saving or sending. When `autoSubmitCrashReports` is enabled (default), crashes deduplicate by fingerprint (`compute_fingerprint`) and auto-submit via `gh` CLI (if `gh auth status` succeeds) or an optional HTTPS collector relay (`crashRelayUrl` / `HELLGATE_CRASH_RELAY_URL`) — **never** by embedding a GitHub token inside shipped client code.
+> **Privacy, Terms & Automatic Deduplication Reminder:** Users confirm [`TERMS.md`](../TERMS.md) during installation (`install.sh` / `install.ps1`) or on first launch. Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before saving or sending. Crashes deduplicate by fingerprint (`compute_fingerprint`), auto-submit via the HTTPS relay (`workers/crash-relay/`), `GITHUB_TOKEN`/`GH_TOKEN`, or `gh` CLI — **never** by embedding a GitHub token inside shipped client code — and `.github/workflows/crash-dedup.yml` automatically consolidates and closes any duplicate crash issues opened on GitHub.
 
-### Optional: Zero-Auth Public Crash Relay (Cloudflare Worker)
-Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), maintainers collecting anonymous crashes from users **without** local `gh` auth can deploy a free HTTPS Cloudflare Worker with a repo-scoped secret (`GITHUB_TOKEN` stored strictly in Cloudflare Worker Secrets, never in git):
-
-```javascript
-export default {
-  async fetch(request, env) {
-    if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
-    const data = await request.json();
-    const fp = String(data.fingerprint || "").replace(/[^a-f0-9]/gi, "").slice(0, 12);
-    const title = String(data.title || "[Auto-Crash] Report").slice(0, 140);
-    const body = String(data.body || "").slice(0, 3600);
-    if (!fp || !body) return Response.json({ ok: false, error: "Invalid payload" }, { status: 400 });
-
-    const headers = {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "Content-Type": "application/json",
-      "User-Agent": "HellsGate-Crash-Relay/1.0",
-    };
-    const q = encodeURIComponent(`repo:Madboy11/Hells-Gate is:issue is:open "${fp}" in:body`);
-    const existing = await fetch(`https://api.github.com/search/issues?q=${q}`, { headers }).then(r => r.json());
-    if (existing.items && existing.items.length > 0) {
-      return Response.json({ ok: true, duplicate: true, issueUrl: existing.items[0].html_url });
-    }
-    const created = await fetch("https://api.github.com/repos/Madboy11/Hells-Gate/issues", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ title, body, labels: ["bug"] }),
-    }).then(r => r.json());
-    return Response.json({ ok: true, issueUrl: created.html_url || "" });
-  },
-};
-```
-
-Set that Worker HTTPS URL in **Settings -> Advanced -> Anonymous crash collector relay URL** (or export `HELLGATE_CRASH_RELAY_URL`, or set `DEFAULT_CRASH_RELAY_URL` in `src/hellgate/telemetry.py` cleanly before tagging a release).
+### Ready-to-Deploy Zero-Auth Crash Relay (Cloudflare Worker)
+Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), a complete production Cloudflare Worker lives under [`workers/crash-relay/`](../workers/crash-relay/README.md). Deploy it in 3 commands (`npx wrangler secret put GITHUB_TOKEN` + `npx wrangler deploy`) and set `DEFAULT_CRASH_RELAY_URL` in [`src/hellgate/telemetry.py`](../src/hellgate/telemetry.py) (or export `HELLGATE_CRASH_RELAY_URL` / paste it in **Settings -> Advanced -> Anonymous crash collector relay URL**) before tagging a release.
 
 ---
 
@@ -150,5 +119,5 @@ To publish the interactive **Project Website, Docs Portal & Community Plugin Sto
 
 ## 6. Community Plugin Store & Licensing Policy
 
-- **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** first with the full license preserved.
+- **Apache License 2.0 ([`LICENSE`](../LICENSE) + [`NOTICE`](../NOTICE)):** Fully open-source software allowing anyone to use, modify, extend, redistribute, and commercially sell Hell'sGate or derivatives, provided `LICENSE`, copyright headers, and the mandatory `NOTICE` credit to **MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** are preserved across all redistributions and derivative works.
 - **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) (and syncing `website/assets/community-plugins.json`) so all Hell'sGate users see it inside **Plugins & Store** (`#plugins`, alongside the 5 bundled packs including `desktop-accent-theme`) and on the project website, or install cleanly via **`+ Add plugin`** / `hellsgate plugin install owner/repo`.

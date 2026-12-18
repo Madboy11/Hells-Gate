@@ -7,11 +7,13 @@ import os
 import sys
 import tempfile
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from typing import Any
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+TERMS_VERSION = "1.0"
 
 
 @dataclass(frozen=True)
@@ -144,6 +146,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "crashCollectionEnabled": True,
     "autoSubmitCrashReports": True,
     "crashRelayUrl": "",
+    "termsAccepted": False,
+    "termsAcceptedAt": "",
+    "termsVersion": "",
     "launchCwd": "",
     "recentLaunchCwds": [],
     "dismissedGuides": [],
@@ -180,6 +185,10 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
     base["crashCollectionEnabled"] = bool(base.get("crashCollectionEnabled", True))
     base["autoSubmitCrashReports"] = bool(base.get("autoSubmitCrashReports", True))
     base["crashRelayUrl"] = str(base.get("crashRelayUrl") or os.environ.get("HELLGATE_CRASH_RELAY_URL", "")).strip()
+    env_terms = os.environ.get("HELLGATE_ACCEPT_TERMS", "").strip().lower() in ("1", "true", "yes")
+    base["termsAccepted"] = bool(base.get("termsAccepted", False) or env_terms)
+    base["termsAcceptedAt"] = str(base.get("termsAcceptedAt") or "")
+    base["termsVersion"] = str(base.get("termsVersion") or (TERMS_VERSION if env_terms else ""))
     base["autoQuotaReclaimOnReset"] = bool(base.get("autoQuotaReclaimOnReset", True))
     try:
         raw_iv = base.get("autoQuotaCheckIntervalSec", 90)
@@ -236,6 +245,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             "webappIsolatedProfile",
             "crashCollectionEnabled",
             "autoSubmitCrashReports",
+            "termsAccepted",
             "shareAgentHistory",
             "askLaunchDirOnEveryLaunch",
             "gateIntroEnabled",
@@ -245,6 +255,8 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             "autoQuotaReclaimOnReset",
         ):
             cur[k] = bool(v)
+        elif k in ("termsAcceptedAt", "termsVersion"):
+            cur[k] = str(v or "").strip()[:48]
         elif k == "crashRelayUrl":
             u = str(v or "").strip()
             if u and not u.startswith("https://"):
@@ -263,6 +275,26 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             cur[k] = v
     atomic_write_text(paths.settings_path, json.dumps(cur, indent=2) + "\n")
     return cur
+
+
+def accept_terms(
+    paths: AppPaths,
+    *,
+    crash_collection_enabled: bool = True,
+    auto_submit_enabled: bool = True,
+) -> dict[str, Any]:
+    """Persist user acceptance of Terms & Conditions and anonymous crash reporting settings."""
+    now = datetime.now(UTC).replace(microsecond=0).isoformat()
+    return save_settings(
+        paths,
+        {
+            "termsAccepted": True,
+            "termsAcceptedAt": now,
+            "termsVersion": TERMS_VERSION,
+            "crashCollectionEnabled": bool(crash_collection_enabled),
+            "autoSubmitCrashReports": bool(crash_collection_enabled and auto_submit_enabled),
+        },
+    )
 
 
 def record_recent_launch_cwd(paths: AppPaths, cwd: str) -> dict[str, Any]:

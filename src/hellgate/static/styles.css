@@ -4553,6 +4553,23 @@ html.hg-gate-part .gate-keystone-wrap {
   }
 }
 
+.terms-doc-view {
+  max-height: 280px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  font-size: 12px;
+}
+
+.app-footer-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 @media (max-width: 760px) {
   .list-table {
     display: block;

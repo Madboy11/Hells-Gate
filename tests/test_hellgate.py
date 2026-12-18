@@ -1395,6 +1395,49 @@ class HellGateTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
+            # Case E: Ryoku v2.0+ shell signature & fixed themePalette override wallpaper GTK4/colors.json
+            (cfg_dir / "ryoku").mkdir(parents=True, exist_ok=True)
+            (cfg_dir / "ryoku" / "ryogami.json").write_text(
+                json.dumps({"theme": {"policy": "ryoku"}}),
+                encoding="utf-8",
+            )
+            (cfg_dir / "ryoku" / "shell.json").write_text(
+                json.dumps({"theme": {"colours": "ryoku", "contrast": "standard"}, "themePalette": None}),
+                encoding="utf-8",
+            )
+            ryoku_sig = self.app.plugins.collect_active_theme("full")
+            assert ryoku_sig is not None
+            self.assertIn("Ryoku Lithic Signature", ryoku_sig["source"])
+            self.assertEqual(ryoku_sig["tokens"]["--accent"], "#ce5e32")
+
+            (cfg_dir / "ryoku" / "ryogami.json").write_text(
+                json.dumps({"theme": {"policy": "fixed"}}),
+                encoding="utf-8",
+            )
+            (cfg_dir / "ryoku" / "shell.json").write_text(
+                json.dumps(
+                    {
+                        "theme": {"colours": "wallpaper", "contrast": "standard"},
+                        "themePalette": {"primary": "#e75a50", "surface": "#1b1b1b", "onSurface": "#efebdc"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            ryoku_fixed = self.app.plugins.collect_active_theme("full")
+            assert ryoku_fixed is not None
+            self.assertIn("Ryoku Shell Fixed Scheme", ryoku_fixed["source"])
+            self.assertEqual(ryoku_fixed["tokens"]["--accent"], "#e75a50")
+
+            (cfg_dir / "ryoku" / "ryogami.json").write_text(
+                json.dumps({"theme": {"policy": "wallpaper"}}),
+                encoding="utf-8",
+            )
+            ryoku_wall = self.app.plugins.collect_active_theme("full")
+            assert ryoku_wall is not None
+            self.assertIn("GTK 4 CSS", ryoku_wall["source"])
+            (cfg_dir / "ryoku" / "ryogami.json").unlink()
+            (cfg_dir / "ryoku" / "shell.json").unlink()
+
             # 5. HTTP /api/state, /api/plugins/theme-mode, /api/plugins/theme-refresh, disable & remove clean revert
             srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
             port = srv.server_address[1]
@@ -2444,8 +2487,23 @@ class HellGateTests(unittest.TestCase):
         )
         assert c1 is not None
 
-        # 4) No relay + no gh auth -> queued_no_auth cleanly without raising
-        with mock.patch("shutil.which", return_value=None):
+        # 3b) Before Terms & Conditions are accepted, crash reports queue locally as queued_terms
+        with mock.patch.dict(os.environ, {"HELLGATE_ACCEPT_TERMS": ""}, clear=False):
+            res_terms = self.app.crashes.auto_submit_crash(c1["id"], installed_cli_ids=["agy"])
+        self.assertFalse(res_terms["ok"])
+        self.assertEqual(res_terms["status"], "queued_terms")
+        self.assertEqual(self.app.crashes.get_crash(c1["id"])["submitStatus"], "queued_terms")
+
+        # Accepting Terms via config helper enables automatic submission cleanly
+        from hellgate.config import accept_terms
+
+        accept_terms(self.paths)
+        self.assertTrue(load_settings(self.paths)["termsAccepted"])
+
+        # 4) No relay + no token + no gh auth -> queued_no_auth cleanly without raising
+        with mock.patch("hellgate.telemetry.DEFAULT_CRASH_RELAY_URL", ""), \
+             mock.patch.dict(os.environ, {"HELLGATE_CRASH_RELAY_URL": "", "GITHUB_TOKEN": "", "GH_TOKEN": "", "HELLGATE_GITHUB_TOKEN": ""}, clear=False), \
+             mock.patch("shutil.which", return_value=None):
             res_no_auth = self.app.crashes.auto_submit_crash(c1["id"], installed_cli_ids=["agy"])
         self.assertFalse(res_no_auth["ok"])
         self.assertEqual(res_no_auth["status"], "queued_no_auth")
@@ -2502,8 +2560,37 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(res_dup["status"], "duplicate")
         self.assertEqual(res_dup["issueUrl"], "https://github.com/Madboy11/Hells-Gate/issues/99")
 
-        # 6) Authenticated gh CLI fallback + open issue deduplication
+        # 6) Direct GITHUB_TOKEN REST API fallback + deduplication
         save_settings(self.paths, {"crashRelayUrl": ""})
+        c_api = self.app.crashes.record_crash(
+            source="cli",
+            error_type="PermissionError",
+            message="Direct REST token test error",
+            stack="at cli.py:99",
+        )
+        assert c_api is not None
+        api_calls: list[tuple[str, str]] = []
+
+        def _fake_api_urlopen(req, timeout=10):
+            api_calls.append((req.get_method(), req.full_url))
+            if "/search/issues" in req.full_url:
+                first_search = sum(1 for _, u in api_calls if "/search/issues" in u) == 1
+                items = [] if first_search else [{"html_url": "https://github.com/Madboy11/Hells-Gate/issues/103"}]
+                return _FakeResp({"items": items})
+            if req.full_url.endswith("/issues"):
+                return _FakeResp({"html_url": "https://github.com/Madboy11/Hells-Gate/issues/103"})
+            raise AssertionError(f"Unexpected API URL: {req.full_url}")
+
+        with mock.patch("hellgate.telemetry.DEFAULT_CRASH_RELAY_URL", ""), \
+             mock.patch.dict(os.environ, {"HELLGATE_CRASH_RELAY_URL": "", "GITHUB_TOKEN": "ghp_test_token_1234567890abcdef", "GH_TOKEN": "", "HELLGATE_GITHUB_TOKEN": ""}, clear=False), \
+             mock.patch("urllib.request.urlopen", side_effect=_fake_api_urlopen):
+            res_api = self.app.crashes.auto_submit_crash(c_api["id"], installed_cli_ids=["agy"])
+        self.assertTrue(res_api["ok"])
+        self.assertEqual(res_api["status"], "submitted")
+        self.assertEqual(res_api["via"], "github-api")
+        self.assertEqual(res_api["issueUrl"], "https://github.com/Madboy11/Hells-Gate/issues/103")
+
+        # 6b) Authenticated gh CLI fallback + open issue deduplication
         c2 = self.app.crashes.record_crash(
             source="frontend",
             error_type="TypeError",
@@ -2528,7 +2615,9 @@ class HellGateTests(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, stdout="https://github.com/Madboy11/Hells-Gate/issues/105\n", stderr="")
             raise AssertionError(f"Unexpected gh command: {cmd}")
 
-        with mock.patch("shutil.which", return_value="/usr/bin/gh"), \
+        with mock.patch("hellgate.telemetry.DEFAULT_CRASH_RELAY_URL", ""), \
+             mock.patch.dict(os.environ, {"HELLGATE_CRASH_RELAY_URL": "", "GITHUB_TOKEN": "", "GH_TOKEN": "", "HELLGATE_GITHUB_TOKEN": ""}, clear=False), \
+             mock.patch("shutil.which", return_value="/usr/bin/gh"), \
              mock.patch("subprocess.run", side_effect=_fake_gh_run):
             res_gh = self.app.crashes.auto_submit_crash(c2["id"], installed_cli_ids=["agy", "opencode"])
         self.assertTrue(res_gh["ok"])
@@ -2544,7 +2633,9 @@ class HellGateTests(unittest.TestCase):
             stack="at cli.py:12",
         )
         assert c3 is not None
-        with mock.patch("shutil.which", return_value="/usr/bin/gh"), \
+        with mock.patch("hellgate.telemetry.DEFAULT_CRASH_RELAY_URL", ""), \
+             mock.patch.dict(os.environ, {"HELLGATE_CRASH_RELAY_URL": "", "GITHUB_TOKEN": "", "GH_TOKEN": "", "HELLGATE_GITHUB_TOKEN": ""}, clear=False), \
+             mock.patch("shutil.which", return_value="/usr/bin/gh"), \
              mock.patch("subprocess.run", side_effect=_fake_gh_run):
             res_gh_dup = self.app.crashes.auto_submit_crash(c3["id"])
         self.assertEqual(res_gh_dup["status"], "duplicate")
@@ -2607,7 +2698,157 @@ class HellGateTests(unittest.TestCase):
         self.assertIn('id="set-crash-autosubmit"', html)
         self.assertIn('id="set-crash-relay"', html)
         self.assertIn('id="btn-crash-retry-all"', html)
+        self.assertIn('id="terms-modal"', html)
+        self.assertIn('id="btn-terms-accept"', html)
         self.assertNotIn(".innerHTML", app_js)
+
+    def test_apache_license_terms_installers_and_github_dedup_script(self) -> None:
+        import importlib.util
+
+        from hellgate.config import load_settings
+        from hellgate.telemetry import install_exception_hooks, load_terms_text
+
+        root = Path(__file__).resolve().parents[1]
+
+        # 1) Apache License 2.0 + NOTICE mandatory attribution + pyproject.toml + TERMS.md parity
+        lic_txt = (root / "LICENSE").read_text(encoding="utf-8")
+        notice_txt = (root / "NOTICE").read_text(encoding="utf-8")
+        terms_root = (root / "TERMS.md").read_text(encoding="utf-8")
+        terms_pkg = (root / "src" / "hellgate" / "data" / "TERMS.md").read_text(encoding="utf-8")
+        pyproj = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+
+        self.assertIn("Apache License", lic_txt)
+        self.assertIn("Version 2.0, January 2004", lic_txt)
+        self.assertIn("Copyright 2026 MadBoy11", lic_txt)
+        self.assertIn("MadBoy11", notice_txt)
+        self.assertIn("Apache License 2.0", notice_txt)
+        self.assertIn("https://github.com/Madboy11/Hells-Gate", notice_txt)
+        self.assertEqual(pyproj["project"]["license"], "Apache-2.0")
+        self.assertIn("NOTICE", pyproj["project"]["license-files"])
+        self.assertIn("TERMS.md", pyproj["project"]["license-files"])
+        self.assertIn("anonymous crash reports", terms_root.lower())
+        self.assertEqual(terms_pkg, load_terms_text())
+
+        # 2) Installers enforce Terms & Conditions + support CI acceptance flags
+        install_sh = (root / "scripts" / "install.sh").read_text(encoding="utf-8")
+        install_ps1 = (root / "scripts" / "install.ps1").read_text(encoding="utf-8")
+        self.assertIn("confirm_terms", install_sh)
+        self.assertIn("--accept-terms", install_sh)
+        self.assertIn("terms accept", install_sh)
+        self.assertIn("Confirm-Terms", install_ps1)
+        self.assertIn("-AcceptTerms", install_ps1)
+        self.assertIn("terms accept", install_ps1)
+        bash = shutil.which("bash")
+        if bash:
+            chk_sh = subprocess.run([bash, "-n", str(root / "scripts" / "install.sh")], capture_output=True, text=True, check=False)
+            self.assertEqual(chk_sh.returncode, 0, chk_sh.stderr)
+
+        # 3) Cloudflare Worker relay + GitHub Actions deduplication workflow exist & parse cleanly
+        worker_js = root / "workers" / "crash-relay" / "worker.js"
+        self.assertTrue(worker_js.is_file())
+        self.assertTrue((root / ".github" / "workflows" / "crash-dedup.yml").is_file())
+        node = shutil.which("node")
+        if node:
+            chk_w = subprocess.run([node, "--check", str(worker_js)], capture_output=True, text=True, check=False)
+            self.assertEqual(chk_w.returncode, 0, chk_w.stderr)
+
+        # 4) CLI terms commands & HTTP /api/terms + /api/terms/accept
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main(["--root", str(self.root), "terms", "show"]), 0)
+            self.assertEqual(cli.main(["--root", str(self.root), "terms", "status", "--json"]), 0)
+        self.assertFalse(load_settings(self.paths)["termsAccepted"])
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/terms", timeout=5) as r:
+                t_get = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(t_get["ok"])
+            self.assertFalse(t_get["accepted"])
+            self.assertIn("Apache License", t_get["text"])
+
+            req_acc = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/terms/accept",
+                data=json.dumps({"crashCollectionEnabled": True, "autoSubmitCrashReports": True}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_acc, timeout=5) as r:
+                t_acc = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(t_acc["ok"])
+            self.assertTrue(t_acc["terms"]["accepted"])
+            self.assertTrue(load_settings(self.paths)["termsAccepted"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        # 5) Global exception hook records & submits uncaught errors cleanly (restore hooks after)
+        orig_sys_hook = sys.excepthook
+        orig_thr_hook = getattr(threading, "excepthook", None)
+        try:
+            with mock.patch.dict(os.environ, {"HELLGATE_DISABLE_AUTO_CRASH_SUBMIT": "0"}, clear=False), \
+                 mock.patch("sys.stderr", new=io.StringIO()), \
+                 mock.patch.object(self.app.crashes, "auto_submit_crash", return_value={"ok": True, "status": "submitted"}) as m_sub:
+                hooked = install_exception_hooks(lambda: (self.app.crashes, ["agy"]), source="cli", allow_in_tests=True)
+                self.assertTrue(hooked)
+                try:
+                    raise RuntimeError("Simulated uncaught crash for global hook")
+                except RuntimeError as exc:
+                    sys.excepthook(type(exc), exc, exc.__traceback__)
+                self.assertTrue(m_sub.called)
+        finally:
+            sys.excepthook = orig_sys_hook
+            if orig_thr_hook is not None and hasattr(threading, "excepthook"):
+                threading.excepthook = orig_thr_hook
+
+        # 6) GitHub duplicate crash cleanup script closes duplicates and spares non-crash issues
+        dedup_path = root / ".github" / "scripts" / "dedup_crashes.py"
+        spec = importlib.util.spec_from_file_location("dedup_crashes", dedup_path)
+        assert spec and spec.loader
+        dedup_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dedup_mod)
+
+        self.assertEqual(dedup_mod.extract_crash_dedup_key("[Auto-Crash] Test", "<!-- hellsgate-fingerprint: abcdef123456 -->"), "fp:abcdef123456")
+        self.assertIsNone(dedup_mod.extract_crash_dedup_key("[Feature] Dark theme improvements", "Please add more themes"))
+
+        fake_issues = [
+            {"id": 1001, "number": 10, "title": "[Auto-Crash] KeyError: missing", "body": "<!-- hellsgate-fingerprint: deadbeef1234 -->"},
+            {"id": 1002, "number": 11, "title": "[Feature] Add Nix pack", "body": "Normal feature issue"},
+            {"id": 1003, "number": 12, "title": "[Auto-Crash] KeyError: missing", "body": "<!-- hellsgate-fingerprint: deadbeef1234 -->"},
+            {"id": 1004, "number": 13, "title": "[Auto-Crash] ValueError: bad arg at line 12", "body": "- **Error:** `ValueError: bad arg at line 12`"},
+            {"id": 1005, "number": 14, "title": "[Auto-Crash] ValueError: bad arg at line 88", "body": "- **Error:** `ValueError: bad arg at line 88`"},
+        ]
+
+        class _FakeGH:
+            def __init__(self) -> None:
+                self.actions: list[tuple] = []
+
+            def list_open_issues(self):
+                return list(fake_issues)
+
+            def ensure_duplicate_label(self):
+                self.actions.append(("ensure_label",))
+
+            def list_comments(self, num: int):
+                return []
+
+            def add_comment(self, num: int, body: str):
+                self.actions.append(("comment", num, body))
+
+            def add_labels(self, num: int, labels: list[str]):
+                self.actions.append(("label", num, labels))
+
+            def close_as_duplicate(self, num: int, canonical_id: int):
+                self.actions.append(("close", num, canonical_id))
+
+        gh_mock = _FakeGH()
+        dedup_res = dedup_mod.deduplicate_open_issues(gh_mock)
+        self.assertEqual(dedup_res["closedCount"], 2)
+        self.assertIn(("close", 12, 1001), gh_mock.actions)
+        self.assertIn(("close", 14, 1004), gh_mock.actions)
+        self.assertFalse(any(a[0] == "close" and a[1] in (10, 11, 13) for a in gh_mock.actions))
 
 
 if __name__ == "__main__":

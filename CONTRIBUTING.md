@@ -23,7 +23,7 @@ Read these foundational docs first:
    - Never pass `shell=True` with user strings (`terminal.py`, `platforms.py`, `plugins.py`).
    - Never return raw external API keys over HTTP or write PII into crash bundles.
 4. **XSS-safe DOM UI (`unslop` craft):** Render user Markdown, Canvas cards, plugin widgets, and graph labels with pure DOM APIs (`textContent` / element builders, never `innerHTML`). Keep layouts responsive (`0` horizontal overflow at `1440px`, `920px`, and `390px`).
-5. **Attribution integrity:** Retain [`LICENSE`](LICENSE) notices and **MadBoy11** author attribution across redistributed code and derivative builds.
+5. **Attribution integrity:** Retain [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) (Apache-2.0 Section 4(d)), and **MadBoy11** author attribution across all redistributed code, commercial offerings, and derivative builds.
 
 ## Where Changes Belong
 

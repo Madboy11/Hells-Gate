@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import getpass
 import hashlib
+import importlib.resources
 import json
 import os
 import platform
@@ -18,17 +19,38 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import AppPaths, load_settings
+from .config import TERMS_VERSION, AppPaths, load_settings
 from .db import Database, utc_iso
 
 GITHUB_REPO = "Madboy11/Hells-Gate"
-DEFAULT_CRASH_RELAY_URL = ""
+DEFAULT_CRASH_RELAY_URL = "https://hellsgate-crash-relay.vanshgamer1101.workers.dev"
 MAX_AUTO_SUBMITS_PER_DAY = 10
+
+
+def load_terms_text() -> str:
+    """Load bundled Terms & Conditions text (packaged offline with fallback to repo root)."""
+    try:
+        res = importlib.resources.files("hellgate").joinpath("data", "TERMS.md")
+        txt = res.read_text(encoding="utf-8")
+        if txt.strip():
+            return txt
+    except (FileNotFoundError, ModuleNotFoundError, OSError):
+        pass
+    root_terms = Path(__file__).resolve().parents[2] / "TERMS.md"
+    if root_terms.is_file():
+        return root_terms.read_text(encoding="utf-8")
+    return (
+        "# Hell'sGate Terms & Conditions\n\n"
+        "Hell'sGate collects strictly anonymous, zero-PII crash reports to improve stability "
+        "and automatically deduplicate issues on GitHub (Madboy11/Hells-Gate).\n"
+        "Licensed under the Apache License, Version 2.0 (attribution to MadBoy11 required on redistribution).\n"
+    )
 
 _SECRET_RE = re.compile(
     r"(?:AIza[0-9A-Za-z_-]{18,}"
@@ -122,9 +144,29 @@ class CrashReporter:
         settings = load_settings(self.paths)
         return bool(settings.get("crashCollectionEnabled", True))
 
+    def has_accepted_terms(self) -> bool:
+        settings = load_settings(self.paths)
+        return bool(settings.get("termsAccepted", False))
+
     def is_auto_submit_enabled(self) -> bool:
         settings = load_settings(self.paths)
-        return bool(settings.get("crashCollectionEnabled", True) and settings.get("autoSubmitCrashReports", True))
+        return bool(
+            settings.get("termsAccepted", False)
+            and settings.get("crashCollectionEnabled", True)
+            and settings.get("autoSubmitCrashReports", True)
+        )
+
+    def delivery_capabilities(self) -> dict[str, Any]:
+        """Summarize available zero-interaction GitHub submission channels without leaking secrets."""
+        return {
+            "termsAccepted": self.has_accepted_terms(),
+            "termsVersion": TERMS_VERSION,
+            "crashCollectionEnabled": self.is_enabled(),
+            "autoSubmitEnabled": self.is_auto_submit_enabled(),
+            "relayConfigured": bool(self.resolve_relay_url()),
+            "tokenEnvAvailable": bool(self._resolve_github_token()),
+            "ghAvailable": bool(shutil.which("gh")),
+        }
 
     def resolve_relay_url(self) -> str:
         settings = load_settings(self.paths)
@@ -292,8 +334,12 @@ class CrashReporter:
             cr = self.get_crash(crash_id)
             if cr:
                 stack_snip = sanitize_text(cr["stack"], max_len=1100)
+                fp = cr.get("fingerprint") or compute_fingerprint(cr["source"], cr["errorType"], cr["message"], cr["stack"])
                 sections.append(
                     "### Attached Sanitized Crash Trace\n"
+                    f"<!-- hellsgate-fingerprint: {fp} -->\n"
+                    f"<!-- hellsgate-crash-id: {cr['id']} -->\n"
+                    f"- **Fingerprint:** `{fp}`\n"
                     f"- **Source:** `{cr['source']}`"
                     + (f" · **Tab:** `{cr['tab']}`" if cr["tab"] else "")
                     + f"\n- **Error:** `{cr['errorType']}: {cr['message']}`\n"
@@ -385,6 +431,84 @@ class CrashReporter:
         if crash_id:
             self._update_delivery_status(crash_id, "submitted", issue_url if issue_url.startswith("https://") else "")
         return {"ok": True, "issueUrl": issue_url, "title": bundle["title"], "body": bundle["body"]}
+
+    @staticmethod
+    def _resolve_github_token() -> str:
+        for env_name in ("HELLGATE_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+            tok = str(os.environ.get(env_name) or "").strip()
+            if tok:
+                return tok
+        return ""
+
+    @staticmethod
+    def _github_api_headers(token: str) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": f"HellsGate/{__version__}",
+        }
+
+    def _find_open_github_issue_via_api(self, fingerprint: str, *, token: str) -> str:
+        if not fingerprint or not token:
+            return ""
+        q = urllib.parse.quote(f'repo:{GITHUB_REPO} is:issue is:open "{fingerprint}" in:body')
+        req = urllib.request.Request(
+            f"https://api.github.com/search/issues?q={q}&per_page=1",
+            method="GET",
+            headers=self._github_api_headers(token),
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
+            items = data.get("items") or []
+            if isinstance(items, list) and items and isinstance(items[0], dict):
+                url = str(items[0].get("html_url") or "").strip()
+                return url if url.startswith("https://") else ""
+        except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError):
+            return ""
+        return ""
+
+    def _submit_via_github_api(
+        self,
+        *,
+        token: str,
+        crash: dict[str, Any],
+        bundle: dict[str, Any],
+    ) -> dict[str, Any]:
+        fp = str(crash.get("fingerprint") or "").strip()
+        existing_url = self._find_open_github_issue_via_api(fp, token=token)
+        if existing_url:
+            return {"ok": True, "duplicate": True, "issueUrl": existing_url}
+
+        payload = {
+            "title": bundle["title"],
+            "body": bundle["body"],
+            "labels": [bundle["label"], "auto-crash"],
+        }
+        headers = self._github_api_headers(token)
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/issues"
+        for attempt_labels in ([bundle["label"], "auto-crash"], [bundle["label"]], []):
+            payload["labels"] = attempt_labels
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                method="POST",
+                headers=headers,
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
+                issue_url = str(data.get("html_url") or "").strip()
+                if issue_url and not issue_url.startswith("https://"):
+                    issue_url = ""
+                return {"ok": True, "duplicate": False, "issueUrl": issue_url}
+            except urllib.error.HTTPError as exc:
+                if exc.code == 422 and attempt_labels:
+                    continue
+                raise
+        return {"ok": False, "duplicate": False, "issueUrl": ""}
 
     def _update_delivery_status(self, crash_id: str, status: str, issue_url: str = "") -> None:
         cid = (crash_id or "").strip()
@@ -505,12 +629,20 @@ class CrashReporter:
         installed_cli_ids: list[str] | None = None,
         force: bool = False,
     ) -> dict[str, Any]:
-        """Submit a scrubbed crash report automatically via HTTPS relay or authenticated gh CLI."""
+        """Submit a scrubbed crash report automatically via HTTPS relay, GitHub API token, or gh CLI."""
         cr = self.get_crash(crash_id)
         if not cr:
             return {"ok": False, "status": "missing"}
         if cr["submitStatus"] == "submitted" and not force:
             return {"ok": True, "status": "submitted", "via": "cached", "issueUrl": cr["issueUrl"]}
+        if not force and not self.has_accepted_terms():
+            if cr["submitStatus"] in ("local", "queued_no_auth", "failed"):
+                self._update_delivery_status(cr["id"], "queued_terms")
+            return {
+                "ok": False,
+                "status": "queued_terms",
+                "reason": "Accept Terms & Conditions to enable automatic anonymous crash reporting.",
+            }
         if not force and not self.is_auto_submit_enabled():
             return {"ok": False, "status": "disabled"}
 
@@ -527,7 +659,6 @@ class CrashReporter:
         title = f"[Auto-Crash] {cr['errorType']}: {cr['message'][:72]}"
         desc = (
             "Automatically captured and scrubbed crash report (0 PII / secrets redacted).\n"
-            f"- **Fingerprint:** `{fp}`\n"
             f"- **Crash ID:** `{cr['id']}`"
         )
         bundle = self.build_feedback_bundle(
@@ -539,7 +670,7 @@ class CrashReporter:
             installed_cli_ids=installed_cli_ids,
         )
 
-        relay_err = ""
+        delivery_err = ""
         relay_url = self.resolve_relay_url()
         if relay_url:
             try:
@@ -549,7 +680,19 @@ class CrashReporter:
                     self._update_delivery_status(cr["id"], st, str(r_res.get("issueUrl") or ""))
                     return {"ok": True, "status": st, "via": "relay", "issueUrl": str(r_res.get("issueUrl") or "")}
             except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
-                relay_err = sanitize_text(str(exc), max_len=160)
+                delivery_err = sanitize_text(str(exc), max_len=160)
+
+        gh_token = self._resolve_github_token()
+        if gh_token:
+            try:
+                api_res = self._submit_via_github_api(token=gh_token, crash=cr, bundle=bundle)
+                if api_res.get("ok"):
+                    st = "duplicate" if api_res.get("duplicate") else "submitted"
+                    via = "github-api-dedup" if api_res.get("duplicate") else "github-api"
+                    self._update_delivery_status(cr["id"], st, str(api_res.get("issueUrl") or ""))
+                    return {"ok": True, "status": st, "via": via, "issueUrl": str(api_res.get("issueUrl") or "")}
+            except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
+                delivery_err = sanitize_text(str(exc), max_len=160)
 
         gh = shutil.which("gh")
         if gh and self._gh_is_authenticated(gh):
@@ -571,15 +714,15 @@ class CrashReporter:
                 self._update_delivery_status(cr["id"], "failed")
                 return {"ok": False, "status": "failed", "error": sanitize_text(str(exc), max_len=160)}
 
-        if relay_err:
+        if delivery_err:
             self._update_delivery_status(cr["id"], "failed")
-            return {"ok": False, "status": "failed", "error": relay_err}
+            return {"ok": False, "status": "failed", "error": delivery_err}
 
         self._update_delivery_status(cr["id"], "queued_no_auth")
         return {
             "ok": False,
             "status": "queued_no_auth",
-            "reason": "Configure an HTTPS crash relay URL or run 'gh auth login' for automatic GitHub reporting.",
+            "reason": "Configure an HTTPS crash relay URL, GITHUB_TOKEN, or run 'gh auth login' for automatic GitHub reporting.",
         }
 
     def retry_pending_crashes(
@@ -597,13 +740,13 @@ class CrashReporter:
                 rows = conn.execute(
                     """
                     SELECT id FROM crash_reports
-                    WHERE submit_status IN ('local', 'queued_no_auth', 'failed')
+                    WHERE submit_status IN ('local', 'queued_no_auth', 'queued_terms', 'failed')
                     ORDER BY created_at DESC LIMIT 5
                     """
                 ).fetchall()
             targets = [str(r["id"]) for r in rows]
 
-        counts = {"submitted": 0, "duplicate": 0, "queuedNoAuth": 0, "failed": 0, "disabled": 0}
+        counts = {"submitted": 0, "duplicate": 0, "queuedNoAuth": 0, "queuedTerms": 0, "failed": 0, "disabled": 0}
         results: list[dict[str, Any]] = []
         for cid in targets:
             res = self.auto_submit_crash(cid, installed_cli_ids=installed_cli_ids, force=force)
@@ -615,6 +758,8 @@ class CrashReporter:
                 counts["duplicate"] += 1
             elif st == "queued_no_auth":
                 counts["queuedNoAuth"] += 1
+            elif st == "queued_terms":
+                counts["queuedTerms"] += 1
             elif st == "disabled":
                 counts["disabled"] += 1
             else:
@@ -649,3 +794,71 @@ class CrashReporter:
         t = threading.Thread(target=_worker, daemon=True, name=f"hg-crash-{cid[:12]}")
         t.start()
         return True
+
+
+_HOOK_STATE = threading.local()
+
+
+def install_exception_hooks(
+    reporter_factory: Callable[[], tuple[CrashReporter, list[str]]],
+    *,
+    source: str = "cli",
+    allow_in_tests: bool = False,
+) -> bool:
+    """Capture uncaught Python/thread exceptions globally and submit without user interaction."""
+    if not allow_in_tests and (
+        os.environ.get("PYTEST_CURRENT_TEST")
+        or os.environ.get("HELLGATE_DISABLE_AUTO_CRASH_SUBMIT") == "1"
+        or "unittest" in sys.modules
+        or "pytest" in sys.modules
+    ):
+        return False
+
+    prev_sys_hook = sys.excepthook
+    prev_thread_hook = getattr(threading, "excepthook", None)
+
+    def _capture_and_send(src: str, exc_type: type[BaseException], exc_val: BaseException | None, exc_tb: Any, *, wait_sec: float) -> None:
+        if getattr(_HOOK_STATE, "busy", False):
+            return
+        if issubclass(exc_type, (KeyboardInterrupt, SystemExit)):
+            return
+        _HOOK_STATE.busy = True
+        try:
+            reporter, clis = reporter_factory()
+            tb = "".join(traceback.format_exception(exc_type, exc_val, exc_tb))
+            rec = reporter.record_crash(
+                source=src,
+                error_type=exc_type.__name__,
+                message=str(exc_val) or exc_type.__name__,
+                stack=tb,
+            )
+            if rec and rec.get("id") and reporter.is_auto_submit_enabled():
+                done_evt = threading.Event()
+
+                def _send() -> None:
+                    with contextlib.suppress(Exception):
+                        reporter.auto_submit_crash(str(rec["id"]), installed_cli_ids=clis)
+                    done_evt.set()
+
+                th = threading.Thread(target=_send, daemon=True, name=f"hg-uncaught-{str(rec['id'])[:10]}")
+                th.start()
+                if wait_sec > 0:
+                    done_evt.wait(timeout=wait_sec)
+        except Exception:
+            pass
+        finally:
+            _HOOK_STATE.busy = False
+
+    def _sys_hook(exc_type: type[BaseException], exc_val: BaseException, exc_tb: Any) -> None:
+        _capture_and_send(source, exc_type, exc_val, exc_tb, wait_sec=3.0)
+        prev_sys_hook(exc_type, exc_val, exc_tb)
+
+    def _thread_hook(args: Any) -> None:
+        _capture_and_send(f"{source}-thread", args.exc_type, args.exc_value, args.exc_traceback, wait_sec=0.0)
+        if callable(prev_thread_hook):
+            prev_thread_hook(args)
+
+    sys.excepthook = _sys_hook
+    if hasattr(threading, "excepthook"):
+        threading.excepthook = _thread_hook
+    return True

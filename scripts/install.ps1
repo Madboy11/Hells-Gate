@@ -15,6 +15,7 @@ param(
     [switch]$NoAgyManager,
     [switch]$NoOpen,
     [switch]$NoService,
+    [switch]$AcceptTerms,
     [Alias("Host")]
     [string]$BindHost = "127.0.0.1",
     [int]$Port = 8765
@@ -48,6 +49,47 @@ if ($BindHost -notmatch '^[A-Za-z0-9._:-]+$') {
 $LocalBin = Join-Path $env:USERPROFILE ".local\bin"
 $CargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
 $env:PATH = "$LocalBin;$CargoBin;$env:PATH"
+
+function Confirm-Terms {
+    Write-Host ""
+    Write-Host "========================================================================" -ForegroundColor DarkGray
+    Write-Host "  Hell'sGate Terms & Conditions & License Notice (v1.0)" -ForegroundColor Cyan
+    Write-Host "========================================================================" -ForegroundColor DarkGray
+    Write-Host "  1. Anonymous Crash Reporting:"
+    Write-Host "     Hell'sGate collects strictly anonymous, zero-PII crash reports"
+    Write-Host "     (error type, scrubbed stack trace, app version, OS/arch, Python"
+    Write-Host "     version, and detected CLI names) and submits them automatically"
+    Write-Host "     to Madboy11/Hells-Gate on GitHub to fix and deduplicate bugs."
+    Write-Host "     Usernames, home paths, hostnames, emails, API keys, vault notes,"
+    Write-Host "     and prompts are scrubbed automatically before saving or sending."
+    Write-Host "     You can inspect, clear, or toggle crash reporting anytime in"
+    Write-Host "     Settings or via 'hellsgate report'."
+    Write-Host ""
+    Write-Host "  2. Open-Source License (Apache License 2.0):"
+    Write-Host "     Hell'sGate is open-source under Apache-2.0. You may use, modify,"
+    Write-Host "     redistribute, and sell original or derivative works, provided"
+    Write-Host "     you keep LICENSE, copyright notices, and the NOTICE attribution"
+    Write-Host "     to Original Author MadBoy11 (https://github.com/Madboy11/Hells-Gate)"
+    Write-Host "     intact on every redistribution or derivative display."
+    Write-Host "========================================================================" -ForegroundColor DarkGray
+    Write-Host ""
+
+    $envFlag = "$($env:HELLGATE_ACCEPT_TERMS)".Trim().ToLowerInvariant()
+    if ($AcceptTerms -or $envFlag -in @("1", "true", "yes")) {
+        Write-Ok "Terms & Conditions accepted (-AcceptTerms / HELLGATE_ACCEPT_TERMS)"
+        return
+    }
+
+    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
+        throw "Non-interactive installation requires -AcceptTerms (or HELLGATE_ACCEPT_TERMS=1) to accept Terms & Conditions."
+    }
+
+    $answer = (Read-Host "Accept Terms & Conditions (including anonymous crash reporting)? [y/N]").Trim().ToLowerInvariant()
+    if ($answer -notin @("y", "yes")) {
+        throw "Installation cancelled: Terms & Conditions must be accepted to install Hell'sGate."
+    }
+    Write-Ok "Terms & Conditions accepted"
+}
 
 function Ensure-Uv {
     $uvCmd = Get-Command uv -ErrorAction SilentlyContinue
@@ -198,6 +240,7 @@ function Wait-Health([string]$ClientHost, [int]$TargetPort) {
 
 $tempExtractDir = ""
 try {
+    Confirm-Terms
     $uvBin = Ensure-Uv
     $uvPythonSpec = Ensure-Python $uvBin
     Ensure-UserPath $uvBin
@@ -228,6 +271,12 @@ try {
         throw "hellsgate.exe was not found in $LocalBin after install."
     }
     Write-Ok "Installed hellsgate ($hellsgateBin)"
+
+    try {
+        & $hellsgateBin terms accept *> $null
+    } catch {
+        # Best-effort settings write
+    }
 
     $hasAgy = [bool](Get-Command agy -ErrorAction SilentlyContinue)
     if (-not $NoAgyManager -and ($WithAgyManager -or $hasAgy)) {
