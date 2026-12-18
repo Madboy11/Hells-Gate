@@ -3,8 +3,12 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 6;
 const _ipBuckets = new Map();
 
-function checkRateLimit(request) {
+async function checkRateLimit(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+  if (env && env.CRASH_LIMITER && typeof env.CRASH_LIMITER.limit === "function") {
+    const { success } = await env.CRASH_LIMITER.limit({ key: ip });
+    return Boolean(success);
+  }
   const now = Date.now();
   const prev = _ipBuckets.get(ip) || [];
   const fresh = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
@@ -51,7 +55,7 @@ function ghHeaders(token) {
     Accept: "application/vnd.github+json",
     "Content-Type": "application/json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "HellsGate-Crash-Relay/1.2",
+    "User-Agent": "HellsGate-Crash-Relay/1.3",
   };
 }
 
@@ -120,7 +124,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return Response.json({ ok: true, service: "hellsgate-crash-relay", version: "1.2" });
+      return Response.json({ ok: true, service: "hellsgate-crash-relay", version: "1.3", edgeRateLimit: Boolean(env.CRASH_LIMITER) });
     }
     if (request.method !== "POST") {
       return Response.json({ ok: false, error: "Method Not Allowed" }, { status: 405 });
@@ -134,7 +138,7 @@ export default {
       return Response.json({ ok: false, error: "Forbidden client" }, { status: 403 });
     }
 
-    if (!checkRateLimit(request)) {
+    if (!(await checkRateLimit(request, env))) {
       return Response.json(
         { ok: false, error: "Rate limit exceeded; retry shortly" },
         { status: 429, headers: { "Retry-After": "60" } },

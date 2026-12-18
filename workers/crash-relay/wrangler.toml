@@ -4,3 +4,11 @@ compatibility_date = "2025-01-01"
 
 [vars]
 GITHUB_REPO = "Madboy11/Hells-Gate"
+
+[[ratelimits]]
+name = "CRASH_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 5
+period = 60
