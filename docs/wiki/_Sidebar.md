@@ -2,6 +2,7 @@
 
 - [Home (All 8 Studio Tabs)](https://github.com/Madboy11/Hells-Gate/wiki)
 - [Getting Started & Install](https://github.com/Madboy11/Hells-Gate/wiki/Getting-Started-and-Install)
+- [FAQ](https://github.com/Madboy11/Hells-Gate/wiki/FAQ)
 - [Docs, API & Architecture](https://github.com/Madboy11/Hells-Gate/wiki/Docs-and-Architecture)
 
 **Plugins & Extensibility**
@@ -13,6 +14,7 @@
 **Project & Support**
 
 - [Project Website (GitHub Pages)](https://madboy11.github.io/Hells-Gate/)
+- [Community & Discord Guide](https://github.com/Madboy11/Hells-Gate/wiki/Community-and-Discord)
 - [Repository README](https://github.com/Madboy11/Hells-Gate/blob/main/README.md)
 - [All Guides (`docs/`)](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md)
 - [Report Issue / Feedback](https://github.com/Madboy11/Hells-Gate/issues/new/choose)

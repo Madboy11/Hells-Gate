@@ -35,6 +35,9 @@
     <path d="M8 6.5c0-1.2 1-1.5 1-2.5"/>
     <path d="M12 6.5c0-1.2 1-1.5 1-2.5"/>
   </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m6 9 6 6 6-6"/>
+  </symbol>
 </svg>
 
 <header class="site-header">
@@ -57,7 +60,9 @@
     <nav class="site-nav" id="site-nav-links" aria-label="Primary">
       <a class="nav-link" href="#architecture">Architecture</a>
       <a class="nav-link" href="#docs">Docs &amp; SDK</a>
-      <a class="nav-link" href="#store">Plugin Store</a>
+      <a class="nav-link" href="#store">Plugins</a>
+      <a class="nav-link" href="#faq">FAQ</a>
+      <a class="nav-link" href="#community">Community</a>
       <a class="nav-link" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
       <a class="nav-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a class="nav-cta" href="#hero-install-box">Install CLI</a>
@@ -241,7 +246,20 @@
       </div>
 
       <div class="docs-portal">
-        <div class="docs-nav" role="tablist" aria-orientation="vertical" aria-label="Documentation topics" id="docs-tablist"></div>
+        <aside class="docs-nav-col">
+          <div class="docs-search-wrap">
+            <label class="sr-only" for="docs-search">Filter documentation topics</label>
+            <svg class="ico store-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input
+              type="search"
+              class="docs-search-input"
+              id="docs-search"
+              placeholder="Search docs (e.g. ui:theme, failover, api)"
+              autocomplete="off"
+            >
+          </div>
+          <div class="docs-nav" role="tablist" aria-orientation="vertical" aria-label="Documentation topics" id="docs-tablist"></div>
+        </aside>
         <article class="docs-article" id="docs-panel" role="tabpanel" aria-live="polite" tabindex="0"></article>
       </div>
     </div>
@@ -282,17 +300,147 @@
 
       <div class="store-grid" id="store-grid"></div>
 
-      <div class="publish-band">
+      <section class="builder-band" id="store-builder" aria-labelledby="builder-heading">
+        <div class="builder-copy">
+          <h3 id="builder-heading">How to build and publish a Hell'sGate plugin</h3>
+          <p class="builder-lead">
+            Every extension lives in a self-contained folder using Python <code class="mono">3.11+</code> stdlib only. Create packs manually or run <code class="mono">hellsgate skills install</code> so Claude, Codex, OpenCode, or Gemini reads the bundled <code class="mono">hellsgate</code> SDK skill for you.
+          </p>
+          <ol class="builder-steps">
+            <li>
+              <strong>Scaffold starter files:</strong> Run <code class="mono">hellsgate plugin init my-pack</code> (or use in-app <strong>Plugins &amp; Store &rarr; Developer kit</strong>) to generate manifest, commands, isolated Python handler, and verification test.
+            </li>
+            <li>
+              <strong>Declare strict capabilities:</strong> Choose from <code class="mono">commands:contribute</code> (Command Dictionary items), <code class="mono">ui:widget</code> (in-app Overview cards rendered cleanly via DOM <code class="mono">textContent</code>, not desktop overlays), or <code class="mono">ui:theme</code> (13-token CSS palette overrides).
+            </li>
+            <li>
+              <strong>Audit AST &amp; pin SHA-256:</strong> Verify locally with <code class="mono">hellsgate plugin validate . --json</code>, install via <code class="mono">hellsgate plugin install .</code>, and approve trust with <code class="mono">hellsgate plugin enable my-pack</code>.
+            </li>
+            <li>
+              <strong>Publish to the Store:</strong> Push your repository with topic <code class="mono">hellgate-plugin</code> and open a Pull Request adding your pack metadata to <code class="mono">registry/community-plugins.json</code>.
+            </li>
+          </ol>
+          <div class="builder-actions">
+            <a class="btn btn-primary" href="https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit" target="_blank" rel="noopener noreferrer">
+              <span>Full SDK v1 Reference</span>
+              <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a class="btn" href="https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution" target="_blank" rel="noopener noreferrer">
+              <span>Publishing Checklist</span>
+              <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="builder-code-panel">
+          <div class="builder-tabs" role="tablist" aria-label="Starter plugin file templates" id="builder-tablist">
+            <button type="button" class="seg-btn" role="tab" aria-selected="true" data-bfile="manifest" id="btab-manifest">hellgate-plugin.json</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-bfile="python" id="btab-python">plugin.py</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-bfile="commands" id="btab-commands">commands.json</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-bfile="theme" id="btab-theme">theme.json</button>
+          </div>
+          <div class="doc-code-wrap builder-code-wrap">
+            <div class="doc-code-bar">
+              <span class="doc-code-label" id="builder-code-label">hellgate-plugin.json</span>
+              <button type="button" class="btn btn-sm" id="btn-copy-builder">Copy starter file</button>
+            </div>
+            <pre class="doc-pre"><code id="builder-code-pre"></code></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="section-pad" id="faq">
+    <div class="wrap">
+      <div class="section-head">
         <div>
-          <h3>Publish your own plugin</h3>
-          <p>
-            Scaffold with <code class="mono">hellsgate plugin init my-pack</code>, tag your repository with GitHub topic <code class="mono">hellgate-plugin</code>, and submit a Pull Request adding your entry to <code class="mono">registry/community-plugins.json</code>.
+          <h2 class="section-title">Frequently asked questions</h2>
+          <p class="section-lead">
+            Straight answers covering 1-command installation, <code class="mono">hello-hellgate-plugin</code> vs OS desktop widgets, <code class="mono">ui:theme</code> contrast guards, multi-account CLIs &amp; auto-failover, webapp container isolation, and licensing.
           </p>
         </div>
-        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution" target="_blank" rel="noopener noreferrer">
-          <span>Publishing guide</span>
+        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/blob/main/docs/FAQ.md" target="_blank" rel="noopener noreferrer">
+          <span>Markdown FAQ on GitHub</span>
           <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
         </a>
+      </div>
+
+      <div class="store-toolbar">
+        <div class="store-search-wrap">
+          <label class="sr-only" for="faq-search">Search FAQs</label>
+          <svg class="ico store-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input
+            type="search"
+            class="store-search-input"
+            id="faq-search"
+            placeholder="Search questions (e.g. desktop widget, Brave, quota, install)"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="store-filters" role="group" aria-label="Filter FAQs by category" id="faq-cat-filters">
+          <button type="button" class="filter-pill" data-faq-cat="all" aria-pressed="true">All FAQs</button>
+          <button type="button" class="filter-pill" data-faq-cat="general" aria-pressed="false">General &amp; Install</button>
+          <button type="button" class="filter-pill" data-faq-cat="plugins" aria-pressed="false">Plugins &amp; Widgets</button>
+          <button type="button" class="filter-pill" data-faq-cat="agents" aria-pressed="false">Agents &amp; Quotas</button>
+          <button type="button" class="filter-pill" data-faq-cat="webapp" aria-pressed="false">Webapp &amp; Study</button>
+          <button type="button" class="filter-pill" data-faq-cat="community" aria-pressed="false">Community &amp; License</button>
+        </div>
+      </div>
+
+      <div class="faq-list" id="faq-list"></div>
+    </div>
+  </section>
+
+  <section class="section-band" id="community">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Community, contributions, and Discord blueprint</h2>
+          <p class="section-lead">
+            Open pathways for plugin authors, Linux/macOS/Windows power users, students sharing syllabi, and maintainers — plus a complete copy-paste Discord server blueprint.
+          </p>
+        </div>
+        <a class="btn" href="https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md" target="_blank" rel="noopener noreferrer">
+          <span>Full Discord &amp; Community Kit</span>
+          <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+        </a>
+      </div>
+
+      <div class="community-grid">
+        <article class="community-card">
+          <h3>Submit Store plugins &amp; OS commands</h3>
+          <p>
+            Publish verified <code class="mono">python -I</code> packs under topic <code class="mono">hellgate-plugin</code>, PR entries into <code class="mono">registry/community-plugins.json</code>, or contribute missing <code class="mono">linux</code>, <code class="mono">macos</code>, and <code class="mono">windowsPs</code> playbooks.
+          </p>
+          <a class="text-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+            <span>Read CONTRIBUTING.md</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </article>
+
+        <article class="community-card">
+          <h3>Discord Server Blueprint &amp; GitHub Webhook</h3>
+          <p>
+            Ready-to-deploy layout with Forum support channels, Plugin Showcase, Pomodoro Voice room, Role colors, Welcome rules, and native <code class="mono">/github</code> webhook release feeds ready in 5 minutes.
+          </p>
+          <a class="text-link" href="https://github.com/Madboy11/Hells-Gate/wiki/Community-and-Discord" target="_blank" rel="noopener noreferrer">
+            <span>Open Discord Setup Wiki</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </article>
+
+        <article class="community-card">
+          <h3>Zero-PII bug triage &amp; attribution</h3>
+          <p>
+            Generate local diagnostics cleanly with <code class="mono">hellsgate doctor --json</code> and scrubbed issue drafts via <code class="mono">hellsgate report preview</code>. Free for personal &amp; internal use under MadBoy11 Attribution License.
+          </p>
+          <a class="text-link" href="https://github.com/Madboy11/Hells-Gate/issues/new/choose" target="_blank" rel="noopener noreferrer">
+            <span>Open GitHub Issues</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </article>
       </div>
     </div>
   </section>
@@ -313,7 +461,9 @@
     </div>
 
     <div class="footer-links">
+      <a class="footer-link" href="#faq">FAQ</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+      <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md" target="_blank" rel="noopener noreferrer">Community</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
       <a class="footer-link" href="https://github.com/Madboy11/Hells-Gate" target="_blank" rel="noopener noreferrer">GitHub</a>

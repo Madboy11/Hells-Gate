@@ -117,6 +117,258 @@
     ],
   };
 
+  const PACK_DETAILS = {
+    "hello-hellgate-plugin": [
+      { label: "Role", value: "Official SDK v1 starter reference (examples/hello-hellgate-plugin)" },
+      { label: "Commands", value: "1 cross-OS sample ('Quick workspace status check': git status -sb && df -h .)" },
+      { label: "Overview widget", value: "In-app card inside #overview (pathways/agents counts) — NOT a desktop overlay" },
+    ],
+    "docker-ops-pack": [
+      { label: "Commands", value: "3 cross-OS playbooks: compact docker ps table, compose logs -f --tail=120, safe cache/container prune" },
+      { label: "Overview widget", value: "Readiness card inside #overview with copyable container inspection commands" },
+      { label: "Install", value: "Offline-ready Store pack; pins SHA-256 on Trust & enable" },
+    ],
+    "git-worktree-flow": [
+      { label: "Commands", value: "3 cross-OS workflows: parallel git worktree add, git reflog -n 20 rescue, gh pr checkout && gh pr checks" },
+      { label: "Overview widget", value: "Parallel branch & worktree summary card inside #overview" },
+      { label: "Use case", value: "Run multiple isolated coding CLIs against sibling branches without checkout conflicts" },
+    ],
+    "hyprland-wayland-pack": [
+      { label: "Commands", value: "3 Wayland helpers: hyprctl monitors & clients JSON dump, XDG Desktop Portal restart, PipeWire/WirePlumber reload" },
+      { label: "Overview widget", value: "Live Hyprland/Wayland diagnostic quick-actions card inside #overview" },
+      { label: "Cross-OS note", value: "Audio recovery maps to systemd on Linux, coreaudiod on macOS, Audiosrv on Windows" },
+    ],
+    "desktop-accent-theme": [
+      { label: "Theme sync (ui:theme)", value: "Mirrors Linux GTK4/Matugen/GTK3/Waybar/Hypr/Pywal/GNOME, macOS AppleAccentColor & Windows DWM" },
+      { label: "Accessibility", value: "WCAG AA contrast clamping keeps dark backgrounds <= 0.08 luminance & button ink >= 4.5:1" },
+      { label: "Modes & widget", value: "Switch Full desktop surfaces vs Accent highlight only in #plugins + swatch badge on #overview" },
+    ],
+  };
+
+  const BUILDER_FILES = {
+    manifest: {
+      label: "hellgate-plugin.json",
+      code: [
+        "{",
+        '  "schemaVersion": 1,',
+        '  "id": "my-dev-pack",',
+        '  "name": "My Dev Pack",',
+        '  "version": "0.1.0",',
+        '  "minAppVersion": "0.1.0",',
+        '  "author": "YourGitHubHandle",',
+        '  "license": "MIT",',
+        '  "description": "Cross-OS commands, widgets, and dark themes.",',
+        '  "permissions": ["commands:contribute", "ui:widget", "ui:theme"],',
+        '  "entrypoints": {',
+        '    "python": "plugin.py",',
+        '    "commands": "commands.json",',
+        '    "theme": "theme.json"',
+        "  }",
+        "}",
+      ].join("\n"),
+    },
+    python: {
+      label: "plugin.py",
+      code: [
+        '"""Sandboxed plugin entrypoint executed via python -I."""',
+        "import json, os, sys",
+        "",
+        "def handle(req: dict) -> dict:",
+        '    action = req.get("action") or "health"',
+        '    ctx = req.get("context") or {}',
+        '    if action == "health":',
+        '        pid = os.environ.get("HELLGATE_PLUGIN_ID")',
+        '        return {"ok": True, "pluginId": pid, "version": "0.1.0"}',
+        '    if action == "widget":',
+        '        agents = str(ctx.get("connectedPlatforms", 0))',
+        "        return {",
+        '            "ok": True,',
+        '            "widget": {',
+        '                "title": "Workspace Check",',
+        '                "subtitle": "In-app #overview card via textContent",',
+        '                "badge": "v0.1.0",',
+        '                "stats": [{"label": "Agents", "value": agents}],',
+        '                "items": [{',
+        '                    "title": "Run diagnostics",',
+        '                    "detail": "Verify OS setup",',
+        '                    "command": "hellsgate doctor --json",',
+        "                }],",
+        "            },",
+        "        }",
+        '    return {"ok": False, "error": f"Unknown: {action}"}',
+        "",
+        'if __name__ == "__main__":',
+        '    req = json.loads(sys.stdin.read() or "{}")',
+        "    print(json.dumps(handle(req)))",
+      ].join("\n"),
+    },
+    commands: {
+      label: "commands.json",
+      code: [
+        "[",
+        "  {",
+        '    "id": "my-dev-pack-ports",',
+        '    "category": "DevOps Pack",',
+        '    "title": "Show listening TCP/UDP sockets",',
+        '    "summary": "List active listening ports and PIDs.",',
+        '    "linux": "ss -tulpn",',
+        '    "macos": "lsof -iTCP -sTCP:LISTEN -nP",',
+        '    "windowsPs": "Get-NetTCPConnection -State Listen",',
+        '    "windowsCmd": "netstat -ano | findstr LISTENING",',
+        '    "flags": ["-tulpn: show TCP/UDP sockets with process IDs"],',
+        '    "risk": "safe",',
+        '    "tags": ["ports", "network", "sockets"]',
+        "  }",
+        "]",
+      ].join("\n"),
+    },
+    theme: {
+      label: "theme.json",
+      code: [
+        "{",
+        '  "name": "Copper Twilight",',
+        '  "source": "Static theme.json pack",',
+        '  "tokensFull": {',
+        '    "--accent": "#38bdf8",',
+        '    "--accent-ink": "#0b1116",',
+        '    "--accent-text": "#67d3ff",',
+        '    "--accent-soft": "rgba(56, 189, 248, 0.14)",',
+        '    "--border-accent": "rgba(56, 189, 248, 0.36)",',
+        '    "--bg-deep": "#0b0e12",',
+        '    "--bg": "#10151b",',
+        '    "--surface": "#161d26",',
+        '    "--surface-2": "#1f2834",',
+        '    "--surface-3": "#273342",',
+        '    "--text": "#edf2f7",',
+        '    "--text-2": "#bac5d3",',
+        '    "--muted": "#95a3b5"',
+        "  },",
+        '  "tokensAccent": {',
+        '    "--accent": "#38bdf8",',
+        '    "--accent-ink": "#0b1116",',
+        '    "--accent-text": "#67d3ff",',
+        '    "--accent-soft": "rgba(56, 189, 248, 0.14)",',
+        '    "--border-accent": "rgba(56, 189, 248, 0.36)"',
+        "  }",
+        "}",
+      ].join("\n"),
+    },
+  };
+
+  const FAQ_ITEMS = [
+    {
+      cat: "general",
+      catLabel: "General & Install",
+      q: "Do I need Python 3.11+, uv, or a second command to start the dashboard?",
+      a: [
+        "No. Both scripts/install.sh (Linux/macOS) and scripts/install.ps1 (Windows) automatically install uv, provision managed Python 3.12 if your host Python is missing or older than 3.11, configure PATH, install hellsgate, register your background OS service, sync all 7 bundled AI skills, verify GET /api/health, and open the window.",
+        "Even after manual uv tool install or pip install, running hellsgate open or hellsgate toggle checks if the daemon is reachable and auto-starts it transparently.",
+      ],
+      code: {
+        label: "Verify installation on any OS",
+        text: "hellsgate doctor --json && hellsgate toggle",
+      },
+    },
+    {
+      cat: "general",
+      catLabel: "General & Install",
+      q: "Why is the command hellsgate instead of hellgate, and does hellgate still work?",
+      a: [
+        "The primary CLI command, installers, help output, docs, Wiki, and website use hellsgate to match Hell'sGate directly. For convenience and existing keybindings, hellgate remains packaged as an identical compatibility alias.",
+      ],
+    },
+    {
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "What is Hello Hell'sGate (hello-hellgate-plugin), and is it a desktop widget?",
+      a: [
+        "Hello Hell'sGate (hello-hellgate-plugin) is the official starter reference extension for developers learning the SDK. It contributes one cross-OS Command Dictionary entry ('Quick workspace status check') and one declarative stats card.",
+        "It is NOT an OS floating desktop or wallpaper widget. In Hell'sGate, ui:widget renders strictly as a card inside Overview (#overview -> Trusted community plugin widgets) using safe DOM textContent nodes. You can Disable or Remove it anytime inside Plugins & Store (#plugins).",
+      ],
+    },
+    {
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "Where do I browse, install, and build plugins?",
+      a: [
+        "Open Foundry -> Plugins & Store (#plugins) inside Hell'sGate (or click Open Plugins & Store -> inside Settings). Online, every curated pack plus the copy-ready SDK starter templates are displayed right above in #store.",
+        "To build your own, run hellsgate plugin init my-pack (or use the in-app Developer kit). If you run coding AI agents after hellsgate skills install, the bundled hellsgate skill automatically guides your agent through every AST and python -I constraint.",
+      ],
+    },
+    {
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "How does Desktop Accent Theme stay dark and readable across Linux, macOS, and Windows?",
+      a: [
+        "The bundled desktop-accent-theme plugin reads your Linux GTK 4, Matugen Obsidian, GTK 3, Waybar, Hyprland, Pywal, or GNOME gsettings colors (plus macOS AppleAccentColor and Windows DWM AccentColor). It clamps surface luminance at <= 0.08, enforces >= 4.5:1 button ink contrast and >= 7.0:1 primary text contrast, and lets you switch between Full desktop surfaces and Accent highlight only.",
+      ],
+    },
+    {
+      cat: "plugins",
+      catLabel: "Plugins & Widgets",
+      q: "Why do plugins install disabled and flip to tampered when files change?",
+      a: [
+        "Hell'sGate uses zero-trust SHA-256 pinning. Every newly installed pack stays disabled until you inspect its permissions and click Trust & enable (or run hellsgate plugin enable <id>). If any file changes afterward, execution stops and trustStatus becomes tampered until re-validated.",
+      ],
+    },
+    {
+      cat: "agents",
+      catLabel: "Agents & Quotas",
+      q: "Why do Claude Code or Codex show Not installed on this system?",
+      a: [
+        "Hell'sGate never fakes CLI connections. It inspects real executables on PATH (which / where.exe) or at the custom binary path you enter on that platform card, and only allows Connect & Launch when the binary exists.",
+      ],
+    },
+    {
+      cat: "agents",
+      catLabel: "Agents & Quotas",
+      q: "Do parallel accounts lose my skills, MCP servers, or conversation history?",
+      a: [
+        "No. Isolated accounts keep credentials and OAuth sessions separate while safely symlinking your shared skills, rules, and MCP configs from your primary home directory (removing an account unlinks safely without deleting shared targets). Turning on Share main history links main workspace chat history across parallel AGY accounts.",
+      ],
+    },
+    {
+      cat: "agents",
+      catLabel: "Agents & Quotas",
+      q: "How does AGY Auto-Failover & Reset Reclaim work when a quota runs out?",
+      a: [
+        "When agy-cli-manager is installed, Hell'sGate tracks 5h & weekly quotas and exposes switchMode (auto vs manual) plus 5 candidate selection strategies (balanced, highest-short, round-robin, consume-first, soonest-reset). On exhaustion or HTTP 429, execution fails over cleanly to the next ready account, skips Keyring-locked accounts without stalling, and automatically reclaims your Pro/default account once its reset timer expires.",
+      ],
+    },
+    {
+      cat: "webapp",
+      catLabel: "Webapp & Study",
+      q: "How does Hell'sGate stop old webapp windows from restoring or Brave update popups from appearing?",
+      a: [
+        "When Chromium/Brave --app= launches share your regular Profile 1 directory, Chromium writes app windows into your main browser restore history and shows profile-wide outdated-build banners. Hell'sGate defaults to Isolated webapp browser profile (webappIsolatedProfile: true in Settings), resetting exit_type/exited_cleanly/restore_on_startup and passing crash/update-nag suppression flags automatically.",
+      ],
+    },
+    {
+      cat: "webapp",
+      catLabel: "Webapp & Study",
+      q: "Why does Study Hub start empty instead of preloading GATE CS?",
+      a: [
+        "Shared repository installs ship cleanly with zero preloaded syllabus clutter so any learner can drop their own subjects immediately using Drop Syllabus (powered by your routed CLI, external API key, or offline deterministic outline parser) with optional two-way Obsidian Markdown sync.",
+      ],
+    },
+    {
+      cat: "community",
+      catLabel: "Community & License",
+      q: "Does Hell'sGate upload my private notes, API keys, or crash reports?",
+      a: [
+        "No. The server listens on 127.0.0.1 only, keys live in OS keychains (secret-tool, macOS Keychain, Windows DPAPI), workspace access is confined via realpath prefix checks, and crash logs strip usernames, home directories, emails, tokens, and API key prefixes locally before you ever inspect or open an issue.",
+      ],
+    },
+    {
+      cat: "community",
+      catLabel: "Community & License",
+      q: "What license applies, and how is the community Discord organized?",
+      a: [
+        "Hell'sGate is released under the Attribution License (MadBoy11): free for personal, academic, and internal customization; redistributing or rebranding under another author name is prohibited, and shared derivatives must retain LICENSE + NOTICE crediting MadBoy11 first. For Forum channels, Plugin Showcases, and the copy-paste Discord Server Blueprint with native GitHub Webhooks, see docs/COMMUNITY.md.",
+      ],
+    },
+  ];
+
   const DOC_TOPICS = [
     {
       id: "quickstart",
@@ -176,6 +428,66 @@
             "hellsgate install-service syncs 7 bundled skills (hellsgate, hyprland-rice, linux-wayland-rice, self-learning, unslop, design-taste-frontend, ai-dev-pipeline) across detected agent folders.",
             "Supported skill targets include ~/.agents/skills, ~/.gemini/config/skills, ~/.claude/skills, ~/.codex/skills, and ~/.config/opencode/skills.",
             "Import existing gate-studio pathways, schedules, and Obsidian vaults idempotently via hellsgate migrate --obsidian-root \"/path/to/Obsidian Vault\".",
+          ],
+        },
+      ],
+    },
+    {
+      id: "study",
+      label: "Study Hub & Syllabi",
+      title: "Study Hub and AI Syllabus Engine",
+      summary:
+        "Start cleanly with zero preloaded clutter, turn any pasted subject outline into trackable SQLite + Markdown checklists, and practice with AI Tutor, Quiz, and Grader.",
+      sections: [
+        {
+          heading: "Clean initial seed + Drop Syllabus builder",
+          paragraphs: [
+            "Fresh installations begin with zero hardcoded subjects while preserving existing databases automatically during upgrades. Click Drop Syllabus in #study, type your subject name and paste units/chapters — Hell'sGate builds structured topics either via your routed AI agent/API key or its zero-network deterministic local parser.",
+          ],
+          bullets: [
+            "Two-way Obsidian / Markdown checklist sync: export any pathway into a workspace and toggle topics directly.",
+            "Interactive Tutor, PYQ/Quiz Generator, and Solution Grader route cleanly through your Task Routing Matrix.",
+            "Built-in interactive onboarding walkthrough teaches new users every Study Hub workflow without external docs.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "knowledge",
+      label: "Knowledge Studio & Graph",
+      title: "Obsidian Workspaces, Markdown Reader, and Live Agent Graph",
+      summary:
+        "Connect local Markdown vaults in place, browse categorized hierarchy trees, read formatted notes with clickable [[wikilinks]], and watch active AI agents on a 60fps physics graph.",
+      sections: [
+        {
+          heading: "Multi-workspace Explorer & Fullscreen Reader",
+          bullets: [
+            "Filter vault entries across All, Notes, Canvas, Logs, and Drafts without moving files out of your existing Obsidian folder.",
+            "XSS-safe DOM Markdown and .canvas visualizer supporting tables, code blocks, checklists, obsidian:// deep links, and distracted-free Fullscreen mode with a persistent file sidebar.",
+            "YouTube transcript & single-raw Agent-Memory/raw/ inbox ingestion keeps captured sources organized cleanly.",
+          ],
+        },
+        {
+          heading: "Live 60fps Knowledge & Agent File Graph",
+          paragraphs: [
+            "Inspect relationships between vault notes, running AI agent PIDs, and touched workspace files with interactive pan/zoom/drag simulation, fullscreen inspection, and chronological activity timeline pulses.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "routine",
+      label: "Routine, Habits & Chronometer",
+      title: "Weekly Routine, Habits, and 60-Tick Focus Chronometer",
+      summary:
+        "Plan Monday-through-Sunday schedules, pin urgent directives to Overview, audit logged focus minutes, and optionally bridge Pomodoro timers to Linux Waybar / Ryoku.",
+      sections: [
+        {
+          heading: "Execution workflows across #routine and #overview",
+          bullets: [
+            "Weekly Timetable with instant bulk time-slot parser (MON..SUN blocks) and live Stopwatch recording.",
+            "Pinned To-Dos surface directly inside the Overview Threshold column alongside Focus 50:00 chronometer controls.",
+            "Portable schedule-store.json export/import + optional Linux Ryoku bar state bridge inside linux_ryoku.py.",
           ],
         },
       ],
@@ -389,8 +701,12 @@
     installMode: "auto",
     shotId: "overview",
     docTopicId: "quickstart",
+    docSearch: "",
+    builderFile: "manifest",
     storeSearch: "",
     storePerm: "all",
+    faqSearch: "",
+    faqCat: "all",
     registryPlugins: FALLBACK_COMMUNITY_REGISTRY.plugins.slice(),
   };
 
@@ -632,7 +948,49 @@
       return;
     }
 
-    const tabs = DOC_TOPICS.map(function (topic) {
+    const dq = (state.docSearch || "").trim().toLowerCase();
+    const visibleTopics = DOC_TOPICS.filter(function (topic) {
+      if (!dq) {
+        return true;
+      }
+      const chunks = [topic.label, topic.title, topic.summary];
+      for (const sec of topic.sections || []) {
+        chunks.push(sec.heading || "");
+        if (Array.isArray(sec.paragraphs)) {
+          chunks.push(...sec.paragraphs);
+        }
+        if (Array.isArray(sec.bullets)) {
+          chunks.push(...sec.bullets);
+        }
+        if (sec.code && sec.code.text) {
+          chunks.push(sec.code.text);
+        }
+      }
+      return chunks.join(" ").toLowerCase().includes(dq);
+    });
+
+    if (visibleTopics.length === 0) {
+      tablist.replaceChildren(
+        el("div", {
+          style: "padding:12px;font-size:13px;color:var(--muted);",
+          textContent: "No topics match that search.",
+        })
+      );
+      panel.replaceChildren(
+        el("h3", { className: "docs-article-title", textContent: "No matching documentation" }),
+        el("p", {
+          className: "docs-article-summary",
+          textContent: "Clear the Docs search box to restore all 10 reference chapters.",
+        })
+      );
+      return;
+    }
+
+    if (!visibleTopics.some(function (t) { return t.id === state.docTopicId; })) {
+      state.docTopicId = visibleTopics[0].id;
+    }
+
+    const tabs = visibleTopics.map(function (topic) {
       const active = topic.id === state.docTopicId;
       return el(
         "button",
@@ -654,9 +1012,9 @@
     });
     tablist.replaceChildren(...tabs);
 
-    const activeTopic = DOC_TOPICS.find(function (t) {
+    const activeTopic = visibleTopics.find(function (t) {
       return t.id === state.docTopicId;
-    }) || DOC_TOPICS[0];
+    }) || visibleTopics[0];
 
     panel.setAttribute("aria-labelledby", "doc-tab-" + activeTopic.id);
 
@@ -749,8 +1107,15 @@
 
   function setupDocs() {
     const tablist = document.getElementById("docs-tablist");
+    const searchInput = document.getElementById("docs-search");
     if (!tablist) {
       return;
+    }
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        state.docSearch = searchInput.value || "";
+        renderDocs();
+      });
     }
     bindTablistKeyboard(tablist, "[data-doc-topic]", function (btn) {
       state.docTopicId = btn.dataset.docTopic;
@@ -859,6 +1224,22 @@
           )
         : null;
 
+      const details = Array.isArray(PACK_DETAILS[item.id]) ? PACK_DETAILS[item.id] : [];
+      const includesList = details.length > 0
+        ? el(
+            "ul",
+            { className: "store-includes" },
+            details.map(function (row) {
+              return el(
+                "li",
+                null,
+                el("strong", { textContent: row.label + ": " }),
+                row.value
+              );
+            })
+          )
+        : null;
+
       return el(
         "article",
         { className: "store-card", dataset: { pluginId: item.id } },
@@ -873,6 +1254,7 @@
           ),
           el("p", { className: "store-card-desc", textContent: item.description || "" })
         ),
+        includesList,
         el(
           "div",
           null,
@@ -957,12 +1339,176 @@
     }
   }
 
+  function setupBuilder() {
+    const tabsWrap = document.getElementById("builder-tablist");
+    const labelEl = document.getElementById("builder-code-label");
+    const preEl = document.getElementById("builder-code-pre");
+    const copyBtn = document.getElementById("btn-copy-builder");
+    if (!tabsWrap || !labelEl || !preEl) {
+      return;
+    }
+
+    function selectFile(key) {
+      const spec = BUILDER_FILES[key];
+      if (!spec) {
+        return;
+      }
+      state.builderFile = key;
+      labelEl.textContent = spec.label;
+      preEl.textContent = spec.code;
+      tabsWrap.querySelectorAll("[data-bfile]").forEach(function (btn) {
+        btn.setAttribute("aria-selected", btn.dataset.bfile === key ? "true" : "false");
+      });
+    }
+
+    tabsWrap.addEventListener("click", function (ev) {
+      const btn = ev.target && ev.target.closest("[data-bfile]");
+      if (btn) {
+        selectFile(btn.dataset.bfile);
+      }
+    });
+    bindTablistKeyboard(tabsWrap, "[data-bfile]", function (btn) {
+      selectFile(btn.dataset.bfile);
+    });
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        const spec = BUILDER_FILES[state.builderFile] || BUILDER_FILES.manifest;
+        copyText(spec.code, null, "Copied " + spec.label);
+      });
+    }
+    selectFile("manifest");
+  }
+
+  function renderFaqs() {
+    const listEl = document.getElementById("faq-list");
+    if (!listEl) {
+      return;
+    }
+    const q = (state.faqSearch || "").trim().toLowerCase();
+    const cat = state.faqCat || "all";
+    const filtered = FAQ_ITEMS.filter(function (item) {
+      if (cat !== "all" && item.cat !== cat) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      const hay = [item.q, item.catLabel, ...(item.a || []), item.code ? item.code.text : ""].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      const resetBtn = el("button", {
+        type: "button",
+        className: "btn",
+        textContent: "Clear FAQ filters",
+        onClick: function () {
+          state.faqSearch = "";
+          state.faqCat = "all";
+          const input = document.getElementById("faq-search");
+          if (input) {
+            input.value = "";
+          }
+          document.querySelectorAll("#faq-cat-filters [data-faq-cat]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.dataset.faqCat === "all" ? "true" : "false");
+          });
+          renderFaqs();
+        },
+      });
+      listEl.replaceChildren(
+        el(
+          "div",
+          { className: "store-empty" },
+          el("p", { textContent: "No FAQ entries match the active search or category filter." }),
+          resetBtn
+        )
+      );
+      return;
+    }
+
+    const nodes = filtered.map(function (item, idx) {
+      const answerChildren = (item.a || []).map(function (p) {
+        return el("p", { textContent: p });
+      });
+      if (item.code) {
+        answerChildren.push(
+          el(
+            "div",
+            { className: "doc-code-wrap" },
+            el(
+              "div",
+              { className: "doc-code-bar" },
+              el("span", { className: "doc-code-label", textContent: item.code.label }),
+              el("button", {
+                type: "button",
+                className: "btn btn-sm",
+                textContent: "Copy",
+                onClick: function () {
+                  copyText(item.code.text, null, "Copied command");
+                },
+              })
+            ),
+            el("pre", { className: "doc-pre" }, el("code", { textContent: item.code.text }))
+          )
+        );
+      }
+
+      const summary = el(
+        "summary",
+        { className: "faq-summary" },
+        el(
+          "div",
+          { className: "faq-q-wrap" },
+          el("span", { className: "faq-cat-pill", textContent: item.catLabel }),
+          el("span", { className: "faq-q-text", textContent: item.q })
+        ),
+        svgUse("#i-chevron", "ico faq-chevron")
+      );
+
+      return el(
+        "details",
+        { className: "faq-item", open: idx < 2 && cat === "all" && !q ? true : false },
+        summary,
+        el("div", { className: "faq-answer" }, ...answerChildren)
+      );
+    });
+
+    listEl.replaceChildren(...nodes);
+  }
+
+  function setupFaqs() {
+    const searchInput = document.getElementById("faq-search");
+    const catWrap = document.getElementById("faq-cat-filters");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        state.faqSearch = searchInput.value || "";
+        renderFaqs();
+      });
+    }
+    if (catWrap) {
+      catWrap.addEventListener("click", function (ev) {
+        const btn = ev.target && ev.target.closest("[data-faq-cat]");
+        if (!btn) {
+          return;
+        }
+        state.faqCat = btn.dataset.faqCat || "all";
+        catWrap.querySelectorAll("[data-faq-cat]").forEach(function (pill) {
+          pill.setAttribute("aria-pressed", pill === btn ? "true" : "false");
+        });
+        renderFaqs();
+      });
+    }
+    renderFaqs();
+  }
+
   function init() {
     setupMobileNav();
     setupInstallBox();
     setupShowcase();
     setupDocs();
     setupStore();
+    setupBuilder();
+    setupFaqs();
   }
 
   if (document.readyState === "loading") {

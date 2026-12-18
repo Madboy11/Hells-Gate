@@ -1831,6 +1831,20 @@ class HellGateTests(unittest.TestCase):
         for marker in ("/api/plugins/theme-mode", "/api/agents/failover", "ui:theme"):
             self.assertIn(marker, skill_ref)
 
+        faq_doc = (root / "docs" / "FAQ.md").read_text(encoding="utf-8")
+        comm_doc = (root / "docs" / "COMMUNITY.md").read_text(encoding="utf-8")
+        wiki_faq = (root / "docs" / "wiki" / "FAQ.md").read_text(encoding="utf-8")
+        wiki_comm = (root / "docs" / "wiki" / "Community-and-Discord.md").read_text(encoding="utf-8")
+        for doc in (faq_doc, wiki_faq):
+            self.assertIn("hello-hellgate-plugin", doc)
+            self.assertIn("desktop-accent-theme", doc)
+            self.assertIn("hellsgate", doc)
+        for doc in (comm_doc, wiki_comm):
+            self.assertIn("Discord", doc)
+            self.assertIn("registry/community-plugins.json", doc)
+        self.assertIn("/FAQ", wiki_sidebar)
+        self.assertIn("/Community-and-Discord", wiki_sidebar)
+
     def test_project_website_assets_portal_and_pages_workflow(self) -> None:
         root = Path(__file__).resolve().parents[1]
         website = root / "website"
@@ -1859,6 +1873,8 @@ class HellGateTests(unittest.TestCase):
         self.assertIn("https://buymeacoffee.com/Madboy11", html)
         for shot_label in ("Overview", "Command &amp; Terminal Help Center", "Plugins &amp; Store", "Agents &amp; Keys", "Knowledge Graph"):
             self.assertIn(shot_label, html)
+        for section_marker in ('id="docs-search"', 'id="store-builder"', 'id="faq"', 'id="faq-list"', 'id="community"'):
+            self.assertIn(section_marker, html)
 
         css = (website / "styles.css").read_text(encoding="utf-8")
         for token in ("#0c0b0b", "#121010", "#191716", "#efeae4", "#ea622c", "IBM Plex Sans", "Newsreader", "prefers-reduced-motion"):
@@ -1867,8 +1883,22 @@ class HellGateTests(unittest.TestCase):
         js = (website / "app.js").read_text(encoding="utf-8")
         self.assertNotIn(".innerHTML", js)
         self.assertIn("FALLBACK_COMMUNITY_REGISTRY", js)
+        self.assertIn("PACK_DETAILS", js)
+        self.assertIn("BUILDER_FILES", js)
+        self.assertIn("FAQ_ITEMS", js)
         self.assertIn("./assets/media/plugins-store.png", js)
-        for topic_id in ('id: "quickstart"', 'id: "commands"', 'id: "agents"', 'id: "sdk"', 'id: "security"', 'id: "api"', 'id: "troubleshooting"'):
+        for topic_id in (
+            'id: "quickstart"',
+            'id: "study"',
+            'id: "knowledge"',
+            'id: "routine"',
+            'id: "commands"',
+            'id: "agents"',
+            'id: "sdk"',
+            'id: "security"',
+            'id: "api"',
+            'id: "troubleshooting"',
+        ):
             self.assertIn(topic_id, js)
 
         reg_src = json.loads((root / "registry" / "community-plugins.json").read_text(encoding="utf-8"))

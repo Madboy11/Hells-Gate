@@ -21,7 +21,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 [![Windows](https://img.shields.io/badge/Windows-0d0d0d?style=for-the-badge&logo=windows&logoColor=white)](docs/installation.md#windows)
 [![SQLite Local-First](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-0d0d0d?style=for-the-badge)](docs/SECURITY.md)
 
-<kbd>[Install](#install)</kbd> &middot; <kbd>[Website](https://madboy11.github.io/Hells-Gate/)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
+<kbd>[Install](#install)</kbd> &middot; <kbd>[FAQ](#faq)</kbd> &middot; <kbd>[Website](https://madboy11.github.io/Hells-Gate/)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Community](docs/COMMUNITY.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
 
 </div>
 
@@ -164,10 +164,24 @@ Hell'sGate includes complete **0-to-100%** documentation organized under [`docs/
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Full threat & isolation model: loopback HTTP guards, keychains, `realpath` traversal checks & PII scrubbing. |
 | [`docs/development.md`](docs/development.md) | Local dev server workflow, quality gates (`ruff`, `pytest`, `node --check`, Brave UI audit) & adding features cleanly. |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Diagnostics playbook (`doctor`, AGY keyring bypass, active session locks, Windows PATH, anonymized crash reporting). |
+| [`docs/FAQ.md`](docs/FAQ.md) | Project FAQs covering auto-install, `ui:widget` vs desktop widgets, `desktop-accent-theme`, multi-account history/failover, webapp isolation & licensing. |
+| [`docs/COMMUNITY.md`](docs/COMMUNITY.md) | Community growth playbook, Plugin Store PR track & ready-to-deploy **Discord Server Blueprint**. |
 | [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) | Maintainer checklist: social preview, labels, branch protection, wheel releases & repository publishing. |
 | [`docs/roadmap.md`](docs/roadmap.md) | Performance baselines, packaging, local model connectors & telemetry roadmap. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor rules, code organization & pull request gates. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Chronological release and development changelog. |
+
+---
+
+## FAQ
+
+Quick answers to common questions (see [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website FAQ](https://madboy11.github.io/Hells-Gate/#faq) for the full list):
+
+- **Do I need Python 3.11+, `uv`, or a second start command after installing?** No — `scripts/install.sh` / `scripts/install.ps1` auto-install `uv` and Python `3.12` (when missing), register the daemon, sync skills, and open the dashboard. Manual `hellsgate open` / `hellsgate toggle` also auto-starts the background daemon transparently.
+- **What is `Hello Hell'sGate` (`hello-hellgate-plugin`) and is it a desktop widget?** It is the official SDK v1 starter example. Its `ui:widget` permission adds a sandboxed **in-app Overview card** (`#overview` -> Trusted community plugin widgets), not a floating OS desktop widget outside Hell'sGate.
+- **Where are plugins managed?** Open **Foundry -> Plugins & Store** (`#plugins`) inside Hell'sGate, browse online at [https://madboy11.github.io/Hells-Gate/#store](https://madboy11.github.io/Hells-Gate/#store), or run `hellsgate plugin store --refresh` / `hellsgate plugin install desktop-accent-theme`.
+- **Why do parallel accounts keep my skills and chat history?** Skills and MCP directories link safely from your primary home directory while credentials stay isolated; enabling **`Share main history`** links main chat history across parallel profiles, and **AGY Auto-Failover** rotates accounts & reclaims Pro/default when quotas reset.
+- **How can I join the community or set up a team Discord?** Read [`docs/COMMUNITY.md`](docs/COMMUNITY.md) for the Plugin & Study showcase tracks plus the full copy-paste Discord Server Blueprint.
 
 ---
 
@@ -195,6 +209,6 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`SECURITY.md`](SECURITY.md) for 
   <img src="https://img.shields.io/badge/Buy_Me_a_Coffee-Madboy11-EA622C?style=for-the-badge&logo=buy-me-a-coffee&logoColor=EFEAE4" alt="Buy Me a Coffee for Madboy11" />
 </a>
 
-<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a> &middot; <a href="https://buymeacoffee.com/Madboy11">Support on Buy Me a Coffee</a></sub>
+<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="docs/FAQ.md">FAQ</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="docs/COMMUNITY.md">Community</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a> &middot; <a href="https://buymeacoffee.com/Madboy11">Support on Buy Me a Coffee</a></sub>
 
 </div>

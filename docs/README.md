@@ -9,6 +9,7 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | Guide | Covers |
 |---|---|
 | [Installation & OS Setup](installation.md) | `uv` / `pipx` / `pip` / offline wheel installs, Linux `systemd` + `Alt+Space` toggle, macOS `LaunchAgent`, Windows Scheduled Task, upgrades & uninstall |
+| [Frequently Asked Questions (FAQ)](FAQ.md) | Plain-English answers for auto-install, `ui:widget` vs desktop widgets, `desktop-accent-theme`, parallel accounts, webapp container isolation & licensing |
 | [CLI Reference](cli.md) | Every `hellsgate` command, flag, `--root` override, exit code & JSON payload (`serve`, `open`, `toggle`, `doctor`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) plus `hellgate` alias |
 | [Troubleshooting & Diagnostics](troubleshooting.md) | Fixing `agy` isolated keyring auth, active parallel session history locks, missing binaries, Windows PATH, port conflicts & sanitized crash bundles |
 
@@ -33,7 +34,8 @@ Complete **0-to-100%** documentation covering installation, every dashboard surf
 | [Brand Identity & Core Logo Kit](BRANDING.md) | Split-Portal mark geometry, vector/icon assets in `static/brand/`, monochrome rules & contrast-verified palette |
 | [Community Plugin SDK (`v1`) & Store](PLUGIN_SDK.md) | **Plugins & Store** (`#plugins`), all 5 Store packs, **`ui:theme`** + `desktop-accent-theme`, manifest schema, isolated `python -I` protocol, SHA-256 trust pinning & [`hello-hellgate-plugin`](../examples/hello-hellgate-plugin/README.md) |
 | [Comprehensive GitHub Wiki Sources](wiki/Home.md) | 0-to-100 multi-page Wiki (`docs/wiki/` -> `https://github.com/Madboy11/Hells-Gate/wiki`) covering install, architecture, SDK, Store publishing & curated packs |
-| [Project Website & Interactive Portal](../website/index.html) | Standalone static site (`website/` -> `https://madboy11.github.io/Hells-Gate/` via GitHub Pages) with interactive Docs/SDK portal & searchable Plugin Store browser |
+| [Project Website & Interactive Portal](../website/index.html) | Standalone static site (`website/` -> `https://madboy11.github.io/Hells-Gate/` via GitHub Pages) with interactive Docs/SDK portal, Plugin Store browser, Builder & FAQs |
+| [Community & Discord Server Blueprint](COMMUNITY.md) | Community growth strategy, plugin/rice showcase channels & copy-paste Discord setup kit |
 | [System Security & Privacy Architecture](SECURITY.md) | Threat boundaries, loopback HTTP guards, keyring vs `0600` secret storage, `realpath` workspace containment & zero-PII scrubbing |
 | [Development & Quality Gates](development.md) | Dev server workflow, static checks (`ruff`, `node --check`, `compileall`), test suite & Playwright visual verification |
 | [GitHub Setup, Releases & Packaging](GITHUB_SETUP.md) | Repository About metadata, social preview, issue labels, branch protection, wheel releases & installation distribution |

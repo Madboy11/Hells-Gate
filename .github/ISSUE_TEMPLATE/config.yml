@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Frequently Asked Questions (FAQ)
+    url: https://madboy11.github.io/Hells-Gate/#faq
+    about: Answers about install, Hello Hell'sGate widget scope, Desktop Accent Theme & failover.
   - name: Hell'sGate Plugin SDK & Security Docs
     url: https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md
     about: Build and validate sandboxed community plugins cleanly.
+  - name: Community Guide & Discord Blueprint
+    url: https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md
+    about: Community showcases, Plugin Registry PRs & Discord server setup kit.
