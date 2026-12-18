@@ -1,17 +1,17 @@
 # Hell'sGate Wiki
 
-**Hell'sGate** (`hellgate` / `hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **Command & Terminal Help Center (`276` OS-Detected Commands & `144` Package/App Playbooks)**, **Multi-Account Agent CLI Orchestrator with Auto-Failover**, **External API Key Vault**, and a dedicated **Plugins & Store** Foundry tab (`ui:theme`, widgets, custom commands, and SHA-256 trust pinning).
+**Hell'sGate** (`hellsgate`) is a cross-platform, zero-dependency Python `>=3.11` local command center uniting an interactive **Study Hub**, **Weekly Routine & Focus Chronometer**, **Obsidian/Markdown Knowledge Studio & Live Agent Graph**, **Command & Terminal Help Center (`276` OS-Detected Commands & `144` Package/App Playbooks)**, **Multi-Account Agent CLI Orchestrator with Auto-Failover**, **External API Key Vault**, and a dedicated **Plugins & Store** Foundry tab (`ui:theme`, widgets, custom commands, and SHA-256 trust pinning).
 
 ---
 
 ## 1-Command Auto-Setup (Zero Manual Prerequisites)
 
-Fresh machines and new user accounts can install **`uv`**, managed **Python 3.12** (whenever host Python `< 3.11`), user `PATH`, `hellgate`, bundled AI skills, and the running OS background daemon in **one command**:
+Fresh machines and new user accounts can install **`uv`**, managed **Python 3.12** (whenever host Python `< 3.11`), user `PATH`, `hellsgate`, bundled AI skills, and the running OS background daemon in **one command**:
 
 - **Linux & macOS:** `curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash`
 - **Windows (PowerShell):** `irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex`
 
-*(Even if installed manually via `uv`/`pip`/`pipx`, running `hellgate open` or `hellgate toggle` auto-starts the background daemon transparently if not yet running.)*
+*(Even if installed manually via `uv`/`pip`/`pipx`, running `hellsgate open` or `hellsgate toggle` auto-starts the background daemon transparently if not yet running. Backward-compatible `hellgate` alias also works.)*
 
 ---
 
@@ -55,7 +55,7 @@ Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) 
 
 - **Clean First Start:** Fresh installs begin with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
 - **Automatic Quota Failover & Reset Reclaim:** When `agy-cli-manager` is present, Hell'sGate monitors 5h & weekly quotas, switches automatically on exhaustion (`agent:agy:auto`), defers gracefully on Secret Service locks, and reclaims your preferred Pro/default account once its reset timer expires.
-- **Standalone Webapp Mode:** Run `hellgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
+- **Standalone Webapp Mode:** Run `hellsgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
 
 ---
 

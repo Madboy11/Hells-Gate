@@ -1,9 +1,9 @@
 ---
 name: hellsgate
-description: Complete operating manual and Community Plugin SDK guide for Hell'sGate (`hellgate` / `hellsgate`, `Madboy11/Hells-Gate`), the cross-platform command dashboard, Study & AI Pathway builder, multi-account CLI pool with quota failover, OS-detected Command & Terminal Help Center, Knowledge Studio, dedicated Plugins & Store Foundry tab, and sandboxed Plugin SDK (`ui:theme`). Activate when working inside the Hells-Gate / HellGate repo, operating Hell'sGate via CLI/HTTP, configuring Task Routing/multi-account failover, or authoring a Hell'sGate Community Plugin with AI.
+description: Complete operating manual and Community Plugin SDK guide for Hell'sGate (`hellsgate`, `Madboy11/Hells-Gate`), the cross-platform command dashboard, Study & AI Pathway builder, multi-account CLI pool with quota failover, OS-detected Command & Terminal Help Center, Knowledge Studio, dedicated Plugins & Store Foundry tab, and sandboxed Plugin SDK (`ui:theme`). Activate when working inside the Hells-Gate / HellGate repo, operating Hell'sGate via CLI/HTTP, configuring Task Routing/multi-account failover, or authoring a Hell'sGate Community Plugin with AI.
 ---
 
-# Hell'sGate Skill (`hellgate` / `hellsgate`)
+# Hell'sGate Skill (`hellsgate`)
 
 Use this skill whenever:
 - Answering questions about Hell'sGate features, all 8 dashboard sections, CLI commands, SQLite schema, HTTP API, or security rules.
@@ -14,7 +14,7 @@ Use this skill whenever:
 
 ## 1. Dashboard Sections & Capabilities (8 Studio Tabs)
 
-Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chromium/Brave/Edge via `hellgate open` or `hellgate toggle`) and hosts its public project website & Store browser under `website/` (`https://madboy11.github.io/Hells-Gate/`):
+Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chromium/Brave/Edge via `hellsgate open` or `hellsgate toggle`) and hosts its public project website & Store browser under `website/` (`https://madboy11.github.io/Hells-Gate/`):
 
 | Tab Hash | Section | Key Backend Module(s) |
 |---|---|---|
@@ -29,54 +29,54 @@ Hell'sGate serves its loopback studio at `http://127.0.0.1:8765/` (`--app=` Chro
 
 ---
 
-## 2. Core CLI Reference (`hellgate` / `hellsgate`)
+## 2. Core CLI Reference (`hellsgate`)
 
-1-command zero-dependency bootstrap installers (`scripts/install.sh` on Linux/macOS, `scripts/install.ps1` on Windows) auto-install `uv`, managed Python `3.12` (when `< 3.11`), user `PATH`, `hellgate`, optional `agy-cli-manager`, the background service, and bundled skills. Even for manual `uv`/`pip` installs, `hellgate open` and `hellgate toggle` automatically install/start the daemon if `/api/health` is unreachable (`--no-auto-start` skips).
+1-command zero-dependency bootstrap installers (`scripts/install.sh` on Linux/macOS, `scripts/install.ps1` on Windows) auto-install `uv`, managed Python `3.12` (when `< 3.11`), user `PATH`, `hellsgate`, optional `agy-cli-manager`, the background service, and bundled skills. Even for manual `uv`/`pip` installs, `hellsgate open` and `hellsgate toggle` automatically install/start the daemon if `/api/health` is unreachable (`--no-auto-start` skips; backward-compatible `hellgate` alias also works).
 
 Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, profiles, and plugins cleanly.
 
 ```bash
-hellgate doctor [--json]                        # Verify Python, DB, browser, terminal, CLIs & skills
-hellgate install-service [--host 127.0.0.1 --port 8765]  # Install background daemon + sync bundled AI skills
-hellgate open [--tab plugins] [--no-auto-start] # Auto-start daemon if needed & open standalone webapp window
-hellgate toggle [--tab ...] [--no-auto-start]   # Auto-start daemon if needed, minimize active webapp or reopen cleanly
+hellsgate doctor [--json]                        # Verify Python, DB, browser, terminal, CLIs & skills
+hellsgate install-service [--host 127.0.0.1 --port 8765]  # Install background daemon + sync bundled AI skills
+hellsgate open [--tab plugins] [--no-auto-start] # Auto-start daemon if needed & open standalone webapp window
+hellsgate toggle [--tab ...] [--no-auto-start]   # Auto-start daemon if needed, minimize active webapp or reopen cleanly
 
-hellgate agent list | connect <id> | disconnect <id>
-hellgate agent add <platform> <acct> [--email E] [--no-login] [--no-browser]
-hellgate agent auth <platform> <acct> [--no-browser]
-hellgate agent import <platform> <acct>
-hellgate agent run <platform> [acct]
-hellgate agent share-history [--enable | --disable] [--json]
+hellsgate agent list | connect <id> | disconnect <id>
+hellsgate agent add <platform> <acct> [--email E] [--no-login] [--no-browser]
+hellsgate agent auth <platform> <acct> [--no-browser]
+hellsgate agent import <platform> <acct>
+hellsgate agent run <platform> [acct]
+hellsgate agent share-history [--enable | --disable] [--json]
 
-hellgate cmd [query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--cat C] [--pkg <id_name_or_binary>] [--packages] [--json]
-hellgate key list | add --label L --provider gemini|openai|anthropic|openrouter|openai-compatible | delete <id>
-hellgate study list
+hellsgate cmd [query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--cat C] [--pkg <id_name_or_binary>] [--packages] [--json]
+hellsgate key list | add --label L --provider gemini|openai|anthropic|openrouter|openai-compatible | delete <id>
+hellsgate study list
 
-hellgate plugin list
-hellgate plugin store [--refresh] [--json]
-hellgate plugin install <source> [--subdir DIR] [--force] [--json]
-hellgate plugin remove <plugin_id>
-hellgate plugin init <plugin_id> [--dir .] [--name "Display Name"]
-hellgate plugin validate <path> [--no-probe] [--json]
-hellgate plugin enable <plugin_id> | disable <plugin_id>
+hellsgate plugin list
+hellsgate plugin store [--refresh] [--json]
+hellsgate plugin install <source> [--subdir DIR] [--force] [--json]
+hellsgate plugin remove <plugin_id>
+hellsgate plugin init <plugin_id> [--dir .] [--name "Display Name"]
+hellsgate plugin validate <path> [--no-probe] [--json]
+hellsgate plugin enable <plugin_id> | disable <plugin_id>
 
-hellgate skills list [--json]
-hellgate skills install [--target auto|all|agents|gemini|claude|codex|opencode|<path>] [--force] [--json]
+hellsgate skills list [--json]
+hellsgate skills install [--target auto|all|agents|gemini|claude|codex|opencode|<path>] [--force] [--json]
 
-hellgate report list | clear | preview [--kind bug|feature|feedback] [--title "..."] [--crash-id ID]
+hellsgate report list | clear | preview [--kind bug|feature|feedback] [--title "..."] [--crash-id ID]
 ```
 
 ---
 
 ## 3. Building a Community Plugin with AI (`SDK v1`)
 
-When a user asks to build a Hell'sGate extension/plugin, **follow this exact sandbox contract** so `hellgate plugin validate` and runtime execution pass on the first attempt. Read `references/plugin-and-api.md` for full schemas, `ui:theme` token rules, and HTTP endpoints.
+When a user asks to build a Hell'sGate extension/plugin, **follow this exact sandbox contract** so `hellsgate plugin validate` and runtime execution pass on the first attempt. Read `references/plugin-and-api.md` for full schemas, `ui:theme` token rules, and HTTP endpoints.
 
 ### Step-by-Step Authoring Workflow
 
 1. **Scaffold Starter:**
    ```bash
-   hellgate plugin init my-plugin-id --name "My Plugin Display Name"
+   hellsgate plugin init my-plugin-id --name "My Plugin Display Name"
    ```
    ID regex rule (`PLUGIN_ID_RE`): `^[a-z0-9][a-z0-9-]{1,40}$` (`2`–`41` chars: lowercase letters, digits, hyphens, starting alphanumeric).
 
@@ -105,11 +105,11 @@ When a user asks to build a Hell'sGate extension/plugin, **follow this exact san
 
 5. **Validate, Install & Pin SHA-256 Digest:**
    ```bash
-   hellgate plugin validate ./my-plugin-id --json
-   hellgate plugin install ./my-plugin-id
-   hellgate plugin enable my-plugin-id
+   hellsgate plugin validate ./my-plugin-id --json
+   hellsgate plugin install ./my-plugin-id
+   hellsgate plugin enable my-plugin-id
    ```
-   Installed plugins always start disabled until the user inspects permissions & pins the SHA-256 digest in **Plugins & Store** (`#plugins`) or `hellgate plugin enable <id>`. Any post-enable edit marks the plugin `tampered` until re-validated and re-enabled.
+   Installed plugins always start disabled until the user inspects permissions & pins the SHA-256 digest in **Plugins & Store** (`#plugins`) or `hellsgate plugin enable <id>`. Any post-enable edit marks the plugin `tampered` until re-validated and re-enabled.
 
 ---
 

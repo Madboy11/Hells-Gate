@@ -1,6 +1,6 @@
 # Hell'sGate Plugin Development Kit (SDK v1)
 
-Build cross-platform extensions for Hell'sGate (`hellgate` / `hellsgate`) that add **Cross-OS Command Dictionary packs**, **declarative Overview Dashboard Widgets**, **adaptive dark themes (`ui:theme`)**, and **non-privileged CLI integrations** — while keeping host API keys, OS keychains, SQLite tables, and Obsidian vaults strictly isolated.
+Build cross-platform extensions for Hell'sGate (`hellsgate`) that add **Cross-OS Command Dictionary packs**, **declarative Overview Dashboard Widgets**, **adaptive dark themes (`ui:theme`)**, and **non-privileged CLI integrations** — while keeping host API keys, OS keychains, SQLite tables, and Obsidian vaults strictly isolated.
 
 Reference files on `main`:
 - [`docs/PLUGIN_SDK.md`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md)
@@ -12,11 +12,11 @@ Reference files on `main`:
 
 ## 1. 0-to-100 Step-by-Step Authoring Tutorial
 
-### Step 1 — Scaffold Your Plugin (`hellgate plugin init` or UI Developer Kit)
+### Step 1 — Scaffold Your Plugin (`hellsgate plugin init` or UI Developer Kit)
 Run the CLI scaffolder or open **Plugins & Store -> Developer kit** (`#plugins`) in the app:
 
 ```bash
-hellgate plugin init my-dev-pack --name "My Dev Pack"
+hellsgate plugin init my-dev-pack --name "My Dev Pack"
 cd my-dev-pack
 ```
 
@@ -27,7 +27,7 @@ Generated repository structure:
 - `test_plugin.py` — automated verification calling `validate_plugin_dir(..., run_probe=True)`
 - `README.md` — install & SHA-256 trust notes
 
-> **Tip for AI-Assisted Plugin Authoring:** Hell'sGate bundles and installs the **`hellsgate`** agent skill (`hellgate skills install`) directly into `~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.config/opencode/skills`. Ask your coding agent to build a Hell'sGate plugin and it will follow every AST rule, permission scope, and `python -I` contract cleanly.
+> **Tip for AI-Assisted Plugin Authoring:** Hell'sGate bundles and installs the **`hellsgate`** agent skill (`hellsgate skills install`) directly into `~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.config/opencode/skills`. Ask your coding agent to build a Hell'sGate plugin and it will follow every AST rule, permission scope, and `python -I` contract cleanly.
 
 ### Step 2 — Declare Manifest & Permissions (`hellgate-plugin.json`)
 
@@ -51,7 +51,7 @@ Generated repository structure:
 ```
 
 ### Step 3 — Contribute Cross-OS Commands (`commands.json` & `"commands"`)
-Declare static entries in `commands.json` (up to `60` items) and/or emit dynamic commands from `"action": "commands"` (up to `40` items). Every entry renders automatically in `#commands` (OS-filtered cleanly to the host OS by default) and `hellgate cmd`:
+Declare static entries in `commands.json` (up to `60` items) and/or emit dynamic commands from `"action": "commands"` (up to `40` items). Every entry renders automatically in `#commands` (OS-filtered cleanly to the host OS by default) and `hellsgate cmd`:
 
 ```json
 [
@@ -88,14 +88,14 @@ Either point `"entrypoints.theme"` at a static `theme.json` or implement `"actio
 pytest -v
 
 # Run manifest check, static AST audit, path containment, and python -I health probe
-hellgate plugin validate . --json
+hellsgate plugin validate . --json
 
 # Install cleanly from local directory (always starts disabled for review)
-hellgate plugin install .
+hellsgate plugin install .
 
 # Inspect SHA-256 digest & permissions, then pin trust
-hellgate plugin list
-hellgate plugin enable my-dev-pack
+hellsgate plugin list
+hellsgate plugin enable my-dev-pack
 ```
 
 Manual plugin directory paths by OS:
@@ -127,7 +127,7 @@ Push to GitHub with topic **`hellgate-plugin`** and submit a Pull Request adding
 
 | Permission | Scope Granted | Entrypoints / Actions Unlocked |
 |---|---|---|
-| `commands:contribute` | Appends cross-OS entries to `#commands` and `hellgate cmd` | `"commands": "commands.json"` + `"action": "commands"` |
+| `commands:contribute` | Appends cross-OS entries to `#commands` and `hellsgate cmd` | `"commands": "commands.json"` + `"action": "commands"` |
 | `ui:widget` | Renders a declarative JSON card on `#overview` via `textContent` | `"panel": "panel.json"` + `"action": "widget"` |
 | `ui:theme` | Overrides allowlisted studio CSS variables in `"full"` or `"accent"` mode | `"theme": "theme.json"` + `"action": "theme"` |
 | `hooks:readonly` | Receives non-sensitive numeric studio counts in `context` | `pathwayCount`, `connectedPlatforms`, `keyCount`, `themeMode` |
@@ -243,7 +243,7 @@ The bundled [`desktop-accent-theme`](https://github.com/Madboy11/Hells-Gate/tree
 
 ## 5. Security Scanner, Archive Limits & SHA-256 Tamper Lifecycle
 
-`hellgate plugin validate` and `install_plugin_from_source()` enforce all checks **before** saving and **before** enabling:
+`hellsgate plugin validate` and `install_plugin_from_source()` enforce all checks **before** saving and **before** enabling:
 
 1. **AST Marker Scanner (`_audit_python_ast`):** Rejects any Python `ast.Constant` string literal containing (case-insensitive): `secrets.json`, `.agy-cli-manager`, `antigravity-oauth`, `.ssh`, `.aws`, `secret-tool`, `keyring`, `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_LEGACY_GATE_STUDIO`.
 2. **Blocked Dynamic/Shell Calls:** Rejects `eval()`, `exec()`, `os.system()`, and `subprocess.Popen/run/call(..., shell=True)`.
@@ -263,7 +263,7 @@ The bundled [`desktop-accent-theme`](https://github.com/Madboy11/Hells-Gate/tree
   echo '{"action":"theme","pluginId":"my-dev-pack","context":{"mode":"full"}}' | python3 -I plugin.py
   ```
 - **AST blocks a string inside a comment/docstring:** `_audit_python_ast` scans every Python string literal (`ast.Constant`), including triple-quoted docstrings. Keep blocked secret-marker keywords out of Python string constants.
-- **Plugin flips to `tampered` after editing:** Expected security behavior! Run `hellgate plugin validate ~/.local/share/hellgate/plugins/<id>` and click **Trust & enable** (or `hellgate plugin enable <id>`) to pin the new SHA-256 hash.
+- **Plugin flips to `tampered` after editing:** Expected security behavior! Run `hellsgate plugin validate ~/.local/share/hellgate/plugins/<id>` and click **Trust & enable** (or `hellsgate plugin enable <id>`) to pin the new SHA-256 hash.
 - **Third-party import fails:** `PYTHONNOUSERSITE=1` disables `pip` packages inside plugins — stick to Python `>=3.11` stdlib modules (`json`, `urllib.request`, `re`, `pathlib`, `subprocess`, `sqlite3`, `winreg`).
 
 Next read: [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution)

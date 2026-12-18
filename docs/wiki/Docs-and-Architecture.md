@@ -1,6 +1,6 @@
 # Documentation, API & Subsystem Architecture
 
-Hell'sGate (`hellgate` / `hellsgate`) is a **local-first, zero-dependency Python `>=3.11`** command center uniting daily execution (**Threshold**) with developer/knowledge tooling (**Foundry**). Full standalone source docs live in [`docs/`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md), and the interactive web docs portal runs at **<https://madboy11.github.io/Hells-Gate/>**.
+Hell'sGate (`hellsgate`) is a **local-first, zero-dependency Python `>=3.11`** command center uniting daily execution (**Threshold**) with developer/knowledge tooling (**Foundry**). Full standalone source docs live in [`docs/`](https://github.com/Madboy11/Hells-Gate/blob/main/docs/README.md), and the interactive web docs portal runs at **<https://madboy11.github.io/Hells-Gate/>**.
 
 ---
 
@@ -9,7 +9,7 @@ Hell'sGate (`hellgate` / `hellsgate`) is a **local-first, zero-dependency Python
 Every module owns one strict responsibility: OS adapters (`config.py`, `secrets.py`, `terminal.py`, `service.py`, `webapp.py`) stay cleanly separated from domain managers and the loopback HTTP handler (`server.py`).
 
 ```text
-          hellgate CLI (cli.py: serve / open / toggle / doctor / agent / cmd / plugin / skills / report / key)
+          hellsgate CLI (cli.py: serve / open / toggle / doctor / agent / cmd / plugin / skills / report / key)
                                                 │
                                  Loopback HTTP Studio (:8765, server.py)
                                  Static Basalt & Ember UI (static/ + fonts/)
@@ -50,23 +50,23 @@ When `agy-cli-manager` is present, Hell'sGate prevents mid-run `429 RESOURCE_EXH
 
 ---
 
-## 3. Complete CLI Reference (`hellgate` / `hellsgate`)
+## 3. Complete CLI Reference (`hellsgate`)
 
-Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, profiles, and plugins.
+Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, profiles, and plugins (`hellgate` also works as a backward-compatible alias).
 
 | Command | Usage & Key Flags |
 |---|---|
-| `serve` | `hellgate serve [--host 127.0.0.1] [--port 8765] [--open]` |
-| `open` / `toggle` | `hellgate open [--tab overview\|study\|routine\|vaults\|commands\|agents\|plugins\|settings] [--toggle]` · `hellgate toggle [--tab ...]` |
-| `doctor` | `hellgate doctor [--json]` |
-| `install-service` / `uninstall-service` | `hellgate install-service [--host 127.0.0.1] [--port 8765]` · `hellgate uninstall-service` |
-| `migrate` | `hellgate migrate [--obsidian-root "/path/to/Obsidian Vault"]` |
+| `serve` | `hellsgate serve [--host 127.0.0.1] [--port 8765] [--open]` |
+| `open` / `toggle` | `hellsgate open [--tab overview\|study\|routine\|vaults\|commands\|agents\|plugins\|settings] [--toggle]` · `hellsgate toggle [--tab ...]` |
+| `doctor` | `hellsgate doctor [--json]` |
+| `install-service` / `uninstall-service` | `hellsgate install-service [--host 127.0.0.1] [--port 8765]` · `hellsgate uninstall-service` |
+| `migrate` | `hellsgate migrate [--obsidian-root "/path/to/Obsidian Vault"]` |
 | `agent` | `list` · `connect <id>` · `disconnect <id>` · `add <p> <acct> [--email E] [--no-login] [--no-browser]` · `auth <p> <acct> [--no-browser]` · `import <p> <acct>` · `run <p> [acct]` · `remove <p> <acct>` · `share-history [--enable \| --disable] [--json]` |
-| `cmd` | `hellgate cmd [query] [--os auto\|all\|linux\|macos\|windowsPs\|windowsCmd] [--cat C] [--packages] [--pkg ID_OR_BIN] [--json]` |
+| `cmd` | `hellsgate cmd [query] [--os auto\|all\|linux\|macos\|windowsPs\|windowsCmd] [--cat C] [--packages] [--pkg ID_OR_BIN] [--json]` |
 | `plugin` | `list` · `store [--refresh] [--json]` · `install <source> [--subdir D] [--force] [--json]` · `remove <id>` · `init <id> [--dir .] [--name "..."]` · `validate <path> [--no-probe] [--json]` · `enable <id>` · `disable <id>` |
-| `skills` | `hellgate skills list [--json]` · `hellgate skills install [--target auto\|all\|agents\|gemini\|claude\|codex\|opencode\|<dir>] [--force] [--json]` |
-| `report` | `hellgate report list` · `clear` · `preview [--kind bug\|feature\|feedback] [--title "..."] [--crash-id ID]` |
-| `key` / `study` | `hellgate key list \| add --label L --provider P [--model M] [--base-url U] \| delete <id>` · `hellgate study list` |
+| `skills` | `hellsgate skills list [--json]` · `hellsgate skills install [--target auto\|all\|agents\|gemini\|claude\|codex\|opencode\|<dir>] [--force] [--json]` |
+| `report` | `hellsgate report list` · `clear` · `preview [--kind bug\|feature\|feedback] [--title "..."] [--crash-id ID]` |
+| `key` / `study` | `hellsgate key list \| add --label L --provider P [--model M] [--base-url U] \| delete <id>` · `hellsgate study list` |
 
 ### Environment Variables
 
@@ -76,7 +76,7 @@ Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, pr
 | `HELLGATE_HOST` / `HELLGATE_PORT` | Override loopback HTTP bind host (`127.0.0.1`) and port (`8765`) |
 | `HELLGATE_DISABLE_KEYRING` | Force `0600` file secrets store instead of OS keyring |
 | `HELLGATE_DISABLE_RYOKU` | Disable Linux Ryoku focus bar integration |
-| `HELLGATE_LEGACY_GATE_STUDIO` | Custom legacy source folder for `hellgate migrate` |
+| `HELLGATE_LEGACY_GATE_STUDIO` | Custom legacy source folder for `hellsgate migrate` |
 | `HELLGATE_PLUGIN_ID` / `HELLGATE_PLUGIN_DATA` | Injected safely inside isolated `python -I` plugin subprocesses |
 
 ---

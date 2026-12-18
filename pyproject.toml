@@ -29,8 +29,8 @@ dev = [
 ]
 
 [project.scripts]
-hellgate = "hellgate.cli:main"
 hellsgate = "hellgate.cli:main"
+hellgate = "hellgate.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

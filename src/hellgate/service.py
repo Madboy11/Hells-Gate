@@ -31,7 +31,7 @@ def _client_host(host: str) -> str:
 
 def _hellgate_exec_argv(host: str, port: int, *, root: str | None = None, gui_python: bool = False) -> list[str]:
     if root is None:
-        exe = shutil.which("hellgate")
+        exe = shutil.which("hellsgate") or shutil.which("hellgate")
         if exe:
             return [exe, "serve", "--host", host, "--port", str(port)]
     py = sys.executable

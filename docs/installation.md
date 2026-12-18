@@ -18,9 +18,9 @@ New users and fresh OS user accounts do **not** need to pre-install Python `>= 3
 ### What the Bootstrapper Automates
 1. **Installs `uv`** automatically if missing (`astral.sh/uv/install.sh` or `install.ps1`).
 2. **Installs managed Python `3.12`** via `uv python install 3.12` whenever system Python is missing or `< 3.11` (zero `sudo` required).
-3. **Configures `PATH`** cleanly in `~/.profile` / `~/.bashrc` / `~/.zshrc` / `~/.config/fish/config.fish` (or Windows User `PATH`) so `hellgate` and `hellsgate` work in new shells immediately.
-4. **Installs `hellgate`** cleanly via `uv tool install --force` (with automatic GitHub archive fallback via `curl`/PowerShell if `git` isn't installed), plus `agy-cli-manager` if `agy` is detected or `--with-agy-manager` (`-WithAgyManager`) is passed.
-5. **Registers & starts the OS daemon** (`hellgate install-service`), waits for `GET /api/health` -> HTTP `200`, syncs all 7 bundled AI skills (`hellgate skills install`), checks optional OS extras (`secret-tool`, Chromium/Brave/Chrome/Edge), and opens the dashboard (`--no-open` / `-NoOpen` to skip).
+3. **Configures `PATH`** cleanly in `~/.profile` / `~/.bashrc` / `~/.zshrc` / `~/.config/fish/config.fish` (or Windows User `PATH`) so `hellsgate` (and compatibility alias `hellgate`) work in new shells immediately.
+4. **Installs `hellsgate`** cleanly via `uv tool install --force` (with automatic GitHub archive fallback via `curl`/PowerShell if `git` isn't installed), plus `agy-cli-manager` if `agy` is detected or `--with-agy-manager` (`-WithAgyManager`) is passed.
+5. **Registers & starts the OS daemon** (`hellsgate install-service`), waits for `GET /api/health` -> HTTP `200`, syncs all 7 bundled AI skills (`hellsgate skills install`), checks optional OS extras (`secret-tool`, Chromium/Brave/Chrome/Edge), and opens the dashboard (`--no-open` / `-NoOpen` to skip).
 
 **Installer options (`scripts/install.sh` / `scripts/install.ps1`):**
 - `--from <source>` / `-From <source>`: install from a local repo checkout, `.whl`, `.tar.gz`, or git URL (auto-detects `.` if run inside a repo folder).
@@ -42,7 +42,7 @@ New users and fresh OS user accounts do **not** need to pre-install Python `>= 3
 
 ## Manual Package Installation (All OSes)
 
-*(Note: Even when installed manually via `uv`, `pipx`, or `pip`, running **`hellgate open`** or **`hellgate toggle`** automatically starts the background daemon if it isn't running yet!)*
+*(Note: Even when installed manually via `uv`, `pipx`, or `pip`, running **`hellsgate open`** or **`hellsgate toggle`** automatically starts the background daemon if it isn't running yet!)*
 
 ### Using `uv` (Recommended)
 
@@ -76,7 +76,7 @@ python3 -m pip install .
 Verify installation works:
 
 ```bash
-hellgate doctor
+hellsgate doctor
 ```
 
 ---
@@ -88,7 +88,7 @@ hellgate doctor
 1. **Install & start the `systemd --user` background service:**
 
    ```bash
-   hellgate install-service
+   hellsgate install-service
    ```
 
    Writes `~/.config/systemd/user/hellgate.service` with `KillMode=process` (so restarting the daemon never kills spawned interactive agent terminals), enables it, and starts it on `http://127.0.0.1:8765/`.
@@ -109,7 +109,7 @@ hellgate doctor
      ```ini
      bind = ALT, SPACE, exec, ~/.local/bin/hellsgate toggle
      ```
-     On Hyprland, `hellgate toggle` detects existing `127.0.0.1:8765` `--app=` windows, minimizes them into `special:hellsgate` when active (handing focus cleanly to the previous window), and restores/focuses them on repeat press.
+     On Hyprland, `hellsgate toggle` detects existing `127.0.0.1:8765` `--app=` windows, minimizes them into `special:hellsgate` when active (handing focus cleanly to the previous window), and restores/focuses them on repeat press.
    - **Other DEs (niri, GNOME, KDE, Sway):** Bind `Alt + Space` (or any free hotkey) to `~/.local/bin/hellsgate toggle`.
 
 4. **Supported Linux Terminal Emulators:**
@@ -125,7 +125,7 @@ hellgate doctor
 1. **Install & start the `LaunchAgent` background service:**
 
    ```bash
-   hellgate install-service
+   hellsgate install-service
    ```
 
    Creates `~/Library/LaunchAgents/io.madboy.hellgate.plist`, starts Hell'sGate automatically on login via `launchctl`, and binds `http://127.0.0.1:8765/`.
@@ -133,9 +133,9 @@ hellgate doctor
 2. **Open or toggle standalone webapp:**
 
    ```bash
-   hellgate open
+   hellsgate open
    # Or focus/minimize toggle:
-   hellgate toggle
+   hellsgate toggle
    ```
 
 3. **Terminal & Keychain Integration:**
@@ -148,12 +148,12 @@ hellgate doctor
 ### Windows
 
 1. **PATH Check:**
-   If PowerShell says `'hellgate' is not recognized`, verify Python's `Scripts\` folder (`%LOCALAPPDATA%\Programs\Python\Python3xx\Scripts` or `%USERPROFILE%\.local\bin` for `uv`) is on your User `PATH`, or invoke `python -m hellgate ...`.
+   If PowerShell says `'hellsgate' is not recognized`, verify Python's `Scripts\` folder (`%LOCALAPPDATA%\Programs\Python\Python3xx\Scripts` or `%USERPROFILE%\.local\bin` for `uv`) is on your User `PATH`, or invoke `python -m hellgate ...`.
 
 2. **Install & start the Windows logon task:**
 
    ```powershell
-   hellgate install-service
+   hellsgate install-service
    ```
 
    Registers a per-user Scheduled Task named `HellGateDashboard` executing via `pythonw.exe` cleanly at logon without opening a console window.
@@ -161,7 +161,7 @@ hellgate doctor
 3. **Open dashboard:**
 
    ```powershell
-   hellgate open
+   hellsgate open
    ```
 
    Detects Microsoft Edge, Chrome, or Brave for `--app=http://127.0.0.1:8765/` mode.
@@ -177,7 +177,7 @@ hellgate doctor
 If migrating from prior local `gate-studio` + 5 Obsidian Vault directories:
 
 ```bash
-hellgate migrate --obsidian-root "/path/to/Obsidian Vault"
+hellsgate migrate --obsidian-root "/path/to/Obsidian Vault"
 ```
 
 This idempotently imports existing `syllabus-progress.json`, `schedule-store.json`, default workspaces (`Study`, `Projects`, `Personal`, `Lampitex`, `Agent-Memory`), and legacy keys without overwriting newer edits.
@@ -196,14 +196,14 @@ uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
 pipx upgrade hellgate
 
 # Re-register and restart background service after upgrade:
-hellgate install-service
+hellsgate install-service
 ```
 
 ### Uninstall Completely
 
 ```bash
 # 1. Stop and remove the OS background daemon
-hellgate uninstall-service
+hellsgate uninstall-service
 
 # 2. Remove the Python tool / package
 uv tool uninstall hellgate      # or: pipx uninstall hellgate / pip uninstall hellgate

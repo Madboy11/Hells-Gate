@@ -4,7 +4,7 @@ Hell'sGate one-command bootstrap installer for Windows (PowerShell 5.1+ and 7+).
 
 .DESCRIPTION
 Automatically installs uv and Python 3.12 (if Python >= 3.11 is missing),
-ensures %USERPROFILE%\.local\bin is on User PATH, installs hellgate,
+ensures %USERPROFILE%\.local\bin is on User PATH, installs hellsgate,
 optionally installs agy-cli-manager, registers and starts the HellGateDashboard
 Scheduled Task, verifies /api/health, syncs bundled AI skills, and opens the dashboard.
 #>
@@ -27,7 +27,7 @@ $AgyManagerUrl = "https://github.com/zcop/agy-cli-manager/releases/latest/downlo
 $AgyManagerGit = "git+https://github.com/zcop/agy-cli-manager.git"
 
 function Write-Info([string]$Message) {
-    Write-Host "[hellgate] $Message"
+    Write-Host "[hellsgate] $Message"
 }
 
 function Write-Ok([string]$Message) {
@@ -213,12 +213,21 @@ try {
         throw "uv tool install failed for $source"
     }
 
-    $hgCmd = Get-Command hellgate -ErrorAction SilentlyContinue
-    $hellgateBin = if ($hgCmd) { $hgCmd.Source } else { Join-Path $LocalBin "hellgate.exe" }
-    if (-not (Test-Path $hellgateBin)) {
-        throw "hellgate.exe was not found in $LocalBin after install."
+    $hgCmd = Get-Command hellsgate -ErrorAction SilentlyContinue
+    if (-not $hgCmd) {
+        $hgCmd = Get-Command hellgate -ErrorAction SilentlyContinue
     }
-    Write-Ok "Installed hellgate ($hellgateBin)"
+    $hellsgateBin = if ($hgCmd) {
+        $hgCmd.Source
+    } elseif (Test-Path (Join-Path $LocalBin "hellsgate.exe")) {
+        Join-Path $LocalBin "hellsgate.exe"
+    } else {
+        Join-Path $LocalBin "hellgate.exe"
+    }
+    if (-not (Test-Path $hellsgateBin)) {
+        throw "hellsgate.exe was not found in $LocalBin after install."
+    }
+    Write-Ok "Installed hellsgate ($hellsgateBin)"
 
     $hasAgy = [bool](Get-Command agy -ErrorAction SilentlyContinue)
     if (-not $NoAgyManager -and ($WithAgyManager -or $hasAgy)) {
@@ -237,20 +246,20 @@ try {
     }
 
     Write-Info "Syncing bundled AI agent skills..."
-    & $hellgateBin skills install *> $null
+    & $hellsgateBin skills install *> $null
     if ($LASTEXITCODE -eq 0) {
         Write-Ok "Bundled AI skills synced"
     }
 
-    & $hellgateBin doctor
+    & $hellsgateBin doctor
 
     $clientHost = Get-ClientHost $BindHost
     if (-not $NoService) {
         Write-Info "Installing and starting HellGateDashboard Windows Scheduled Task..."
-        & $hellgateBin install-service --host $BindHost --port $Port
+        & $hellsgateBin install-service --host $BindHost --port $Port
         if ($LASTEXITCODE -ne 0) {
             Write-Note "Scheduled Task registration failed - launching detached background server..."
-            Start-Process -FilePath $hellgateBin -ArgumentList @("serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
+            Start-Process -FilePath $hellsgateBin -ArgumentList @("serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
         }
         [void](Wait-Health $clientHost $Port)
     } else {
@@ -264,15 +273,15 @@ try {
     }
 
     if (-not $NoOpen -and -not $NoService) {
-        & $hellgateBin open --no-auto-start
+        & $hellsgateBin open --no-auto-start
     }
 
     Write-Host ""
     Write-Host "Hell'sGate is ready at http://$clientHost`:$Port/" -ForegroundColor Green
-    Write-Host "Quick commands (both hellgate and hellsgate work):"
-    Write-Host "  hellgate toggle         # Open/focus or minimize dashboard window"
-    Write-Host "  hellgate cmd 'ports'    # Search Windows PowerShell/CMD commands & packages"
-    Write-Host "  hellgate doctor         # Verify paths, terminal, browser & CLIs"
+    Write-Host "Quick commands (hellgate alias also works):"
+    Write-Host "  hellsgate toggle         # Open/focus or minimize dashboard window"
+    Write-Host "  hellsgate cmd 'ports'    # Search Windows PowerShell/CMD commands & packages"
+    Write-Host "  hellsgate doctor         # Verify paths, terminal, browser & CLIs"
 } finally {
     if ($tempExtractDir -and (Test-Path $tempExtractDir)) {
         Remove-Item -Path $tempExtractDir -Recurse -Force -ErrorAction SilentlyContinue

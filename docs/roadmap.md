@@ -30,7 +30,7 @@ Hell'sGate evolves deliberately: zero bloated runtime dependencies, strict loopb
 - Optional export of Knowledge Graph snapshots directly into `.canvas` or Mermaid diagrams inside registered workspaces.
 
 ### Phase 4 — Cryptographic Plugin Signing & Richer Declarative Primitives
-- **Measurable target:** Extend [`registry/community-plugins.json`](../registry/community-plugins.json) with optional author GPG/minisign verification alongside local SHA-256 tamper pinning in `hellgate plugin validate`.
+- **Measurable target:** Extend [`registry/community-plugins.json`](../registry/community-plugins.json) with optional author GPG/minisign verification alongside local SHA-256 tamper pinning in `hellsgate plugin validate`.
 - Additional declarative widget primitives (status sparks, quick-action triggers) strictly within DOM-safe JSON boundaries.
 
 ### Phase 5 — Window Toggle Parity Beyond Hyprland

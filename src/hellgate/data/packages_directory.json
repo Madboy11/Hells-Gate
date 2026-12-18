@@ -13091,7 +13091,7 @@
       "desktop"
     ],
     "tips": [
-      "Hell'sGate uses brave --app=http://127.0.0.1:8765/ automatically when launched via hellgate open or hellgate toggle."
+      "Hell'sGate uses brave --app=http://127.0.0.1:8765/ automatically when launched via hellsgate open or hellsgate toggle."
     ],
     "stages": [
       {

@@ -64,7 +64,7 @@ Pushes and PRs trigger two automated workflows under [`.github/workflows/`](../.
    - `python -m compileall -q src tests`
    - `ruff check src tests`
    - `pytest -q`
-   - CLI smoke & plugin scaffold/validate test (`hellgate doctor --json`, `hellgate cmd`, `hellgate plugin validate examples/hello-hellgate-plugin`, `hellgate plugin init`)
+   - CLI smoke & plugin scaffold/validate test (`hellsgate doctor --json`, `hellsgate cmd`, `hellsgate plugin validate examples/hello-hellgate-plugin`, `hellsgate plugin init`)
    - Wheel & sdist packaging build (`python -m build`, inspecting zipimport asset inclusion)
 2. **[`docs-sync.yml`](../.github/workflows/docs-sync.yml):** Validates every relative Markdown link and image `src="..."` asset across all `.md` files in the repository so broken links fail fast.
 

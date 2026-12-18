@@ -1,6 +1,6 @@
 # Getting Started & Cross-Platform Install
 
-Hell'sGate (`hellgate` / `hellsgate`) runs purely on **Python `>=3.11`** — no Node.js runtime, Webpack/Vite build step, or third-party PyPI runtime dependencies are required.
+Hell'sGate (`hellsgate`) runs purely on **Python `>=3.11`** — no Node.js runtime, Webpack/Vite build step, or third-party PyPI runtime dependencies are required.
 
 ---
 
@@ -49,37 +49,37 @@ uv tool install hellgate-0.1.0-py3-none-any.whl
 Verify your environment immediately:
 
 ```bash
-hellgate doctor
-hellgate doctor --json
+hellsgate doctor
+hellsgate doctor --json
 ```
 
-*(Note: Manual `uv`/`pip`/`pipx` users don't even have to remember `install-service` — `hellgate open` and `hellgate toggle` automatically install and start the user background daemon if `/api/health` is unreachable!)*
+*(Note: Manual `uv`/`pip`/`pipx` users don't even have to remember `install-service` — `hellsgate open` and `hellsgate toggle` automatically install and start the user background daemon if `/api/health` is unreachable! Backward-compatible `hellgate` alias also works.)*
 
 ---
 
 ## 3. OS Background Service & Hotkey Setup
 
-Running `hellgate install-service` installs the persistent user daemon on `http://127.0.0.1:8765/` and automatically syncs all **7 bundled AI agent skills** (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) into detected agent folders (`~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.config/opencode/skills`).
+Running `hellsgate install-service` installs the persistent user daemon on `http://127.0.0.1:8765/` and automatically syncs all **7 bundled AI agent skills** (`hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `unslop`, `design-taste-frontend`, `ai-dev-pipeline`) into detected agent folders (`~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.config/opencode/skills`).
 
 ### Linux (`systemd --user` + Hyprland `Alt+Space`)
 ```bash
-hellgate install-service          # Writes ~/.config/systemd/user/hellgate.service (KillMode=process)
-hellgate open                     # Opens standalone Chromium/Brave/Edge webapp window
+hellsgate install-service          # Writes ~/.config/systemd/user/hellgate.service (KillMode=process)
+hellsgate open                     # Opens standalone Chromium/Brave/Edge webapp window
 systemctl --user status hellgate.service
 journalctl --user -u hellgate.service -f
 ```
 - **Single-Instance Toggle Hotkey (`Alt+Space`):**
   - Standard `hyprland.conf`: `bind = ALT, SPACE, exec, ~/.local/bin/hellsgate toggle`
   - Hyprland Lua (`hyprland.lua`): `hl.bind("ALT", "SPACE", "exec", "~/.local/bin/hellsgate toggle")`
-  - On Hyprland, `hellgate toggle` hides active `127.0.0.1:8765` `--app=` windows into `special:hellsgate` when open and restores/focuses them on repeat press. Other desktops (niri, Sway, GNOME, KDE) can bind `Alt+Space` to `hellgate toggle`.
+  - On Hyprland, `hellsgate toggle` hides active `127.0.0.1:8765` `--app=` windows into `special:hellsgate` when open and restores/focuses them on repeat press. Other desktops (niri, Sway, GNOME, KDE) can bind `Alt+Space` to `hellsgate toggle`.
 - **Supported Terminals:** `kitty`, `ghostty`, `alacritty`, `wezterm`, `foot`, `gnome-terminal`, `konsole`, `xfce4-terminal`, `xterm`, or `$TERMINAL` (launched in isolated `systemd-run --user --scope` cgroups so daemon restarts never kill active CLI terminals).
 - **Secrets:** Uses unlocked D-Bus Secret Service (`secret-tool`), falling back safely to `0600` owner-only `secrets.json` on headless machines.
 
 ### macOS (`LaunchAgent`)
 ```bash
-hellgate install-service          # Installs ~/Library/LaunchAgents/io.madboy.hellgate.plist
-hellgate open
-hellgate toggle
+hellsgate install-service          # Installs ~/Library/LaunchAgents/io.madboy.hellgate.plist
+hellsgate open
+hellsgate toggle
 ```
 - **Terminals:** **iTerm2** or **Terminal.app** via AppleScript (`osascript`).
 - **Secrets:** Native **macOS Keychain** (`security add-generic-password` / `find-generic-password`).
@@ -87,10 +87,10 @@ hellgate toggle
 
 ### Windows 10 & 11 (PowerShell + Scheduled Task)
 ```powershell
-hellgate install-service          # Registers logon Scheduled Task "HellGateDashboard" via pythonw.exe
-hellgate open
+hellsgate install-service          # Registers logon Scheduled Task "HellGateDashboard" via pythonw.exe
+hellsgate open
 ```
-- If PowerShell cannot find `hellgate`, run `uv tool update-shell`, verify `%USERPROFILE%\.local\bin` or Python's `Scripts\` folder is on User `PATH`, or invoke `python -m hellgate ...`.
+- If PowerShell cannot find `hellsgate`, run `uv tool update-shell`, verify `%USERPROFILE%\.local\bin` or Python's `Scripts\` folder is on User `PATH`, or invoke `python -m hellgate ...`.
 - **Terminals:** **Windows Terminal (`wt.exe`)**, **PowerShell 7 (`pwsh.exe`)**, **Windows PowerShell**, or `cmd.exe`.
 - **Secrets:** PowerShell **DPAPI CurrentUser** (`ProtectedData`) stored in `%LOCALAPPDATA%\HellGate\secrets.dpapi.json`.
 
@@ -112,14 +112,14 @@ Fresh installations ship cleanly with **zero hardcoded personal tracks**:
 
 ```bash
 # Import legacy gate-studio progress, schedules & Obsidian vaults idempotently
-hellgate migrate --obsidian-root "/path/to/Obsidian Vault"
+hellsgate migrate --obsidian-root "/path/to/Obsidian Vault"
 
 # Upgrade and restart background service
 uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
-hellgate install-service
+hellsgate install-service
 
 # Uninstall daemon & CLI (preserves your SQLite DB, schedules, notes & plugins)
-hellgate uninstall-service
+hellsgate uninstall-service
 uv tool uninstall hellgate
 ```
 

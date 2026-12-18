@@ -3,15 +3,15 @@
 (function () {
   const INSTALL_SNIPPETS = {
     auto: "curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash",
-    uv: "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
-    pip: "python3 -m pip install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
+    uv: "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellsgate open",
+    pip: "python3 -m pip install git+https://github.com/Madboy11/Hells-Gate.git && hellsgate open",
     windows: "irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex",
   };
 
   const INSTALL_META = {
     auto: "Auto-installs uv, Python 3.12 (if < 3.11), PATH & daemon",
-    uv: "Manual uv install · hellgate open auto-starts daemon",
-    pip: "Manual pip install · hellgate open auto-starts daemon",
+    uv: "Manual uv install · hellsgate open auto-starts daemon",
+    pip: "Manual pip install · hellsgate open auto-starts daemon",
     windows: "PowerShell 5.1+/7+ · auto-installs uv, Python 3.12 & task",
   };
 
@@ -128,7 +128,7 @@
         {
           heading: "1. 1-Command Auto-Setup or Manual CLI",
           paragraphs: [
-            "The zero-dependency installers (scripts/install.sh and scripts/install.ps1) automatically install uv, provision managed Python 3.12 if host Python is missing or < 3.11, update PATH, register the OS service, wait for /api/health, sync the 7 bundled skills, and open the dashboard. Even on manual uv/pip installs, hellgate open and hellgate toggle auto-start the background daemon automatically.",
+            "The zero-dependency installers (scripts/install.sh and scripts/install.ps1) automatically install uv, provision managed Python 3.12 if host Python is missing or < 3.11, update PATH, register the OS service, wait for /api/health, sync the 7 bundled skills, and open the dashboard. Even on manual uv/pip installs, hellsgate open and hellsgate toggle auto-start the background daemon automatically.",
           ],
           code: {
             label: "1-Command Bootstrap & Manual CLI",
@@ -139,8 +139,8 @@
               "# Windows PowerShell 5.1+ / 7+",
               "irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex",
               "",
-              "# Or manual uv/pip install (hellgate open auto-starts the daemon)",
-              "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellgate open",
+              "# Or manual uv/pip install (hellsgate open auto-starts the daemon)",
+              "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellsgate open",
             ].join("\n"),
           },
         },
@@ -152,7 +152,7 @@
               [
                 "Linux (Wayland / X11)",
                 "systemd --user (hellgate.service, KillMode=process)",
-                "hellgate toggle (Alt+Space on Hyprland); kitty, ghostty, alacritty, wezterm, foot",
+                "hellsgate toggle (Alt+Space on Hyprland); kitty, ghostty, alacritty, wezterm, foot",
                 "D-Bus secret-tool + 0600 fallback; ~/.config/hellgate & ~/.local/share/hellgate",
               ],
               [
@@ -173,9 +173,9 @@
         {
           heading: "3. Bundled AI agent skills & migration",
           bullets: [
-            "hellgate install-service syncs 7 bundled skills (hellsgate, hyprland-rice, linux-wayland-rice, self-learning, unslop, design-taste-frontend, ai-dev-pipeline) across detected agent folders.",
+            "hellsgate install-service syncs 7 bundled skills (hellsgate, hyprland-rice, linux-wayland-rice, self-learning, unslop, design-taste-frontend, ai-dev-pipeline) across detected agent folders.",
             "Supported skill targets include ~/.agents/skills, ~/.gemini/config/skills, ~/.claude/skills, ~/.codex/skills, and ~/.config/opencode/skills.",
-            "Import existing gate-studio pathways, schedules, and Obsidian vaults idempotently via hellgate migrate --obsidian-root \"/path/to/Obsidian Vault\".",
+            "Import existing gate-studio pathways, schedules, and Obsidian vaults idempotently via hellsgate migrate --obsidian-root \"/path/to/Obsidian Vault\".",
           ],
         },
       ],
@@ -190,15 +190,15 @@
         {
           heading: "OS-detected filtering by default",
           paragraphs: [
-            "Both the #commands view and hellgate cmd default to --os auto, detecting Linux (272 entries), macOS (236), or Windows PowerShell (213). Unsupported commands and comment-only stubs are hidden until you select Compare all OS in the filter bar.",
+            "Both the #commands view and hellsgate cmd default to --os auto, detecting Linux (272 entries), macOS (236), or Windows PowerShell (213). Unsupported commands and comment-only stubs are hidden until you select Compare all OS in the filter bar.",
           ],
           code: {
             label: "CLI search & package lookup",
             text: [
-              "hellgate cmd lsusb                      # Auto-filters to host OS",
-              "hellgate cmd \"listening ports\" --os all  # Compare Linux, macOS, PowerShell, CMD",
-              "hellgate cmd --packages                 # List all 144 package & app playbooks",
-              "hellgate cmd --pkg usbutils             # Lookup by package ID or binary (lsusb)",
+              "hellsgate cmd lsusb                      # Auto-filters to host OS",
+              "hellsgate cmd \"listening ports\" --os all  # Compare Linux, macOS, PowerShell, CMD",
+              "hellsgate cmd --packages                 # List all 144 package & app playbooks",
+              "hellsgate cmd --pkg usbutils             # Lookup by package ID or binary (lsusb)",
             ].join("\n"),
           },
         },
@@ -222,7 +222,7 @@
         {
           heading: "Isolated parallel profiles with shared tooling",
           bullets: [
-            "Add parallel accounts under profiles/<platform>/<account>/ via #agents (+ Add & sign in account) or hellgate agent add <platform> <acct>.",
+            "Add parallel accounts under profiles/<platform>/<account>/ via #agents (+ Add & sign in account) or hellsgate agent add <platform> <acct>.",
             "Skills, rules, and MCP configurations stay linked safely from your main home directory; deleting an isolated profile unlinks symlinks without traversing target directories.",
             "Ask Launch Directory before every terminal run (askLaunchDirOnEveryLaunch) lets you target any repository per spawn.",
           ],
@@ -235,9 +235,9 @@
           code: {
             label: "Failover & key CLI commands",
             text: [
-              "hellgate agent auth agy workacct        # Isolated login (sets AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1)",
-              "hellgate agent share-history --enable   # Merge conversations across parallel AGY profiles",
-              "hellgate key add --label Gemini --provider gemini --model gemini-2.5-pro",
+              "hellsgate agent auth agy workacct        # Isolated login (sets AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1)",
+              "hellsgate agent share-history --enable   # Merge conversations across parallel AGY profiles",
+              "hellsgate key add --label Gemini --provider gemini --model gemini-2.5-pro",
             ].join("\n"),
           },
         },
@@ -261,11 +261,11 @@
           code: {
             label: "Scaffold, validate, install, and trust",
             text: [
-              "hellgate plugin init my-dev-pack --name \"My Dev Pack\"",
+              "hellsgate plugin init my-dev-pack --name \"My Dev Pack\"",
               "cd my-dev-pack && pytest -v",
-              "hellgate plugin validate . --json",
-              "hellgate plugin install .",
-              "hellgate plugin enable my-dev-pack",
+              "hellsgate plugin validate . --json",
+              "hellsgate plugin install .",
+              "hellsgate plugin enable my-dev-pack",
             ].join("\n"),
           },
         },
@@ -362,13 +362,13 @@
         "Diagnose missing binaries, isolated keyring sockets, active history locks, Windows PATH setup, and plugin sandbox states in seconds.",
       sections: [
         {
-          heading: "First check: hellgate doctor --json",
+          heading: "First check: hellsgate doctor --json",
           code: {
             label: "Diagnostics",
             text: [
-              "hellgate doctor --json",
+              "hellsgate doctor --json",
               "systemctl --user status hellgate.service    # Linux service health",
-              "hellgate plugin validate /path/to/pack --json",
+              "hellsgate plugin validate /path/to/pack --json",
             ].join("\n"),
           },
         },
@@ -376,9 +376,9 @@
           heading: "Common fixes",
           bullets: [
             "CLI shows Not installed on this system: verify binary location (which claude or where.exe claude) and add its folder to PATH or set the exact executable path inside Agents & Keys.",
-            "Headless Linux agy login keyring error: use Agents & Keys -> + Add & sign in account or hellgate agent auth agy <name>, which injects AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 automatically.",
+            "Headless Linux agy login keyring error: use Agents & Keys -> + Add & sign in account or hellsgate agent auth agy <name>, which injects AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 automatically.",
             "Share main history blocked by running session: close open parallel agy terminals listed under Overview before toggling conversation symlinks.",
-            "Plugin flipped to tampered after manual edits: expected integrity guard! Re-run hellgate plugin validate and click Trust & enable (or hellgate plugin enable <id>) to pin the updated SHA-256 hash.",
+            "Plugin flipped to tampered after manual edits: expected integrity guard! Re-run hellsgate plugin validate and click Trust & enable (or hellsgate plugin enable <id>) to pin the updated SHA-256 hash.",
           ],
         },
       ],
@@ -828,7 +828,7 @@
     }
 
     const cards = filtered.map(function (item) {
-      const installCmd = "hellgate plugin install " + item.id;
+      const installCmd = "hellsgate plugin install " + item.id;
       const perms = Array.isArray(item.permissions) ? item.permissions : [];
 
       const copyBtn = el(

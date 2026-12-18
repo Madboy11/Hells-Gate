@@ -37,4 +37,4 @@ Plan every day of the week cleanly (`ScheduleStore`):
 
 ## 4. Backup Export & Restore
 
-Export your complete routine, template, to-do, and habit dataset cleanly as JSON (`GET /api/schedule/export`) or restore from a backup (`POST /api/schedule/import`). If migrating from legacy Linux `gate-studio`, `hellgate migrate` imports your existing `schedule-store.json` automatically.
+Export your complete routine, template, to-do, and habit dataset cleanly as JSON (`GET /api/schedule/export`) or restore from a backup (`POST /api/schedule/import`). If migrating from legacy Linux `gate-studio`, `hellsgate migrate` imports your existing `schedule-store.json` automatically.

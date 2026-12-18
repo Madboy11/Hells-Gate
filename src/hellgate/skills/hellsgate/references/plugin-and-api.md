@@ -100,7 +100,7 @@ def handle(req: dict) -> dict:
                     {
                         "title": "Plugin cache directory",
                         "detail": data_dir.name,
-                        "command": "hellgate plugin list",
+                        "command": "hellsgate plugin list",
                     }
                 ],
             },

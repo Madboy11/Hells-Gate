@@ -493,7 +493,7 @@ def handle(request: dict) -> dict:
                     {{
                         "title": "Validate plugin integrity",
                         "detail": "Run static audit, permission check, and isolated subprocess probe.",
-                        "command": "hellgate plugin validate ~/.local/share/hellgate/plugins/{pid}",
+                        "command": "hellsgate plugin validate ~/.local/share/hellgate/plugins/{pid}",
                     }}
                 ],
             }},
@@ -520,14 +520,14 @@ def test_plugin_manifest_and_sandbox_probe() -> None:
 '''
     readme = f"""# {display_name} (`{pid}`)
 
-Starter Hell'sGate community plugin scaffolded with `hellgate plugin init`.
+Starter Hell'sGate community plugin scaffolded with `hellsgate plugin init`.
 
 ## Validate & Install
 ```bash
-hellgate plugin validate .
+hellsgate plugin validate .
 ```
 
-Copy this folder into Hell'sGate's plugin directory (`~/.local/share/hellgate/plugins/{pid}` on Linux, `%LOCALAPPDATA%\\HellGate\\plugins\\{pid}` on Windows, `~/Library/Application Support/HellGate/plugins/{pid}` on macOS), then review its permissions & SHA-256 hash inside **Settings -> Community Plugins** before enabling.
+Copy this folder into Hell'sGate's plugin directory (`~/.local/share/hellgate/plugins/{pid}` on Linux, `%LOCALAPPDATA%\\HellGate\\plugins\\{pid}` on Windows, `~/Library/Application Support/HellGate/plugins/{pid}` on macOS), then review its permissions & SHA-256 hash inside **Plugins & Store** (`#plugins`) before enabling.
 """
 
     (target / "hellgate-plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

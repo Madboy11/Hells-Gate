@@ -1,13 +1,13 @@
 # Troubleshooting & Diagnostics Playbook
 
-Most runtime questions can be diagnosed in seconds using `hellgate doctor` and the checks below.
+Most runtime questions can be diagnosed in seconds using `hellsgate doctor` and the checks below.
 
 ---
 
-## 1. Run `hellgate doctor` First
+## 1. Run `hellsgate doctor` First
 
 ```bash
-hellgate doctor --json
+hellsgate doctor --json
 ```
 
 Verify that:
@@ -30,7 +30,7 @@ Hell'sGate strictly blocks connecting binaries that do not resolve on disk.
 
 On Linux, headless or isolated `HOME` invocations of `agy login` fail if D-Bus attempts to contact an unavailable keyring socket (`/tmp/agy-cli-manager-isolated-no-keyring`).
 
-Hell'sGate handles this automatically inside **Agents & Keys -> `+ Add & sign in account` -> Interactive Browser / CLI Sign-In** and `hellgate agent auth agy <name>` by injecting `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` cleanly into the auth process. If authenticating manually in a terminal, export `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` before running login.
+Hell'sGate handles this automatically inside **Agents & Keys -> `+ Add & sign in account` -> Interactive Browser / CLI Sign-In** and `hellsgate agent auth agy <name>` by injecting `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` cleanly into the auth process. If authenticating manually in a terminal, export `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` before running login.
 
 ---
 
@@ -40,11 +40,11 @@ Hell'sGate handles this automatically inside **Agents & Keys -> `+ Add & sign in
 
 1. Check **Overview -> Active / running agent sessions** (or `agy-cli-manager list`).
 2. Save your work and close active parallel `agy` terminal sessions.
-3. Click **`Share main history`** on the Antigravity card (or toggle it in **Settings** / run `hellgate agent share-history --enable`).
+3. Click **`Share main history`** on the Antigravity card (or toggle it in **Settings** / run `hellsgate agent share-history --enable`).
 
 ---
 
-## 5. `hellgate` Command Not Found on Windows After `pip install`
+## 5. `hellsgate` Command Not Found on Windows After `pip install`
 
 If Windows installs Python packages into the user site `Scripts` folder and it isn't on `PATH`:
 - Use `uv tool install ...` (and run `uv tool update-shell`), or
@@ -62,15 +62,15 @@ Change port cleanly in **Settings -> Bind port (requires restart)**, via `--port
 systemctl --user restart hellgate.service
 
 # macOS / Windows / General
-hellgate install-service
+hellsgate install-service
 ```
 
 ---
 
-## 7. `hellgate toggle` Opens a New Window Instead of Minimizing (Hyprland)
+## 7. `hellsgate toggle` Opens a New Window Instead of Minimizing (Hyprland)
 
-- Ensure your keybind invokes `hellgate toggle` (or `hellsgate toggle`), not `hellgate open`.
-- Confirm `hyprctl` is installed and accessible in your user session environment (`hellgate doctor`).
+- Ensure your keybind invokes `hellsgate toggle` (or compatibility alias `hellgate toggle`), not `hellsgate open`.
+- Confirm `hyprctl` is installed and accessible in your user session environment (`hellsgate doctor`).
 - Toggle detection matches `--app=http://127.0.0.1:8765/` windows by class/title/URL.
 
 ---
@@ -80,6 +80,6 @@ hellgate install-service
 If the UI or backend encounters an exception while **`Capture anonymized local crash traces`** is enabled:
 
 1. Open **Settings -> Support, sanitized crash reports & GitHub feedback** (or click **`Feedback & crash log`** in the bottom-left sidebar).
-2. Or run `hellgate report preview --kind bug --title "Short summary"` in terminal.
+2. Or run `hellsgate report preview --kind bug --title "Short summary"` in terminal.
 3. Inspect the scrubbed Markdown preview (`usernames`, `/home/...` / `C:\Users\...`, emails, API keys, and Bearer headers are automatically replaced with `[REDACTED]`).
 4. Click **Open on GitHub** or **Submit directly via gh CLI** only if you choose to report it.

@@ -29,8 +29,9 @@ jobs:
         run: pytest -q
       - name: Smoke test CLI & scaffold validator
         run: |
+          hellsgate --help
+          hellsgate doctor --json
           hellgate --help
-          hellgate doctor --json
       - name: Build wheel & sdist (ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: python -m pip install build && python -m build

@@ -60,5 +60,5 @@ Inside Study Hub, switch across four focused subviews for the currently selected
 
 ```bash
 # List all saved pathways, unit counts, and completion percentages
-hellgate study list
+hellsgate study list
 ```

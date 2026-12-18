@@ -29,7 +29,7 @@ Third-Party Standards, Companion Tools & Design Inspirations
 
 4. Bundled Agent Skills & Credits
    Hell'sGate packages curated skills under src/hellgate/skills/ (installable via
-   `hellgate skills install` and automatically during `hellgate install-service`):
+   `hellsgate skills install` and automatically during `hellsgate install-service`):
    - `hellsgate`, `hyprland-rice`, `linux-wayland-rice`, `self-learning`, `ai-dev-pipeline`:
      authored/curated cleanly for Hell'sGate and Linux Wayland desktops.
    - `unslop`: adapted (stripped of heavy sample image refs) from Unslop by

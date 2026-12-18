@@ -6,7 +6,7 @@ Architecture rule: every module owns **one coherent boundary**. OS adaptations (
 
 ```text
 Hells-Gate/
-├── pyproject.toml                 # Package metadata, console scripts (hellgate/hellsgate), Ruff/Pytest config
+├── pyproject.toml                 # Package metadata, console scripts (hellsgate primary + hellgate alias), Ruff/Pytest config
 ├── VERSION                        # Current release version (0.1.0)
 ├── LICENSE                        # Custom Source-Available & Mandatory Attribution License (MadBoy11)
 ├── NOTICE                         # Third-party & ecosystem attribution notices
@@ -50,7 +50,7 @@ Hells-Gate/
 
 | File | Responsibility |
 |---|---|
-| `cli.py` | CLI entry point exposing `hellgate` & `hellsgate` (`serve`, `open`, `toggle`, `doctor`, `install-service`, `uninstall-service`, `migrate`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) |
+| `cli.py` | CLI entry point exposing `hellsgate` (and `hellgate` alias) (`serve`, `open`, `toggle`, `doctor`, `install-service`, `uninstall-service`, `migrate`, `agent`, `cmd`, `plugin`, `report`, `key`, `study`) |
 | `config.py` | OS-native `AppPaths` (`resolve_paths`), `--root` and env var overrides (`HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_CACHE_DIR`, `HELLGATE_HOST`, `HELLGATE_PORT`), atomic writes & validated `settings.json` (`default_settings`) |
 | `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS` & `DEFAULT_TASK_ROUTES` defaults |
 | `server.py` | Loopback `ThreadingHTTPServer`, CORS & `Origin` / `Sec-Fetch-Site` mutation protection, CSP/security headers, background `JobRunner` & AGY failover watcher, JSON endpoints & bundled static delivery |
@@ -114,7 +114,7 @@ All tables use parameterized queries inside `Database.connect()` (`src/hellgate/
 
 ## Cross-Platform Storage Locations
 
-Every path resolves automatically per OS and can be overridden cleanly with `hellgate --root <dir>` or `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, and `HELLGATE_CACHE_DIR`:
+Every path resolves automatically per OS and can be overridden cleanly with `hellsgate --root <dir>` or `HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, and `HELLGATE_CACHE_DIR`:
 
 | Platform | Config Directory (`settings.json`, `secrets.json`) | Data Directory (`hellgate.db`, `schedule-store.json`, `profiles/`, `plugins/`, `notes/`) | Cache Directory |
 |---|---|---|---|

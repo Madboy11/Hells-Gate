@@ -27,7 +27,7 @@ def handle(request: dict) -> dict:
                     {
                         "title": "Validate plugin integrity",
                         "detail": "Run static audit, permission check, and isolated subprocess probe.",
-                        "command": "hellgate plugin validate ~/.local/share/hellgate/plugins/hello-hellgate-plugin",
+                        "command": "hellsgate plugin validate ~/.local/share/hellgate/plugins/hello-hellgate-plugin",
                     }
                 ],
             },

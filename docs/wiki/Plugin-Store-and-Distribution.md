@@ -1,6 +1,6 @@
 # Plugin Store & Publishing Plugins on the Internet
 
-Hell'sGate uses a **zero-server, Git-backed distribution architecture** (similar to VS Code, Obsidian, and Homebrew taps): developers publish plugins as regular GitHub repositories, register metadata via PR in [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json), and users browse, inspect, and install them directly from the dedicated **Plugins & Store** Foundry tab (`#plugins`) or CLI (`hellgate plugin`).
+Hell'sGate uses a **zero-server, Git-backed distribution architecture** (similar to VS Code, Obsidian, and Homebrew taps): developers publish plugins as regular GitHub repositories, register metadata via PR in [`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json), and users browse, inspect, and install them directly from the dedicated **Plugins & Store** Foundry tab (`#plugins`) or CLI (`hellsgate plugin`).
 
 Every Store pack, archive, or GitHub repo is also browsable online in the **Community Plugin Store Browser** on the [Project Website](https://madboy11.github.io/Hells-Gate/).
 
@@ -10,7 +10,7 @@ Every Store pack, archive, or GitHub repo is also browsable online in the **Comm
 
 1. **Curated Offline Store + Remote Registry Sync:**
    - Every Hell'sGate install bundles [`src/hellgate/data/plugin_registry.json`](https://github.com/Madboy11/Hells-Gate/blob/main/src/hellgate/data/plugin_registry.json) (`5` curated packs working 100% offline).
-   - Clicking **Refresh online catalog** inside **Plugins & Store -> Plugin store** (`GET /api/plugins/store?refresh=1`) or running `hellgate plugin store --refresh` fetches `https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json` (or your custom registry URL), enforces `https://`, caps payload size at `1 MiB` (`12s` timeout), and caches the merged index in SQLite `meta["plugin_store_remote_cache"]`.
+   - Clicking **Refresh online catalog** inside **Plugins & Store -> Plugin store** (`GET /api/plugins/store?refresh=1`) or running `hellsgate plugin store --refresh` fetches `https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json` (or your custom registry URL), enforces `https://`, caps payload size at `1 MiB` (`12s` timeout), and caches the merged index in SQLite `meta["plugin_store_remote_cache"]`.
    - If offline or unreachable, Hell'sGate logs a non-fatal warning banner and continues serving the curated offline Store seamlessly.
 
 2. **Isolated Staging & Pre-Scan (`install_plugin_from_source`):**
@@ -20,7 +20,7 @@ Every Store pack, archive, or GitHub repo is also browsable online in the **Comm
 
 3. **Zero-Trust Default State & SHA-256 Pinning:**
    - Newly installed or overwritten plugins **always start disabled** (`plugins_state` cleared).
-   - You review exact `permissions` and `sha256` digest inside **Plugins & Store -> Installed** (or `hellgate plugin list`) and click **Trust & enable** (`hellgate plugin enable <id>`) before any code executes.
+   - You review exact `permissions` and `sha256` digest inside **Plugins & Store -> Installed** (or `hellsgate plugin list`) and click **Trust & enable** (`hellsgate plugin enable <id>`) before any code executes.
 
 ---
 
@@ -45,17 +45,17 @@ Click **`+ Add plugin`** (`#btn-plg-add`) in **Plugins & Store** and enter any s
 
 Check **Replace existing plugin if the same plugin ID is already installed** (`overwrite=true`) when upgrading an existing local install.
 
-### Method C — CLI (`hellgate plugin`)
+### Method C — CLI (`hellsgate plugin`)
 ```bash
-hellgate plugin store --refresh                 # View curated + cached remote Store catalog
-hellgate plugin install desktop-accent-theme      # Install a curated pack by ID
-hellgate plugin install owner/my-plugin           # Install from GitHub shorthand
-hellgate plugin install https://github.com/owner/repo --subdir packages/my-pack --force
-hellgate plugin list                              # Inspect installed plugins, permissions & SHA-256
-hellgate plugin validate ~/.local/share/hellgate/plugins/my-plugin --json
-hellgate plugin enable my-plugin                  # Validate, pin SHA-256 & enable
-hellgate plugin disable my-plugin                 # Disable without deleting files
-hellgate plugin remove my-plugin                  # Remove folder & clear trust pin
+hellsgate plugin store --refresh                 # View curated + cached remote Store catalog
+hellsgate plugin install desktop-accent-theme      # Install a curated pack by ID
+hellsgate plugin install owner/my-plugin           # Install from GitHub shorthand
+hellsgate plugin install https://github.com/owner/repo --subdir packages/my-pack --force
+hellsgate plugin list                              # Inspect installed plugins, permissions & SHA-256
+hellsgate plugin validate ~/.local/share/hellgate/plugins/my-plugin --json
+hellsgate plugin enable my-plugin                  # Validate, pin SHA-256 & enable
+hellsgate plugin disable my-plugin                 # Disable without deleting files
+hellsgate plugin remove my-plugin                  # Remove folder & clear trust pin
 ```
 
 ### Method D — Custom Team / Enterprise Registry URLs
@@ -67,16 +67,16 @@ Teams can host their own private JSON index (`https://.../team-plugins.json`, ma
 
 1. **Scaffold & Build:**
    ```bash
-   hellgate plugin init awesome-pack --name "Awesome Pack"
+   hellsgate plugin init awesome-pack --name "Awesome Pack"
    ```
    Implement `hellgate-plugin.json`, `commands.json`, `plugin.py`, optional `theme.json`, and `test_plugin.py` following [Plugin Development Kit (SDK v1)](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Development-Kit).
 
 2. **Test & Security-Audit Cleanly:**
    ```bash
    pytest -v
-   hellgate plugin validate ./awesome-pack --json
-   hellgate plugin install ./awesome-pack --force
-   hellgate plugin enable awesome-pack
+   hellsgate plugin validate ./awesome-pack --json
+   hellsgate plugin install ./awesome-pack --force
+   hellsgate plugin enable awesome-pack
    ```
    Verify zero AST warnings, clean `python -I` health/widget/theme output, and zero `HELLGATE_*` secrets assumptions.
 
@@ -85,8 +85,8 @@ Teams can host their own private JSON index (`https://.../team-plugins.json`, ma
    - Under GitHub **About -> Topics**, add **`hellgate-plugin`** so anyone searching [`https://github.com/topics/hellgate-plugin`](https://github.com/topics/hellgate-plugin) can discover your extension immediately.
    - Document one-line install in your `README.md`:
      ```bash
-     hellgate plugin install <your-handle>/<your-repo>
-     hellgate plugin enable awesome-pack
+     hellsgate plugin install <your-handle>/<your-repo>
+     hellsgate plugin enable awesome-pack
      ```
 
 4. **Submit a PR to the Official Store (`registry/community-plugins.json`):**

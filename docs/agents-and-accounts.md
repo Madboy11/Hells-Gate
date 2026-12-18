@@ -34,14 +34,14 @@ Creating extra accounts under a platform creates isolated home containers inside
 
 ## 3. Adding, Signing In & Importing Accounts (`+ Add & sign in account`)
 
-Click **`+ Add & sign in account`** on any connected CLI card (`#acct-modal`) — or use `hellgate agent` — to choose from three workflows:
+Click **`+ Add & sign in account`** on any connected CLI card (`#acct-modal`) — or use `hellsgate agent` — to choose from three workflows:
 
 1. **Interactive Browser / CLI Sign-In (Recommended):**
-   Opens an isolated terminal session running `hellgate agent auth <platform> <account>` (with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` on Linux so keyring prompts never crash isolated flows), completes real OAuth login, and automatically syncs into `agy-cli-manager`.
-   - CLI equivalent: `hellgate agent add agy work` (append `--no-browser` for headless/URL copy-paste login).
+   Opens an isolated terminal session running `hellsgate agent auth <platform> <account>` (with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` on Linux so keyring prompts never crash isolated flows), completes real OAuth login, and automatically syncs into `agy-cli-manager`.
+   - CLI equivalent: `hellsgate agent add agy work` (append `--no-browser` for headless/URL copy-paste login).
 2. **Import Active Login (`POST /api/platforms/profile/import`):**
    Clones your currently active host session into `<account>` (`agy-cli-manager import-current` for Antigravity, or profile copy for other CLIs).
-   - CLI equivalent: `hellgate agent import agy work`.
+   - CLI equivalent: `hellsgate agent import agy work`.
 3. **Create Profile Only (Sign in later):**
    Creates the synced profile container with a `Needs sign-in` indicator and a 1-click **`Sign in`** button beside the row (`--no-login`).
 
@@ -74,8 +74,8 @@ By default, `agy-cli-manager` isolates both auth tokens **and** chat history acr
 - Toggle **`Share main conversation history across parallel accounts`** inside **Settings**, or
 - Run from CLI:
   ```bash
-  hellgate agent share-history --enable   # Link & merge across accounts
-  hellgate agent share-history --disable  # Restore strict per-account history isolation
+  hellsgate agent share-history --enable   # Link & merge across accounts
+  hellsgate agent share-history --disable  # Restore strict per-account history isolation
   ```
 
 > **Important Lock Rule:** `agy-cli-manager share-history --apply` refuses to swap conversation symlinks while any parallel `agy` terminal session is currently running (preventing database corruption). Close active parallel `agy` sessions first, then enable **Share main history**.

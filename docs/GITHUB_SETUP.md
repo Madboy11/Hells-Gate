@@ -102,7 +102,7 @@ All Wiki pages live under [`docs/wiki/`](wiki/Home.md) and are automatically pus
 All primary documentation also lives cleanly in Markdown on `main`:
 - [`README.md`](../README.md) — Install commands, overview, architecture & CLI reference
 - [`docs/BRANDING.md`](BRANDING.md) — Core Split-Portal mark, palette HEX codes & variants
-- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, **`ui:theme`** token rules, Store distribution, `hellgate plugin install|init|validate`
+- [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md) — Plugin manifest, **`ui:theme`** token rules, Store distribution, `hellsgate plugin install|init|validate`
 - [`docs/SECURITY.md`](SECURITY.md) — Loopback CORS/CSRF, keychain secrets, SHA-256 pinning, & zero-PII scrubbing
 - [`examples/hello-hellgate-plugin/`](../examples/hello-hellgate-plugin/) — Runnable starter plugin
 
@@ -115,4 +115,4 @@ To publish the interactive **Project Website, Docs Portal & Community Plugin Sto
 ## 6. Community Plugin Store & Licensing Policy
 
 - **Custom Attribution License ([`LICENSE`](../LICENSE)):** Personal/internal modification is allowed; redistribution or rebranding under anyone else's name is prohibited, and all approved shared derivatives must credit **MadBoy11 (`https://github.com/Madboy11/Hells-Gate`)** first with the full license preserved.
-- **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) (and syncing `website/assets/community-plugins.json`) so all Hell'sGate users see it inside **Plugins & Store** (`#plugins`, alongside the 5 bundled packs including `desktop-accent-theme`) and on the project website, or install cleanly via **`+ Add plugin`** / `hellgate plugin install owner/repo`.
+- **Community Plugins & Store Discovery:** Recommend authors publish their validated plugin repositories cleanly on GitHub with the topic **`hellgate-plugin`** following [`docs/PLUGIN_SDK.md`](PLUGIN_SDK.md), and submit a Pull Request adding their plugin metadata entry to [`registry/community-plugins.json`](../registry/community-plugins.json) (and syncing `website/assets/community-plugins.json`) so all Hell'sGate users see it inside **Plugins & Store** (`#plugins`, alongside the 5 bundled packs including `desktop-accent-theme`) and on the project website, or install cleanly via **`+ Add plugin`** / `hellsgate plugin install owner/repo`.

@@ -66,7 +66,7 @@ A great Linux rice shares **one visual spine** instead of manually hardcoding mi
 
 ## 4. Matching Hell'sGate to Any Rice
 
-When pairing Hell'sGate (`hellgate toggle`) cleanly on a riced Linux setup:
+When pairing Hell'sGate (`hellsgate toggle`) cleanly on a riced Linux setup:
 - Bind `Alt + Space` cleanly to `~/.local/bin/hellsgate toggle` inside your compositor binds file so the dashboard slides cleanly between active workspace and scratchpad.
 - Configure Chromium/Brave `--app=` dark mode flags (`--enable-features=WaylandWindowDecorations --ozone-platform-hint=auto`) so the Split-Portal Foundry UI renders razor-sharp under fractional scaling!
 

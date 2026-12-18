@@ -85,7 +85,7 @@ Ensure Wayland session starts cleanly with:
 
 Float system modals, file pickers, audio controls, and picture-in-picture cleanly:
 - Match `pavucontrol`, `org.gnome.FileRoller`, `xdg-desktop-portal-gtk`, Chromium/Brave `--app=` utility popups.
-- Single-instance dashboard toggle pattern (`hellgate toggle` bound to `ALT, SPACE`): moves matching window to `special:hellsgate` when visible and pulls it back cleanly onto active workspace on repeat press.
+- Single-instance dashboard toggle pattern (`hellsgate toggle` bound to `ALT, SPACE`): moves matching window to `special:hellsgate` when visible and pulls it back cleanly onto active workspace on repeat press.
 
 ---
 

@@ -1,6 +1,6 @@
 # Community Plugins Directory
 
-Curated starter and community extensions listed inside Hell'sGate's official Store registry ([`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json)). Every pack passes AST security scanning, executes strictly inside an isolated `python -I` subprocess, and stays paused until you pin its SHA-256 trust digest in **Plugins & Store** (`#plugins`) or via `hellgate plugin enable`.
+Curated starter and community extensions listed inside Hell'sGate's official Store registry ([`registry/community-plugins.json`](https://github.com/Madboy11/Hells-Gate/blob/main/registry/community-plugins.json)). Every pack passes AST security scanning, executes strictly inside an isolated `python -I` subprocess, and stays paused until you pin its SHA-256 trust digest in **Plugins & Store** (`#plugins`) or via `hellsgate plugin enable`.
 
 Browse or search all packs interactively in the in-app **Plugins & Store** tab (`#plugins`) or on the [Project Website](https://madboy11.github.io/Hells-Gate/).
 
@@ -53,16 +53,16 @@ Synchronizes Hell'sGate's Threshold Ember accent and Basalt surfaces to match yo
 
 ```bash
 # 1. Install Desktop Accent Theme and trust-pin its SHA-256 hash
-hellgate plugin install desktop-accent-theme
-hellgate plugin enable desktop-accent-theme
+hellsgate plugin install desktop-accent-theme
+hellsgate plugin enable desktop-accent-theme
 
 # 2. Install any other curated Store pack
-hellgate plugin install docker-ops-pack
-hellgate plugin enable docker-ops-pack
+hellsgate plugin install docker-ops-pack
+hellsgate plugin enable docker-ops-pack
 
 # 3. Install directly from a third-party developer's GitHub repository
-hellgate plugin install <github-owner>/<plugin-repo>
-hellgate plugin list
+hellsgate plugin install <github-owner>/<plugin-repo>
+hellsgate plugin list
 ```
 
 Want to publish your own extension here and inside the in-app **Plugins & Store** tab? Follow [Plugin Store & Distribution](https://github.com/Madboy11/Hells-Gate/wiki/Plugin-Store-and-Distribution).

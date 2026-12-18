@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import tomllib
 import unittest
 import urllib.error
 import urllib.parse
@@ -1949,6 +1950,7 @@ class HellGateTests(unittest.TestCase):
 
         sh_txt = sh_script.read_text(encoding="utf-8")
         for marker in (
+            "hellsgate",
             "--from",
             "--with-agy-manager",
             "--no-agy-manager",
@@ -1968,6 +1970,7 @@ class HellGateTests(unittest.TestCase):
 
         ps_txt = ps_script.read_text(encoding="utf-8")
         for marker in (
+            "hellsgate",
             "param(",
             "[string]$From",
             "[switch]$WithAgyManager",
@@ -2082,6 +2085,108 @@ class HellGateTests(unittest.TestCase):
             doc_txt = (root / doc_rel).read_text(encoding="utf-8")
             self.assertIn("scripts/install.sh", doc_txt, f"Missing install.sh in {doc_rel}")
             self.assertIn("scripts/install.ps1", doc_txt, f"Missing install.ps1 in {doc_rel}")
+
+    def test_cli_command_name_standardized_to_hellsgate(self) -> None:
+        from hellgate import service as hg_service
+        from hellgate.plugins import scaffold_plugin
+
+        root = Path(__file__).resolve().parents[1]
+
+        # 1) pyproject.toml lists hellsgate FIRST and retains hellgate as compatibility alias
+        pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+        scripts = pyproject["project"]["scripts"]
+        self.assertEqual(list(scripts.keys()), ["hellsgate", "hellgate"])
+        self.assertEqual(scripts["hellsgate"], "hellgate.cli:main")
+        self.assertEqual(scripts["hellgate"], "hellgate.cli:main")
+
+        # 2) CLI parser & service exec helper prefer hellsgate cleanly
+        self.assertEqual(cli.build_parser().prog, "hellsgate")
+        buf_help = io.StringIO()
+        with contextlib.redirect_stdout(buf_help), self.assertRaises(SystemExit):
+            cli.main(["--help"])
+        self.assertIn("usage: hellsgate", buf_help.getvalue())
+
+        with mock.patch.object(hg_service.shutil, "which", side_effect=lambda name: f"/usr/local/bin/{name}"):
+            self.assertEqual(hg_service._hellgate_exec_argv("127.0.0.1", 8765)[0], "/usr/local/bin/hellsgate")
+        with mock.patch.object(
+            hg_service.shutil,
+            "which",
+            side_effect=lambda name: "/usr/local/bin/hellgate" if name == "hellgate" else None,
+        ):
+            self.assertEqual(hg_service._hellgate_exec_argv("127.0.0.1", 8765)[0], "/usr/local/bin/hellgate")
+
+        # 3) Scaffolded plugin, bundled example pack & commands dictionary use hellsgate commands
+        with tempfile.TemporaryDirectory() as td_plug:
+            plug_dir = scaffold_plugin(Path(td_plug), "sample-ops-pack", name="Sample Ops Pack")
+            self.assertIn("hellsgate plugin validate", (plug_dir / "plugin.py").read_text(encoding="utf-8"))
+            self.assertIn("hellsgate plugin init", (plug_dir / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("hellsgate plugin validate", (plug_dir / "README.md").read_text(encoding="utf-8"))
+
+        ex_plug = root / "examples" / "hello-hellgate-plugin"
+        self.assertIn("hellsgate plugin validate", (ex_plug / "plugin.py").read_text(encoding="utf-8"))
+        self.assertIn("hellsgate plugin init", (ex_plug / "README.md").read_text(encoding="utf-8"))
+        pack_plug = root / "src" / "hellgate" / "data" / "plugin_packs" / "hello-hellgate-plugin"
+        self.assertIn("hellsgate plugin validate", (pack_plug / "plugin.py").read_text(encoding="utf-8"))
+
+        cmds_dict = json.loads((root / "src" / "hellgate" / "data" / "commands_dictionary.json").read_text(encoding="utf-8"))
+        cli_entry = next(c for c in cmds_dict if c["id"] == "cli-hellgate")
+        self.assertIn("hellsgate doctor", cli_entry["linux"])
+        self.assertIn("hellsgate toggle", cli_entry["windowsCmd"])
+
+        # 4) Website, README, Wiki, docs, installers & bundled skills showcase hellsgate without stale `hellgate <subcmd>` examples
+        web_html = (root / "website" / "index.html").read_text(encoding="utf-8")
+        web_js = (root / "website" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("hellsgate plugin init", web_html)
+        self.assertIn("hellsgate open", web_js)
+        self.assertIn("hellsgate plugin install ", web_js)
+
+        stale_cli_re = re.compile(
+            r"\bhellgate\s+(?:serve|open|toggle|doctor|install-service|uninstall-service|migrate|agent|cmd|plugin|skills|report|key|study|--root|--help)\b"
+        )
+        check_files = [
+            root / "README.md",
+            root / "CHANGELOG.md",
+            root / "NOTICE",
+            root / "WORKFLOWS.md",
+            root / "scripts" / "install.sh",
+            root / "scripts" / "install.ps1",
+            root / "website" / "index.html",
+            root / "website" / "app.js",
+            ex_plug / "plugin.py",
+            ex_plug / "README.md",
+            pack_plug / "plugin.py",
+            *sorted((root / "docs").rglob("*.md")),
+            *sorted((root / "src" / "hellgate" / "skills" / "hellsgate").rglob("*.md")),
+            root / "src" / "hellgate" / "skills" / "hyprland-rice" / "SKILL.md",
+            root / "src" / "hellgate" / "skills" / "linux-wayland-rice" / "SKILL.md",
+        ]
+        stale_hits: list[str] = []
+        for path in check_files:
+            txt = path.read_text(encoding="utf-8")
+            # Allow explicit `python -m hellgate <subcmd>` module examples and explicit compatibility-alias notes
+            cleaned = re.sub(r"python3?\s+-m\s+hellgate\b", "PYTHON_M_HELLGATE", txt)
+            cleaned = "\n".join(line for line in cleaned.splitlines() if "compatibility alias" not in line)
+            m = stale_cli_re.search(cleaned)
+            if m:
+                stale_hits.append(f"{path.relative_to(root)}: {m.group(0)}")
+        self.assertEqual(stale_hits, [], f"Found stale hellgate CLI examples: {stale_hits}")
+
+        for required_doc in (
+            root / "README.md",
+            root / "docs" / "cli.md",
+            root / "docs" / "wiki" / "Home.md",
+            root / "docs" / "wiki" / "Getting-Started-and-Install.md",
+            root / "docs" / "wiki" / "Docs-and-Architecture.md",
+            root / "docs" / "wiki" / "Plugin-Development-Kit.md",
+            root / "docs" / "wiki" / "Plugin-Store-and-Distribution.md",
+            root / "docs" / "wiki" / "Community-Plugins-Directory.md",
+            root / "src" / "hellgate" / "skills" / "hellsgate" / "SKILL.md",
+        ):
+            self.assertRegex(
+                required_doc.read_text(encoding="utf-8"),
+                r"\bhellsgate\s+(?:doctor|toggle|open|plugin|cmd|serve|install-service)\b",
+                f"Expected primary hellsgate CLI example in {required_doc.relative_to(root)}",
+            )
 
 
 if __name__ == "__main__":

@@ -1325,12 +1325,12 @@
     "category": "Python, Dev & AI CLIs",
     "title": "Hell'sGate dashboard, diagnostics, account auth & plugin CLI",
     "summary": "Core Hell'sGate CLI shortcuts for launching webapp toggle, diagnostics, agents, commands, and plugins.",
-    "linux": "hellgate doctor && hellgate toggle && hellgate plugin list && hellgate report list",
-    "macos": "hellgate doctor && hellgate toggle && hellgate plugin list && hellgate report list",
-    "windowsPs": "hellgate doctor; hellgate toggle; hellgate plugin list; hellgate report list",
-    "windowsCmd": "hellgate doctor && hellgate toggle",
+    "linux": "hellsgate doctor && hellsgate toggle && hellsgate plugin list && hellsgate report list",
+    "macos": "hellsgate doctor && hellsgate toggle && hellsgate plugin list && hellsgate report list",
+    "windowsPs": "hellsgate doctor; hellsgate toggle; hellsgate plugin list; hellsgate report list",
+    "windowsCmd": "hellsgate doctor && hellsgate toggle",
     "flags": [
-      "hellgate install-service registers persistent startup service cleanly on Linux/macOS/Windows"
+      "hellsgate install-service registers persistent startup service cleanly on Linux/macOS/Windows"
     ],
     "risk": "safe",
     "warning": "",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Hell'sGate one-command bootstrap installer for Linux and macOS.
-# Installs uv + Python >= 3.11 if missing, installs hellgate, configures PATH,
+# Installs uv + Python >= 3.11 if missing, installs hellsgate, configures PATH,
 # optionally installs agy-cli-manager, registers the OS daemon, syncs AI skills,
 # verifies /api/health, and opens the dashboard.
 set -euo pipefail
@@ -38,7 +38,7 @@ EOF
 }
 
 log_info() {
-  printf '[hellgate] %s\n' "$*"
+  printf '[hellsgate] %s\n' "$*"
 }
 
 log_ok() {
@@ -277,15 +277,17 @@ install_hellgate_tool() {
     uv tool install --force "$INSTALL_SRC"
   fi
 
-  HELLGATE_BIN="$(command -v hellgate || true)"
-  if [ -z "$HELLGATE_BIN" ] && [ -x "$HOME/.local/bin/hellgate" ]; then
-    HELLGATE_BIN="$HOME/.local/bin/hellgate"
+  HELLSGATE_BIN="$(command -v hellsgate || command -v hellgate || true)"
+  if [ -z "$HELLSGATE_BIN" ] && [ -x "$HOME/.local/bin/hellsgate" ]; then
+    HELLSGATE_BIN="$HOME/.local/bin/hellsgate"
+  elif [ -z "$HELLSGATE_BIN" ] && [ -x "$HOME/.local/bin/hellgate" ]; then
+    HELLSGATE_BIN="$HOME/.local/bin/hellgate"
   fi
-  if [ -z "$HELLGATE_BIN" ]; then
-    echo "Installation finished, but hellgate executable was not found in PATH or ~/.local/bin." >&2
+  if [ -z "$HELLSGATE_BIN" ]; then
+    echo "Installation finished, but hellsgate executable was not found in PATH or ~/.local/bin." >&2
     exit 1
   fi
-  log_ok "Installed hellgate ($HELLGATE_BIN)"
+  log_ok "Installed hellsgate ($HELLSGATE_BIN)"
 }
 
 install_optional_agy_manager() {
@@ -351,13 +353,13 @@ start_background_service() {
   fi
 
   log_info "Configuring and starting background service..."
-  if "$HELLGATE_BIN" install-service --host "$HOST" --port "$PORT"; then
+  if "$HELLSGATE_BIN" install-service --host "$HOST" --port "$PORT"; then
     wait_for_health || true
     return 0
   fi
 
   log_warn "OS service manager unavailable — starting detached background server..."
-  nohup "$HELLGATE_BIN" serve --host "$HOST" --port "$PORT" >/dev/null 2>&1 &
+  nohup "$HELLSGATE_BIN" serve --host "$HOST" --port "$PORT" >/dev/null 2>&1 &
   wait_for_health || true
 }
 
@@ -405,7 +407,7 @@ maybe_open_dashboard() {
     log_info "Skipping automatic window launch because --no-service was specified"
     return 0
   fi
-  "$HELLGATE_BIN" open --no-auto-start || true
+  "$HELLSGATE_BIN" open --no-auto-start || true
 }
 
 ensure_uv
@@ -416,16 +418,16 @@ install_hellgate_tool
 install_optional_agy_manager
 
 log_info "Syncing bundled AI agent skills..."
-"$HELLGATE_BIN" skills install >/dev/null 2>&1 && log_ok "Bundled AI skills synced" || log_warn "Skipped automatic skills sync"
+"$HELLSGATE_BIN" skills install >/dev/null 2>&1 && log_ok "Bundled AI skills synced" || log_warn "Skipped automatic skills sync"
 
-"$HELLGATE_BIN" doctor || true
+"$HELLSGATE_BIN" doctor || true
 start_background_service
 check_os_extras
 maybe_open_dashboard
 
 c_host="$(client_host_for "$HOST")"
 printf '\nHell'\''sGate is ready at http://%s:%s/\n' "$c_host" "$PORT"
-printf 'Quick commands (both hellgate and hellsgate work):\n'
-printf '  hellgate toggle         # Open/focus or minimize dashboard window\n'
-printf '  hellgate cmd "ports"    # Search OS-detected commands & packages\n'
-printf '  hellgate doctor         # Verify paths, terminals, browsers & CLIs\n'
+printf 'Quick commands (hellgate alias also works):\n'
+printf '  hellsgate toggle         # Open/focus or minimize dashboard window\n'
+printf '  hellsgate cmd "ports"    # Search OS-detected commands & packages\n'
+printf '  hellsgate doctor         # Verify paths, terminals, browsers & CLIs\n'

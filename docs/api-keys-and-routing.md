@@ -20,7 +20,7 @@ Hell'sGate includes a zero-dependency multi-provider HTTP client (`src/hellgate/
 
 ## 2. How Secrets Are Stored (`secrets.py`)
 
-When you save an External API key in **Agents & Keys** or via `hellgate key add`:
+When you save an External API key in **Agents & Keys** or via `hellsgate key add`:
 
 1. **Primary OS Keyring Backend:**
    - **Linux:** `secret-tool store/lookup/clear` via GNOME Keyring / D-Bus Secret Service (when `DBUS_SESSION_BUS_ADDRESS` is active and `HELLGATE_DISABLE_KEYRING` is not set).
@@ -30,16 +30,16 @@ When you save an External API key in **Agents & Keys** or via `hellgate key add`
    Used safely in headless/CI/no-D-Bus environments with `chmod 0600` (POSIX) or user-private directory permissions, atomic writes via `.tmp` + `os.replace`.
 3. **Strict Never-Expose Boundary:**
    - SQLite `external_keys` stores **only** `id`, `label`, `provider`, `base_url`, `default_model`, `secret_ref`, and `masked_preview` (e.g., `AIza...9xQp`).
-   - `/api/keys`, `/api/state`, `hellgate key list`, and crash logs **never** contain plaintext keys.
+   - `/api/keys`, `/api/state`, `hellsgate key list`, and crash logs **never** contain plaintext keys.
 
 ### Managing Keys via Web UI or CLI
 
 - **Web UI:** Under **Agents & Keys -> External API Keys**, add a key, click **Test** (`POST /api/keys/test`) to send a live minimal verification call, toggle **Enabled / Disabled** (`POST /api/keys/toggle`), or **Delete** (`POST /api/keys/delete`).
 - **CLI (hidden prompt, never touches shell history):**
   ```bash
-  hellgate key list
-  hellgate key add --label "Gemini Studio" --provider gemini --model gemini-2.5-flash
-  hellgate key delete <key_id>
+  hellsgate key list
+  hellsgate key add --label "Gemini Studio" --provider gemini --model gemini-2.5-flash
+  hellsgate key delete <key_id>
   ```
 
 ---

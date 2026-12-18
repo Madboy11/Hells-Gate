@@ -52,7 +52,7 @@ def _cmd_doctor(app: object, *, as_json: bool) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="hellgate", description="Hell'sGate — Personal Command, Study Pathway & Multi-Agent Studio")
+    p = argparse.ArgumentParser(prog="hellsgate", description="Hell'sGate — Personal Command, Study Pathway & Multi-Agent Studio")
     p.add_argument("--root", default=None, help="Override storage root directory")
     sub = p.add_subparsers(dest="cmd")
 
@@ -390,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
             if not match:
-                print(f"Package '{args.pkg}' not found. Run 'hellgate cmd --packages' to list available suites.", file=sys.stderr)
+                print(f"Package '{args.pkg}' not found. Run 'hellsgate cmd --packages' to list available suites.", file=sys.stderr)
                 return 1
             bin_note = f" [{match['detectedBinary']}]" if match.get("detectedBinary") else ""
             print(f"{match['name']} [{match['category']}] ({'installed' + bin_note if match['installed'] else 'not detected'})")
@@ -485,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(pl, indent=2))
                 return 0
             print(f"Installed '{pl['id']}' v{pl['version']} (status={pl['trustStatus']}, sha256={pl['currentHash'][:16]})")
-            print(f"Review permissions ({', '.join(pl['permissions']) or 'none'}), then run: hellgate plugin enable {pl['id']}")
+            print(f"Review permissions ({', '.join(pl['permissions']) or 'none'}), then run: hellsgate plugin enable {pl['id']}")
             return 0
         if args.plugin_cmd == "remove":
             app.plugins.remove_plugin(args.plugin_id)

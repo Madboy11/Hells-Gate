@@ -16,7 +16,7 @@
 Register any Markdown workspace, project docs folder, or Obsidian vault (`POST /api/workspaces`):
 
 - On first boot on a fresh PC, Hell'sGate seeds a default **Local Notes** Markdown folder (`<data_dir>/notes`).
-- With `hellgate migrate`, existing Obsidian vaults (`Study`, `Projects`, `Personal`, `Lampitex`, `Agent-Memory`) register cleanly.
+- With `hellsgate migrate`, existing Obsidian vaults (`Study`, `Projects`, `Personal`, `Lampitex`, `Agent-Memory`) register cleanly.
 - **`scan_catalog()`** builds a nested **Workspace -> Folder -> File** catalog (`vaultCatalog`, up to `350` `.md`, `.canvas`, `.excalidraw.md` files per workspace) served cleanly inside `/api/state`.
 - Filter instantly by filename (`Filter files or folders`) or category tabs: **All**, **Notes**, **Canvas**, **Logs**, **Drafts**.
 

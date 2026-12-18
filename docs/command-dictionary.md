@@ -1,6 +1,6 @@
 # Command & Terminal Help Center
 
-The **Command & Terminal Help Center** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellgate cmd`) provides OS-aware lookup across **276 everyday & sysadmin shell commands** (`272` Linux, `236` macOS, `213` Windows PowerShell, `174` Windows CMD across `18` categories) **and 144 clickable Package, CLI Utility & Desktop App Playbooks** (`1,076` lifecycle steps across `9` categories) — defaulting strictly to your detected host OS (`--os auto`) to eliminate cross-platform clutter.
+The **Command & Terminal Help Center** (`#commands`, [`src/hellgate/commands.py`](../src/hellgate/commands.py), `hellsgate cmd`) provides OS-aware lookup across **276 everyday & sysadmin shell commands** (`272` Linux, `236` macOS, `213` Windows PowerShell, `174` Windows CMD across `18` categories) **and 144 clickable Package, CLI Utility & Desktop App Playbooks** (`1,076` lifecycle steps across `9` categories) — defaulting strictly to your detected host OS (`--os auto`) to eliminate cross-platform clutter.
 
 <table>
   <tr>
@@ -74,27 +74,27 @@ The **Command & Terminal Help Center** (`#commands`, [`src/hellgate/commands.py`
 
 ---
 
-## 4. Searching from the Terminal (`hellgate cmd`)
+## 4. Searching from the Terminal (`hellsgate cmd`)
 
 ```bash
 # Default: filters automatically to your detected host OS (--os auto)
-hellgate cmd "listening port"
-hellgate cmd lsusb
+hellsgate cmd "listening port"
+hellsgate cmd lsusb
 
 # Override OS filter explicitly
-hellgate cmd archive --os linux
-hellgate cmd firewall --os windowsPs
-hellgate cmd tar --os all
-hellgate cmd git --cat "Git & GitHub CLI" --json
+hellsgate cmd archive --os linux
+hellsgate cmd firewall --os windowsPs
+hellsgate cmd tar --os all
+hellsgate cmd git --cat "Git & GitHub CLI" --json
 
 # List all 144 Package & App Playbooks cleanly (with host PATH detection)
-hellgate cmd --packages
-hellgate cmd --packages lsusb
+hellsgate cmd --packages
+hellsgate cmd --packages lsusb
 
 # Print the full Install -> Setup -> Daily -> Debug -> Clean -> Uninstall handbook
 # Matches package ID, display name, or binary name (e.g., lsusb -> usbutils)
-hellgate cmd --pkg lsusb
-hellgate cmd --pkg usbutils
-hellgate cmd --pkg pacman
-hellgate cmd --pkg firefox
+hellsgate cmd --pkg lsusb
+hellsgate cmd --pkg usbutils
+hellsgate cmd --pkg pacman
+hellsgate cmd --pkg firefox
 ```
