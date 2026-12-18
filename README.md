@@ -21,7 +21,7 @@ A cross-platform personal command hub, **Linux / macOS / Windows Command Diction
 [![Windows](https://img.shields.io/badge/Windows-0d0d0d?style=for-the-badge&logo=windows&logoColor=white)](docs/installation.md#windows)
 [![SQLite Local-First](https://img.shields.io/badge/Storage-SQLite_%2B_OS_Keyring-0d0d0d?style=for-the-badge)](docs/SECURITY.md)
 
-<kbd>[Install](#install)</kbd> &middot; <kbd>[FAQ](#faq)</kbd> &middot; <kbd>[Website](https://madboy11.github.io/Hells-Gate/)</kbd> &middot; <kbd>[Wiki](https://github.com/Madboy11/Hells-Gate/wiki)</kbd> &middot; <kbd>[Docs](docs/README.md)</kbd> &middot; <kbd>[CLI](docs/cli.md)</kbd> &middot; <kbd>[Plugin Store &amp; SDK](docs/PLUGIN_SDK.md)</kbd> &middot; <kbd>[Community](docs/COMMUNITY.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
+<kbd>[Install](#install)</kbd> &middot; <kbd>[Docs Portal](https://madboy11.github.io/Hells-Gate/docs/)</kbd> &middot; <kbd>[Plugins &amp; SDK](https://madboy11.github.io/Hells-Gate/plugins/)</kbd> &middot; <kbd>[FAQ](https://madboy11.github.io/Hells-Gate/faq/)</kbd> &middot; <kbd>[Community](https://madboy11.github.io/Hells-Gate/community/)</kbd> &middot; <kbd>[Repo Markdown Docs](docs/README.md)</kbd> &middot; <kbd>[Contributing](CONTRIBUTING.md)</kbd>
 
 </div>
 

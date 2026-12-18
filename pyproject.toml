@@ -18,7 +18,7 @@ dependencies = []
 [project.urls]
 Homepage = "https://github.com/Madboy11/Hells-Gate"
 Repository = "https://github.com/Madboy11/Hells-Gate"
-Documentation = "https://github.com/Madboy11/Hells-Gate/wiki"
+Documentation = "https://madboy11.github.io/Hells-Gate/docs/"
 Issues = "https://github.com/Madboy11/Hells-Gate/issues"
 "Buy Me a Coffee" = "https://buymeacoffee.com/Madboy11"
 

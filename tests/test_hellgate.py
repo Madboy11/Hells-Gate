@@ -1849,11 +1849,20 @@ class HellGateTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         website = root / "website"
 
-        for rel in (
+        chk_gen = subprocess.run(
+            [sys.executable, str(root / "scripts" / "build_website.py"), "--check"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(chk_gen.returncode, 0, f"build_website.py --check failed: {chk_gen.stderr}{chk_gen.stdout}")
+
+        required_files = (
             ".nojekyll",
             "index.html",
             "styles.css",
             "app.js",
+            "assets/search-index.js",
             "assets/community-plugins.json",
             "assets/fonts/ibm-plex-sans-latin.woff2",
             "assets/fonts/newsreader-latin.woff2",
@@ -1863,43 +1872,76 @@ class HellGateTests(unittest.TestCase):
             "assets/media/plugins-store.png",
             "assets/media/agents-keys.png",
             "assets/media/vault-graph.png",
-        ):
+            "plugins/index.html",
+            "faq/index.html",
+            "community/index.html",
+            "docs/index.html",
+            "docs/installation.html",
+            "docs/studio-rooms.html",
+            "docs/command-center.html",
+            "docs/agents-failover.html",
+            "docs/plugin-sdk.html",
+            "docs/security.html",
+            "docs/cli-and-api.html",
+            "docs/troubleshooting.html",
+        )
+        for rel in required_files:
             self.assertTrue((website / rel).exists(), f"Missing website artifact: {rel}")
 
-        html = (website / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<html lang="en" data-type="software">', html)
-        self.assertIn('<meta name="page-type" content="software">', html)
-        self.assertIn("Built by MadBoy11", html)
-        self.assertIn("https://buymeacoffee.com/Madboy11", html)
+        home_html = (website / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en" data-type="software">', home_html)
+        self.assertIn('<meta name="page-type" content="software">', home_html)
+        self.assertIn("Built by MadBoy11", home_html)
+        self.assertIn("https://buymeacoffee.com/Madboy11", home_html)
         for shot_label in ("Overview", "Command &amp; Terminal Help Center", "Plugins &amp; Store", "Agents &amp; Keys", "Knowledge Graph"):
-            self.assertIn(shot_label, html)
-        for section_marker in ('id="docs-search"', 'id="store-builder"', 'id="faq"', 'id="faq-list"', 'id="community"'):
-            self.assertIn(section_marker, html)
+            self.assertIn(shot_label, home_html)
+        for home_link in ('href="./docs/index.html"', 'href="./plugins/index.html"', 'href="./faq/index.html"', 'href="./community/index.html"'):
+            self.assertIn(home_link, home_html)
+        # Primary header nav links stay inside the multi-page portal rather than redirecting to GitHub Wiki
+        nav_block = home_html.split('<nav class="site-nav"', 1)[1].split("</nav>", 1)[0]
+        self.assertNotIn("/wiki", nav_block)
+
+        plugins_html = (website / "plugins" / "index.html").read_text(encoding="utf-8")
+        for m in ('id="store-grid"', 'id="store-builder"', 'id="btab-manifest"', 'id="btab-python"'):
+            self.assertIn(m, plugins_html)
+        faq_html = (website / "faq" / "index.html").read_text(encoding="utf-8")
+        for m in ('id="faq-search"', 'id="faq-cat-filters"', 'id="faq-list"'):
+            self.assertIn(m, faq_html)
+        comm_html = (website / "community" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Discord Server Setup Blueprint", comm_html)
+
+        # Verify all HTML pages resolve internal href/src targets cleanly and include Cmd+K search
+        attr_re = re.compile(r'(?:href|src)="([^"]+)"')
+        for html_file in sorted(website.rglob("*.html")):
+            text = html_file.read_text(encoding="utf-8")
+            self.assertIn('id="cmdk-dialog"', text, f"Missing Cmd+K dialog in {html_file.name}")
+            self.assertIn('id="btn-open-search"', text, f"Missing Search trigger in {html_file.name}")
+            for match in attr_re.finditer(text):
+                raw_target = match.group(1)
+                if raw_target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                target_path = urllib.parse.unquote(raw_target.split("#", 1)[0])
+                if not target_path:
+                    continue
+                resolved = (html_file.parent / target_path).resolve()
+                self.assertTrue(resolved.exists(), f"Broken website link in {html_file.relative_to(website)}: {raw_target}")
 
         css = (website / "styles.css").read_text(encoding="utf-8")
         for token in ("#0c0b0b", "#121010", "#191716", "#efeae4", "#ea622c", "IBM Plex Sans", "Newsreader", "prefers-reduced-motion"):
             self.assertIn(token, css)
 
         js = (website / "app.js").read_text(encoding="utf-8")
+        idx_js = (website / "assets" / "search-index.js").read_text(encoding="utf-8")
         self.assertNotIn(".innerHTML", js)
+        self.assertNotIn(".innerHTML", idx_js)
         self.assertIn("FALLBACK_COMMUNITY_REGISTRY", js)
         self.assertIn("PACK_DETAILS", js)
         self.assertIn("BUILDER_FILES", js)
         self.assertIn("FAQ_ITEMS", js)
+        self.assertIn("HELLSGATE_SEARCH_INDEX", idx_js)
         self.assertIn("./assets/media/plugins-store.png", js)
-        for topic_id in (
-            'id: "quickstart"',
-            'id: "study"',
-            'id: "knowledge"',
-            'id: "routine"',
-            'id: "commands"',
-            'id: "agents"',
-            'id: "sdk"',
-            'id: "security"',
-            'id: "api"',
-            'id: "troubleshooting"',
-        ):
-            self.assertIn(topic_id, js)
+        for doc_slug in ("docs/index.html", "docs/installation.html", "docs/studio-rooms.html", "docs/command-center.html", "docs/agents-failover.html", "docs/plugin-sdk.html", "docs/cli-and-api.html", "docs/security.html", "docs/troubleshooting.html"):
+            self.assertIn(doc_slug, idx_js)
 
         reg_src = json.loads((root / "registry" / "community-plugins.json").read_text(encoding="utf-8"))
         reg_web = json.loads((website / "assets" / "community-plugins.json").read_text(encoding="utf-8"))
@@ -2166,9 +2208,11 @@ class HellGateTests(unittest.TestCase):
         self.assertIn("hellsgate toggle", cli_entry["windowsCmd"])
 
         # 4) Website, README, Wiki, docs, installers & bundled skills showcase hellsgate without stale `hellgate <subcmd>` examples
-        web_html = (root / "website" / "index.html").read_text(encoding="utf-8")
+        plugins_html = (root / "website" / "plugins" / "index.html").read_text(encoding="utf-8")
+        sdk_html = (root / "website" / "docs" / "plugin-sdk.html").read_text(encoding="utf-8")
         web_js = (root / "website" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("hellsgate plugin init", web_html)
+        self.assertIn("hellsgate plugin init", plugins_html)
+        self.assertIn("hellsgate plugin init", sdk_html)
         self.assertIn("hellsgate open", web_js)
         self.assertIn("hellsgate plugin install ", web_js)
 
@@ -2182,7 +2226,9 @@ class HellGateTests(unittest.TestCase):
             root / "WORKFLOWS.md",
             root / "scripts" / "install.sh",
             root / "scripts" / "install.ps1",
-            root / "website" / "index.html",
+            root / "scripts" / "build_website.py",
+            root / "scripts" / "site_content.py",
+            *sorted((root / "website").rglob("*.html")),
             root / "website" / "app.js",
             ex_plug / "plugin.py",
             ex_plug / "README.md",

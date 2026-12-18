@@ -1,11 +1,14 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Official Documentation Hub
+    url: https://madboy11.github.io/Hells-Gate/docs/
+    about: Complete 9-chapter docs covering install, Study Hub, Commands, Agents & Security.
   - name: Frequently Asked Questions (FAQ)
-    url: https://madboy11.github.io/Hells-Gate/#faq
+    url: https://madboy11.github.io/Hells-Gate/faq/
     about: Answers about install, Hello Hell'sGate widget scope, Desktop Accent Theme & failover.
-  - name: Hell'sGate Plugin SDK & Security Docs
-    url: https://github.com/Madboy11/Hells-Gate/blob/main/docs/PLUGIN_SDK.md
-    about: Build and validate sandboxed community plugins cleanly.
+  - name: Hell'sGate Plugin Store & SDK Workbench
+    url: https://madboy11.github.io/Hells-Gate/plugins/
+    about: Browse Store packs and copy validated python -I starter templates.
   - name: Community Guide & Discord Blueprint
-    url: https://github.com/Madboy11/Hells-Gate/blob/main/docs/COMMUNITY.md
+    url: https://madboy11.github.io/Hells-Gate/community/
     about: Community showcases, Plugin Registry PRs & Discord server setup kit.
