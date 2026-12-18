@@ -84,7 +84,7 @@ When a user asks to build a Hell'sGate extension/plugin, **follow this exact san
    Exactly five permissions exist (`VALID_PERMISSIONS`):
    - `"commands:contribute"` — contribute cross-OS entries via `"entrypoints": {"commands": "commands.json"}` or `"action": "commands"`
    - `"ui:widget"` — emit a declarative structured widget card from `"entrypoints": {"panel": "panel.json"}` or `"action": "widget"`
-   - `"ui:theme"` — emit allowlisted CSS custom properties (`13` tokens max, strict hex/`rgba()` only) via `"entrypoints": {"theme": "theme.json"}` or `"action": "theme"` (see `desktop-accent-theme` for cross-OS extraction + WCAG contrast clamping)
+   - `"ui:theme"` — emit allowlisted CSS custom properties (`15` tokens max, strict hex/`rgba()` only) via `"entrypoints": {"theme": "theme.json"}` or `"action": "theme"` (see `desktop-accent-theme` for cross-OS extraction + monotonic WCAG contrast clamping)
    - `"hooks:readonly"` — inspect non-sensitive runtime counts (`pathwayCount`, `connectedPlatforms`, `keyCount`, `themeMode`)
    - `"agent:adapter"` — declare custom non-privileged CLI metadata
 
@@ -100,7 +100,7 @@ When a user asks to build a Hell'sGate extension/plugin, **follow this exact san
      - `"health"` -> `{"ok": true, "version": "0.1.0"}`
      - `"widget"` -> `{"ok": true, "widget": {"title": "...", "subtitle": "...", "badge": "...", "stats": [{"label": "...", "value": "..."}], "items": [{"title": "...", "detail": "...", "command": "..."}]}}`
      - `"commands"` -> `{"ok": true, "commands": [...]}`
-     - `"theme"` -> `{"ok": true, "theme": {"name": "...", "source": "...", "tokensFull": {...}, "tokensAccent": {...}}}` (strictly using the 13 allowlisted tokens & hex/`rgba()` values)
+     - `"theme"` -> `{"ok": true, "theme": {"name": "...", "source": "...", "tokensFull": {...}, "tokensAccent": {...}}}` (strictly using the 15 allowlisted tokens & hex/`rgba()` values)
    - Do **not** return raw HTML `<script>` / `<img>` strings or arbitrary CSS rules — Hell'sGate renders every field XSS-safely using DOM `textContent` and `SAFE_THEME_COLOR_RE`.
 
 5. **Validate, Install & Pin SHA-256 Digest:**

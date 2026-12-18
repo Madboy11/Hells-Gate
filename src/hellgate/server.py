@@ -1084,6 +1084,19 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/plugins/theme-refresh":
+            mode = self.app.plugins.get_theme_mode()
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "mode": mode,
+                    "pluginThemeMode": mode,
+                    "activeTheme": self.app.plugins.collect_active_theme(mode=mode),
+                },
+            )
+            return
+
         if path == "/api/plugins/validate":
             raw_p = str(body.get("path") or "").strip()
             pid = str(body.get("pluginId") or "").strip()

@@ -103,14 +103,14 @@
       {
         id: "desktop-accent-theme",
         name: "Desktop Accent Theme",
-        version: "0.1.0",
+        version: "0.2.0",
         author: "Hell'sGate Community",
         license: "MIT",
         category: "Appearance & Themes",
         description:
-          "Mirrors your Linux (GTK4/Matugen/GTK3/Waybar/Hypr/Wal/GNOME), macOS, or Windows desktop accent and dark surface palette with WCAG contrast clamping.",
+          "Mirrors Linux (GTK4/Matugen/Ryoku/KDE/Waybar/Hypr/Terminals/GNOME), macOS, or Windows palettes with monotonic dark contrast & border tinting.",
         permissions: ["ui:theme", "ui:widget"],
-        tags: ["theme", "accent", "matugen", "gtk4", "appearance"],
+        tags: ["theme", "accent", "matugen", "ryoku", "kde", "gtk4", "appearance"],
         bundledPack: "desktop-accent-theme",
         repoUrl: "../docs/plugin-sdk.html#ui-theme",
       },
@@ -139,9 +139,9 @@
       { label: "Cross-OS note", value: "Audio recovery maps to systemd on Linux, coreaudiod on macOS, Audiosrv on Windows" },
     ],
     "desktop-accent-theme": [
-      { label: "Theme sync (ui:theme)", value: "Mirrors Linux GTK4/Matugen/GTK3/Waybar/Hypr/Pywal/GNOME, macOS AppleAccentColor & Windows DWM" },
-      { label: "Accessibility", value: "WCAG AA contrast clamping keeps dark backgrounds <= 0.08 luminance & button ink >= 4.5:1" },
-      { label: "Modes & widget", value: "Switch Full desktop surfaces vs Accent highlight only in #plugins + swatch badge on #overview" },
+      { label: "Theme sync (v0.2.0)", value: "Mirrors Linux GTK4/Matugen/Ryoku/KDE/Waybar/Hypr/Terminals/Pywal/GNOME, macOS & Windows DWM" },
+      { label: "Contrast & borders", value: "Monotonic dark text hierarchy (--text > --text-2 > --muted >= 4.5:1), border tinting & live Resync desktop" },
+      { label: "Modes & widget", value: "Switch Full desktop surfaces vs Accent highlight only in #plugins + auto focus refresh & #overview badge" },
     ],
   };
 

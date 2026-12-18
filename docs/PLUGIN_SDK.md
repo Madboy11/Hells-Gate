@@ -82,7 +82,7 @@ Plugins never emit HTML, `<script>`, or `<style>`. Instead, Hell'sGate sanitizes
 - Dynamic `"action": "widget"` response in `plugin.py` (receives `context` counts when `"hooks:readonly"` or overview context is passed)
 
 ### Step 5 — Add Desktop / Custom Theme Sync (`ui:theme`)
-Either point `"entrypoints.theme"` to a static `theme.json` file or handle `"action": "theme"` in `plugin.py` (see Section 4 below for the full 13-token CSS allowlist, contrast normalization, and `desktop-accent-theme` reference architecture).
+Either point `"entrypoints.theme"` to a static `theme.json` file or handle `"action": "theme"` in `plugin.py` (see Section 4 below for the full 15-token CSS allowlist, monotonic contrast normalization, and `desktop-accent-theme` reference architecture).
 
 ### Step 6 — Test, Validate, Install & Trust
 ```bash
@@ -185,9 +185,9 @@ Plugins declaring `"ui:theme"` let users restyle Hell'sGate cleanly without arbi
 | Group | Allowlisted Tokens | Applied in `"accent"` Mode | Applied in `"full"` Mode |
 |---|---|---|---|
 | **Accent Tokens (`5`)** | `--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent` | Yes | Yes |
-| **Dark Surface & Text Tokens (`8`)** | `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-2`, `--muted` | No (keeps native Basalt `#0C0B0B` / `#EFEAE4`) | Yes |
+| **Dark Surface, Border & Text Tokens (`10`)** | `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--text`, `--text-2`, `--muted` | No (keeps native Basalt `#0C0B0B` / `#EFEAE4`) | Yes |
 
-Any CSS property outside those 13 names is stripped by `_sanitize_theme_token_map()`.
+Any CSS property outside those 15 names is stripped by `_sanitize_theme_token_map()`.
 
 ### Strict Color Validation (`_sanitize_css_color`)
 
@@ -207,16 +207,17 @@ Every token value **must** match one of two exact formats (max `48` chars; any `
   - Users switch `"full"` vs `"accent"` inside **Plugins & Store -> Desktop Accent Theme** or via `POST /api/plugins/theme-mode` (`{"mode": "full" | "accent"}`), stored in SQLite `meta["plugin_theme_mode"]` (default `"full"`).
   - The frontend (`applyActivePluginTheme()` in `src/hellgate/static/app.js`) validates every value client-side against `SAFE_THEME_COLOR_RE` before calling `document.documentElement.style.setProperty(...)`, updates `<meta name="theme-color">`, and cleanly calls `removeProperty(...)` when disabled or removed.
 
-### Reference Implementation: `desktop-accent-theme`
+### Reference Implementation: `desktop-accent-theme` (`v0.2.0`)
 
 Bundled in [`src/hellgate/data/plugin_packs/desktop-accent-theme/`](../src/hellgate/data/plugin_packs/desktop-accent-theme/), this plugin demonstrates cross-OS theme mirroring in pure Python stdlib:
-- **Linux extraction order:** GTK 4 CSS (`~/.config/gtk-4.0/gtk.css`) -> Matugen Obsidian CSS (`~/.config/matugen/generated/obsidian.css`) -> GTK 3 CSS (`~/.config/gtk-3.0/gtk.css`) -> Waybar CSS (`~/.config/waybar/colors.css`) -> Hyprland configs (`~/.config/hypr/{colors,palette,theme}.conf`) -> Pywal (`~/.cache/wal/colors.json`) -> GNOME `gsettings get org.gnome.desktop.interface accent-color` (`9` presets).
-- **macOS extraction:** `defaults read -g AppleAccentColor` (`-1` Graphite through `6` Pink).
-- **Windows extraction:** `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` ABGR / `ColorizationColor` ARGB) via `winreg`.
-- **WCAG Contrast Normalization:**
-  - Lifts accent luminance (`>= 0.11`) and chooses dark (`#120c0a`) or light (`#faf7f4`) `--accent-ink` guaranteeing `>= 4.5:1` contrast.
-  - Accepts detected background colors only when dark (`_rel_luminance <= 0.08`, clamped to `--bg-deep <= 0.025`, `--bg <= 0.04`, `--surface <= 0.055`, `--surface-2 <= 0.07`, `--surface-3 <= 0.08`); if the host uses a light theme, safely generates accent-tinted dark Basalt surfaces (`3%`–`7.5%` accent blend) so legibility never breaks.
-  - Enforces `--text >= 7.0:1`, `--text-2 >= 5.2:1`, `--muted >= 4.6:1`, and `--accent-text >= 4.9:1`.
+- **Linux extraction (`_detect_linux_palette`):** Compares mtime cleanly between GTK 4 CSS (`~/.config/gtk-4.0/gtk.css`) and Ryoku/Matugen Material 3 JSON (`~/.cache/ryoku/colors.json`, `~/.config/matugen/colors.json`) so disabled GTK app-theming never pins stale colors; falls back through Matugen Obsidian CSS (`~/.config/matugen/generated/obsidian.css`), GTK 3 CSS, Waybar CSS (`colors.css` / `style.css` + `@import`), KDE Plasma (`kdeglobals` / `kdeglobals-colors.conf`), Hyprland configs (`colors.conf`/`palette.conf`/`theme.conf` with `$var` resolution + `hypr-colors.lua`), terminal themes (`kitty`, `ghostty`), Pywal (`colors.json`), and GNOME `gsettings accent-color`.
+- **macOS extraction:** `defaults read -g AppleAccentColor` (`-1` Graphite through `6` Pink), `AppleHighlightColor`, or macOS Default Blue fallback when absent.
+- **Windows extraction:** `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` / `ColorizationColor`) and `Explorer\Accent` (`AccentColorMenu`) via `winreg`.
+- **Monotonic WCAG Contrast & Borders:**
+  - Lifts accent luminance (`>= 0.11`) and honors extracted `accentFg` when `>= 4.5:1`, otherwise picks dark (`#120c0a`) or light (`#faf7f4`) `--accent-ink` (`>= 4.5:1`).
+  - Accepts detected background colors only when dark (`_rel_luminance <= 0.08`, clamped to `--bg-deep <= 0.025`, `--bg <= 0.04`, `--surface <= 0.055`, `--surface-2 <= 0.07`, `--surface-3 <= 0.08`); otherwise synthesizes accent-tinted Basalt surfaces.
+  - Enforces `--text >= 7.0:1`, `--text-2 >= 5.4:1`, monotonic `--muted >= 4.5:1` strictly darker than `--text-2` (`lum(text) > lum(text-2) > lum(muted)`), `--accent-text >= 4.9:1`, plus harmonized `--border` and `--border-strong`.
+  - Dashboard resyncs cleanly via **Resync desktop** (`POST /api/plugins/theme-refresh`) and window-focus checks, and Store surfaces **Update -> v0.2.0** whenever a newer version ships.
 
 ---
 

@@ -224,20 +224,20 @@ Stdin always receives a single JSON object `{"action": "...", "pluginId": "...",
 | Category | Exact Token Names | Applied in `accent` mode | Applied in `full` mode |
 |---|---|---|---|
 | **Accent (`5`)** | `--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent` | Yes | Yes |
-| **Surface & Text (`8`)** | `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-2`, `--muted` | No | Yes |
+| **Surface, Border & Text (`10`)** | `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--text`, `--text-2`, `--muted` | No | Yes |
 
 ### Strict Value Sanitizer (`_sanitize_css_color` + `SAFE_THEME_COLOR_RE`)
 - Accepted formats only (max `48` chars): `#RGB`, `#RRGGBB`, `#RRGGBBAA`, or `rgba(r, g, b, a)` (`r,g,b` in `0..255`, `a` in `0.0..1.0`).
 - Rejects newlines, semicolons, braces, `/*` comments, `url()`, `var()`, `calc()`, and arbitrary CSS properties.
 - Static `"theme": "theme.json"` files can specify `"tokensFull"`, `"tokensAccent"`, or `"tokens"`. If dynamic `"action": "theme"` runs, it overrides static `"theme.json"` cleanly; the first enabled, trusted `ui:theme` plugin in alphabetical order is active.
-- Users switch `"full"` vs `"accent"` mode anytime in **Plugins & Store -> Desktop Accent Theme** (`POST /api/plugins/theme-mode` -> SQLite `meta["plugin_theme_mode"]`).
+- Users switch `"full"` vs `"accent"` mode anytime in **Plugins & Store -> Desktop Accent Theme** (`POST /api/plugins/theme-mode` -> SQLite `meta["plugin_theme_mode"]`) or force live reload via `POST /api/plugins/theme-refresh`.
 
-### How `desktop-accent-theme` Normalizes Host Desktop Palettes
+### How `desktop-accent-theme` (`v0.2.0`) Normalizes Host Desktop Palettes
 The bundled [`desktop-accent-theme`](https://github.com/Madboy11/Hells-Gate/tree/main/src/hellgate/data/plugin_packs/desktop-accent-theme) plugin reads desktop configs safely without external dependencies:
-- **Linux priority order:** `~/.config/gtk-4.0/gtk.css` -> `~/.config/matugen/generated/obsidian.css` -> `~/.config/gtk-3.0/gtk.css` -> `~/.config/waybar/colors.css` -> `~/.config/hypr/{colors.conf,palette.conf,theme.conf}` -> `~/.cache/wal/colors.json` -> `gsettings get org.gnome.desktop.interface accent-color`.
-- **macOS:** `defaults read -g AppleAccentColor`.
-- **Windows:** `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` / `ColorizationColor`) via `winreg`.
-- **Contrast Enforcement:** Clamps dark backgrounds (`_rel_luminance <= 0.08`, falling back to accent-tinted Basalt if the desktop runs a light theme), guarantees `--accent-ink` >= `4.5:1`, `--text` >= `7.0:1`, `--text-2` >= `5.2:1`, `--muted` >= `4.6:1`, and `--accent-text` >= `4.9:1`.
+- **Linux extraction (`_detect_linux_palette`):** Compares file mtime across `~/.config/gtk-4.0/gtk.css` and `~/.cache/ryoku/colors.json` / `~/.config/matugen/colors.json` cleanly, then falls back through `~/.config/matugen/generated/obsidian.css`, `~/.config/gtk-3.0/gtk.css`, `~/.config/waybar/{colors,style}.css` (`@import` resolved), `~/.config/kdeglobals` / `kdeglobals-colors.conf`, `~/.config/hypr/{colors.conf,palette.conf,theme.conf}` + `hypr-colors.lua`, terminal themes (`kitty`, `ghostty`), `~/.cache/wal/colors.json`, and `gsettings get org.gnome.desktop.interface accent-color`.
+- **macOS:** `defaults read -g AppleAccentColor`, `AppleHighlightColor`, or Default Blue fallback.
+- **Windows:** `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` / `ColorizationColor`) and `Explorer\Accent` (`AccentColorMenu`) via `winreg`.
+- **Monotonic Contrast Enforcement:** Clamps dark backgrounds (`_rel_luminance <= 0.08`, falling back to accent-tinted Basalt if the desktop runs a light theme), guarantees `--accent-ink` >= `4.5:1`, `--text` >= `7.0:1`, `lum(--text) > lum(--text-2) > lum(--muted) >= 4.5:1`, `--accent-text` >= `4.9:1`, and tints `--border`/`--border-strong` cleanly.
 
 ---
 

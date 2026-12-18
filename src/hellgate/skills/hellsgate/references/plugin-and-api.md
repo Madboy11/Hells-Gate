@@ -58,13 +58,13 @@ Hell'sGate strictly filters plugin themes (`_sanitize_theme_spec` in `plugins.py
 
 - **Accent Tokens (`ALLOWED_THEME_ACCENT_TOKENS` — applied in both `"full"` and `"accent"` modes):**
   `--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent`
-- **Dark Surface & Text Tokens (`ALLOWED_THEME_SURFACE_TOKENS` — applied in `"full"` mode only):**
-  `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-2`, `--muted`
+- **Dark Surface, Border & Text Tokens (`ALLOWED_THEME_SURFACE_TOKENS` — applied in `"full"` mode only):**
+  `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--text`, `--text-2`, `--muted`
 - **Allowed Color Formats (`_sanitize_css_color`, max `48` chars):**
   - Hex: `#RGB`, `#RRGGBB`, `#RRGGBBAA`
   - Alpha RGBA: `rgba(r, g, b, a)` (`r,g,b` in `0..255`, `a` in `0.0..1.0`)
   - Arbitrary CSS properties, `url()`, `var()`, `;`, `{`, `}`, `/*`, and newlines are rejected.
-- **Mode & Precedence:** Dynamic `"action": "theme"` takes precedence over static `"entrypoints.theme"`; users toggle `"full"` vs `"accent"` inside **Plugins & Store** or via `POST /api/plugins/theme-mode`. See `src/hellgate/data/plugin_packs/desktop-accent-theme/plugin.py` for the cross-OS extractor & WCAG contrast clamping reference.
+- **Mode & Precedence:** Dynamic `"action": "theme"` takes precedence over static `"entrypoints.theme"`; users toggle `"full"` vs `"accent"` inside **Plugins & Store** or via `POST /api/plugins/theme-mode`, and trigger live reload via `POST /api/plugins/theme-refresh`. See `src/hellgate/data/plugin_packs/desktop-accent-theme/plugin.py` (`v0.2.0`) for the cross-OS extractor, border tinting & monotonic WCAG contrast clamping reference.
 
 ---
 
@@ -160,4 +160,4 @@ All `POST` requests enforce same-origin checks (`Origin` / `Sec-Fetch-Site`) and
 - **Agents, Accounts & Auto-Failover:** `GET /api/platforms`, `GET /api/agy`, `POST /api/agy`, `POST /api/agents/failover`, `POST /api/platforms/{toggle,config,custom,custom/delete,profile,profile/auth,profile/import,profile/delete,profile/default,share-history,launch}`
 - **Keys & Routing:** `GET /api/keys`, `POST /api/keys`, `POST /api/keys/toggle`, `POST /api/keys/delete`, `POST /api/keys/test`, `GET/POST /api/routing`
 - **Workspaces & Graph:** `GET/POST /api/workspaces`, `POST /api/workspaces/delete`, `GET /api/note`, `GET /api/graph`, `GET /api/fs/dirs`, `POST /api/open-obsidian`, `POST /api/{yt-transcript,clip-youtube,convert-raw,polish-drafts}`
-- **Plugins, Store, Skills & Support:** `GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,validate,init,install,remove}`, `GET/POST /api/settings`, `GET /api/skills`, `POST /api/skills/install`, `GET/POST /api/support/crashes`, `POST /api/support/crashes/{delete,clear}`, `POST /api/support/feedback/{preview,submit}`
+- **Plugins, Store, Skills & Support:** `GET /api/plugins`, `GET /api/plugins/store`, `POST /api/plugins/{toggle,theme-mode,theme-refresh,validate,init,install,remove}`, `GET/POST /api/settings`, `GET /api/skills`, `POST /api/skills/install`, `GET/POST /api/support/crashes`, `POST /api/support/crashes/{retry,delete,clear}`, `POST /api/support/feedback/{preview,submit}`

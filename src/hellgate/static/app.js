@@ -954,6 +954,8 @@ const ALLOWED_PLUGIN_THEME_TOKENS = [
   "--surface",
   "--surface-2",
   "--surface-3",
+  "--border",
+  "--border-strong",
   "--text",
   "--text-2",
   "--muted",
@@ -5240,6 +5242,58 @@ async function installStorePlugin(source, opts = {}) {
   }
 }
 
+async function updateStorePlugin(item, wasEnabled = false) {
+  if (!item || !item.id) return;
+  const src = item.bundled ? item.id : `store:${item.id}`;
+  const res = await apiPost("/api/plugins/install", { source: src, overwrite: true });
+  if (res && res.pluginStore) PLUGIN_STORE_OVERRIDE = res.pluginStore;
+  const upd = res && res.plugin;
+  if (wasEnabled && upd && upd.id) {
+    const ok = confirm(
+      `Trust updated '${upd.name}' v${upd.version}?\nPermissions: ${(upd.permissions || []).join(", ") || "none"}\nNew SHA-256: ${(upd.currentHash || "").slice(0, 16)}`
+    );
+    if (ok) {
+      const tog = await apiPost("/api/plugins/toggle", { pluginId: upd.id, enabled: true });
+      if (STATE && tog && "activeTheme" in tog) {
+        STATE.activeTheme = tog.activeTheme;
+        applyActivePluginTheme(STATE.activeTheme);
+      }
+      showToast(`Updated '${upd.name}' to v${upd.version} & enabled`);
+      await refreshState();
+      return;
+    }
+  }
+  showToast(`Updated '${item.name || item.id}' to v${item.version} — review & Trust & enable`);
+  await refreshState();
+}
+
+let _lastThemeRefreshAt = 0;
+async function refreshPluginTheme(silent = false) {
+  if (!STATE || !STATE.activeTheme) return;
+  _lastThemeRefreshAt = Date.now();
+  const prevSig = JSON.stringify({
+    source: STATE.activeTheme.source || "",
+    tokens: STATE.activeTheme.tokens || {},
+  });
+  const res = await apiPost("/api/plugins/theme-refresh", {});
+  if (!res || !res.ok || !STATE) return;
+  const nextTheme = res.activeTheme || null;
+  const nextSig = nextTheme
+    ? JSON.stringify({ source: nextTheme.source || "", tokens: nextTheme.tokens || {} })
+    : "";
+  if (nextSig !== prevSig) {
+    STATE.activeTheme = nextTheme;
+    STATE.pluginThemeMode = res.pluginThemeMode || STATE.pluginThemeMode;
+    applyActivePluginTheme(STATE.activeTheme);
+    renderPluginThemeCard(STATE.plugins || []);
+    const storeItems = (PLUGIN_STORE_OVERRIDE || STATE.pluginStore || {}).items || [];
+    renderSettingsPluginsJumpCard(STATE.plugins || [], storeItems);
+    if (!silent) showToast(nextTheme ? `Synced palette from ${nextTheme.source || "desktop"}` : "Desktop theme cleared");
+  } else if (!silent) {
+    showToast("Desktop palette is already up to date");
+  }
+}
+
 async function togglePluginWithConfirm(pl, targetEnabled = !pl?.enabled) {
   if (!pl || !pl.id) return;
   if (targetEnabled) {
@@ -5285,13 +5339,16 @@ function renderPluginThemeCard(plugins) {
   const activeTheme = STATE.activeTheme;
   const themeMode = STATE.pluginThemeMode === "accent" ? "accent" : "full";
   const themePlugins = (plugins || []).filter(p => (p.permissions || []).includes("ui:theme"));
+  const storeItems = (PLUGIN_STORE_OVERRIDE || STATE.pluginStore || {}).items || [];
   const activeThemePlugin = activeTheme
     ? (themePlugins.find(p => p.id === activeTheme.pluginId) || { id: activeTheme.pluginId, name: activeTheme.pluginName || activeTheme.name, enabled: true })
     : null;
+  const themeStoreEntry = activeThemePlugin ? storeItems.find(it => it.id === activeThemePlugin.id) : null;
 
   if (activeTheme) {
     statusEl.className = "pill ok";
-    statusEl.textContent = `Active · ${themeMode === "accent" ? "Accent only" : "Full surfaces"}`;
+    const verTxt = activeThemePlugin && activeThemePlugin.version ? `v${activeThemePlugin.version} · ` : "";
+    statusEl.textContent = `${verTxt}Active · ${themeMode === "accent" ? "Accent only" : "Full surfaces"}`;
     descEl.textContent = `${activeTheme.pluginName || activeTheme.name} · Source: ${activeTheme.source || "Detected desktop palette"}`;
 
     const modeGroup = el("div", { className: "seg-group plg-theme-mode-seg", role: "radiogroup", "aria-label": "Desktop theme sync mode" }, [
@@ -5322,6 +5379,22 @@ function renderPluginThemeCard(plugins) {
           modeGroup,
         ]),
         el("div", { className: "row-actions" }, [
+          el("button", {
+            type: "button",
+            id: "btn-plg-theme-refresh",
+            className: "btn sm",
+            textContent: "Resync desktop",
+            onClick: () => safeAction(() => refreshPluginTheme(false)),
+          }),
+          themeStoreEntry && themeStoreEntry.updateAvailable
+            ? el("button", {
+                type: "button",
+                id: "btn-plg-theme-update",
+                className: "btn sm accent",
+                textContent: `Update to v${themeStoreEntry.version}`,
+                onClick: () => safeAction(() => updateStorePlugin(themeStoreEntry, true)),
+              })
+            : null,
           activeThemePlugin
             ? el("button", {
                 type: "button",
@@ -5344,7 +5417,7 @@ function renderPluginThemeCard(plugins) {
 
     const tokenOrder = themeMode === "accent"
       ? ["--accent", "--accent-text", "--accent-soft"]
-      : ["--accent", "--accent-text", "--bg", "--surface", "--text"];
+      : ["--accent", "--accent-text", "--bg", "--surface", "--border", "--text", "--text-2", "--muted"];
     const tokens = activeTheme.tokens || {};
     const swatchItems = [];
     tokenOrder.forEach(prop => {
@@ -5471,8 +5544,11 @@ function renderPluginsSection() {
       ])
     );
   } else {
+    const storeById = new Map(storeItems.map(it => [it.id, it]));
     plugins.forEach(pl => {
       const trustCls = pl.trustStatus === "trusted" ? "ok" : (pl.trustStatus === "tampered" || pl.trustStatus === "invalid" ? "warn" : "");
+      const stEntry = storeById.get(pl.id);
+      const hasUpdate = Boolean(stEntry && stEntry.updateAvailable);
       list.appendChild(
         el("div", { className: `plugin-row ${pl.trustStatus === "tampered" ? "is-tampered" : ""}` }, [
           el("div", { className: "card-head", style: "margin-bottom:0;" }, [
@@ -5483,6 +5559,14 @@ function renderPluginsSection() {
             ]),
             el("div", { className: "row-actions" }, [
               el("span", { className: `pill ${trustCls}`, textContent: pl.trustStatus }),
+              hasUpdate
+                ? el("button", {
+                    type: "button",
+                    className: "btn sm accent",
+                    textContent: `Update -> v${stEntry.version}`,
+                    onClick: () => safeAction(() => updateStorePlugin(stEntry, Boolean(pl.enabled))),
+                  })
+                : null,
               el("button", {
                 type: "button",
                 className: "btn sm",
@@ -5542,7 +5626,9 @@ function renderPluginsSection() {
     const repoLink = item.repoUrl && String(item.repoUrl).startsWith("https://")
       ? el("a", { className: "btn sm", href: item.repoUrl, target: "_blank", rel: "noopener noreferrer", textContent: "Docs / Source" })
       : null;
-    const statusBadge = item.installed
+    const statusBadge = item.updateAvailable
+      ? el("span", { className: "pill accent", textContent: `Update v${item.installedVersion} -> v${item.version}` })
+      : item.installed
       ? el("span", { className: `pill ${item.trustStatus === "trusted" ? "ok" : ""}`, textContent: `Installed (${item.trustStatus})` })
       : el("span", { className: "pill", textContent: item.bundled ? "Verified starter" : "Community URL" });
 
@@ -5563,7 +5649,17 @@ function renderPluginsSection() {
           el("div", { className: "chips" }, (item.permissions || []).map(p => el("span", { className: "pill", textContent: p }))),
           el("div", { className: "row-actions" }, [
             repoLink,
-            item.installed
+            item.updateAvailable
+              ? el("button", {
+                  type: "button",
+                  className: "btn sm accent",
+                  textContent: `Update -> v${item.version}`,
+                  onClick: () => safeAction(() => {
+                    const inst = (STATE.plugins || []).find(p => p.id === item.id);
+                    return updateStorePlugin(item, Boolean(inst && inst.enabled));
+                  }),
+                })
+              : item.installed
               ? el("button", {
                   type: "button",
                   className: "btn sm",
@@ -6665,3 +6761,15 @@ setInterval(() => {
     syncLiveNextResetPill();
   }
 }, 15000);
+
+setInterval(() => {
+  if (STATE && STATE.activeTheme && !document.hidden) {
+    refreshPluginTheme(true).catch(() => {});
+  }
+}, 20000);
+
+window.addEventListener("focus", () => {
+  if (STATE && STATE.activeTheme && Date.now() - _lastThemeRefreshAt > 10000) {
+    refreshPluginTheme(true).catch(() => {});
+  }
+});

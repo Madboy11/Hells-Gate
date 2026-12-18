@@ -218,11 +218,11 @@ window.HELLSGATE_SEARCH_INDEX = [
     "keywords": ""
   },
   {
-    "title": "ui:theme 13-token allowlist & WCAG contrast guarantees",
+    "title": "ui:theme 15-token allowlist & monotonic WCAG contrast",
     "desc": "Plugin Store, SDK & ui:theme \u00b7 Extensibility & Security",
     "kind": "Section",
     "href": "docs/plugin-sdk.html#ui-theme",
-    "keywords": "To prevent arbitrary CSS injection (`url()`, `expression()`, `var()`, `;`, newline breaks), `_sanitize_theme_spec()` restricts `ui:theme` strictly to `13` custom properties across "
+    "keywords": "To prevent arbitrary CSS injection (`url()`, `expression()`, `var()`, `;`, newline breaks), `_sanitize_theme_spec()` restricts `ui:theme` strictly to `15` custom properties across "
   },
   {
     "title": "Publishing to the Community Store",
@@ -338,9 +338,9 @@ window.HELLSGATE_SEARCH_INDEX = [
   },
   {
     "title": "Plugin: Desktop Accent Theme (desktop-accent-theme)",
-    "desc": "Mirrors your Linux (GTK4/Matugen/GTK3/Waybar/Hypr/Wal/GNOME), macOS, or Windows desktop accent and dark surface palette with WCAG contrast c",
+    "desc": "Mirrors Linux (GTK4/Matugen/Ryoku/KDE/Waybar/Hypr/Terminals/GNOME), macOS, or Windows palettes with monotonic dark contrast & border tinting",
     "kind": "Store",
     "href": "plugins/index.html#pack-desktop-accent-theme",
-    "keywords": "ui:theme ui:widget theme accent matugen gtk4 appearance"
+    "keywords": "ui:theme ui:widget theme accent matugen ryoku kde gtk4 appearance"
   }
 ];

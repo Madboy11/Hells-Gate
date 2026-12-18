@@ -391,7 +391,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                 "table": {
                     "headers": ["Plugin ID", "Permissions", "Capabilities & Notes"],
                     "rows": [
-                        ["`desktop-accent-theme`", "`ui:theme`, `ui:widget`", "Mirrors Linux (`GTK4`, `Matugen`, `GTK3`, `Waybar`, `Hyprland`, `Pywal`, `GNOME`), macOS (`AppleAccentColor`), Windows DWM (`AccentColor`) with WCAG clamping & `full`/`accent` switcher"],
+                        ["`desktop-accent-theme`", "`ui:theme`, `ui:widget`", "`v0.2.0` — Mirrors Linux (`GTK4`, `Matugen`, `Ryoku`, `KDE`, `GTK3`, `Waybar`, `Hyprland`, `Terminals`, `Pywal`, `GNOME`), macOS & Windows palettes with monotonic contrast, border tinting & live resync"],
                         ["`hyprland-wayland-pack`", "`commands:contribute`, `ui:widget`", "`3` Wayland/Hyprland/PipeWire commands + diagnostic Overview widget card"],
                         ["`docker-ops-pack`", "`commands:contribute`, `ui:widget`", "`3` Docker & Compose commands (`ps`, `compose logs`, safe prune) + readiness Overview card"],
                         ["`git-worktree-flow`", "`commands:contribute`, `ui:widget`", "`3` parallel `git worktree`, `reflog`, & `gh pr checkout` workflows + Overview card"],
@@ -427,7 +427,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                     "rows": [
                         ["`commands:contribute`", "Appends cross-OS commands into `#commands` & `hellsgate cmd`", "`commands.json` + `action=\"commands\"`", "Up to `60` static + `40` dynamic entries"],
                         ["`ui:widget`", "Renders declarative Overview card via safe `textContent`", "`panel.json` + `action=\"widget\"`", "`stats` max `4`, `items` max `8`, copyable commands only"],
-                        ["`ui:theme`", "Overrides allowlisted studio CSS custom properties", "`theme.json` + `action=\"theme\"`", "13 allowlisted vars; `#RGB`/`#RRGGBB`/`#RRGGBBAA`/`rgba()` only"],
+                        ["`ui:theme`", "Overrides allowlisted studio CSS custom properties", "`theme.json` + `action=\"theme\"`", "15 allowlisted vars; `#RGB`/`#RRGGBB`/`#RRGGBBAA`/`rgba()` only"],
                         ["`hooks:readonly`", "Reads numeric non-sensitive studio counts", "`context` object on stdin", "`pathwayCount`, `connectedPlatforms`, `keyCount`, `themeMode`"],
                         ["`agent:adapter`", "Declares non-privileged external CLI metadata", "Manifest metadata", "Zero credential or daemon privileges"],
                     ],
@@ -440,14 +440,14 @@ DOC_PAGES: list[dict[str, Any]] = [
             },
             {
                 "id": "ui-theme",
-                "heading": "`ui:theme` 13-token allowlist & WCAG contrast guarantees",
+                "heading": "`ui:theme` 15-token allowlist & monotonic WCAG contrast",
                 "paragraphs": [
-                    "To prevent arbitrary CSS injection (`url()`, `expression()`, `var()`, `;`, newline breaks), `_sanitize_theme_spec()` restricts `ui:theme` strictly to `13` custom properties across two modes persisted via `POST /api/plugins/theme-mode` (`\"full\"` vs `\"accent\"`):",
+                    "To prevent arbitrary CSS injection (`url()`, `expression()`, `var()`, `;`, newline breaks), `_sanitize_theme_spec()` restricts `ui:theme` strictly to `15` custom properties across two modes persisted via `POST /api/plugins/theme-mode` (`\"full\"` vs `\"accent\"`), with live reload via `POST /api/plugins/theme-refresh`:",
                 ],
                 "bullets": [
                     "**5 Accent Tokens (active in both `full` & `accent` modes):** `--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent`.",
-                    "**8 Dark Surface & Text Tokens (active in `full` mode only):** `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-2`, `--muted`.",
-                    "**Contrast Safety (`desktop-accent-theme`):** Clamps dark surfaces to relative luminance `<= 0.08` (synthesizing accent-tinted Basalt automatically if the host desktop uses a light theme), guarantees `--accent-ink >= 4.5:1`, `--text >= 7.0:1`, and `--accent-text >= 4.9:1`.",
+                    "**10 Dark Surface, Border & Text Tokens (active in `full` mode only):** `--bg-deep`, `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--text`, `--text-2`, `--muted`.",
+                    "**Monotonic Contrast Safety (`desktop-accent-theme v0.2.0`):** Clamps dark surfaces to relative luminance `<= 0.08`, guarantees `--accent-ink >= 4.5:1`, `--text >= 7.0:1`, `lum(--text) > lum(--text-2) > lum(--muted) >= 4.5:1`, `--accent-text >= 4.9:1`, and tints `--border`/`--border-strong` cleanly.",
                 ],
             },
             {

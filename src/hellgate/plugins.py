@@ -50,6 +50,8 @@ ALLOWED_THEME_SURFACE_TOKENS = (
     "--surface",
     "--surface-2",
     "--surface-3",
+    "--border",
+    "--border-strong",
     "--text",
     "--text-2",
     "--muted",
@@ -78,6 +80,17 @@ _RISKY_CALLS = {
     ("builtins", "exec"),
     ("os", "system"),
 }
+
+
+def _parse_semver(raw: str) -> tuple[int, ...]:
+    core = str(raw or "").strip().split("-", 1)[0].split("+", 1)[0]
+    nums: list[int] = []
+    for part in core.split("."):
+        digits = "".join(ch for ch in part if ch.isdigit())
+        nums.append(int(digits) if digits else 0)
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums[:4])
 
 
 def _resolve_inside(base_dir: Path, rel_path: str) -> Path:
@@ -853,11 +866,14 @@ class PluginManager:
         items_out: list[dict[str, Any]] = []
         for pid, entry in entries.items():
             inst = installed_map.get(pid)
+            store_ver = str(entry.get("version") or "0.1.0")
+            inst_ver = inst["version"] if inst else ""
+            update_avail = bool(inst and _parse_semver(store_ver) > _parse_semver(inst_ver))
             items_out.append(
                 {
                     "id": pid,
                     "name": str(entry.get("name") or pid),
-                    "version": str(entry.get("version") or "0.1.0"),
+                    "version": store_ver,
                     "author": str(entry.get("author") or "Community"),
                     "license": str(entry.get("license") or "MIT"),
                     "category": str(entry.get("category") or "Community"),
@@ -870,7 +886,8 @@ class PluginManager:
                     "subdir": str(entry.get("subdir") or ""),
                     "repoUrl": str(entry.get("repoUrl") or entry.get("sourceUrl") or ""),
                     "installed": bool(inst),
-                    "installedVersion": inst["version"] if inst else "",
+                    "installedVersion": inst_ver,
+                    "updateAvailable": update_avail,
                     "trustStatus": inst["trustStatus"] if inst else "not_installed",
                 }
             )

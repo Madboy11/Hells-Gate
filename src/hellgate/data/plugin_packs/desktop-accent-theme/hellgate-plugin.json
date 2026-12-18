@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "desktop-accent-theme",
   "name": "Desktop Accent Theme",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "0.1.0",
   "author": "Hell'sGate Community",
   "license": "MIT",
-  "description": "Mirrors your Linux (GTK4/Matugen/GTK3/Waybar/Hypr/Wal/GNOME), macOS, or Windows desktop accent and dark surface palette with WCAG contrast clamping.",
+  "description": "Mirrors Linux (GTK4/Matugen/Ryoku/KDE/Waybar/Hypr/Terminals/GNOME), macOS, or Windows palettes with monotonic dark contrast & border tinting.",
   "permissions": ["ui:theme", "ui:widget"],
   "entrypoints": {
     "python": "plugin.py"

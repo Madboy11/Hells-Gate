@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import tomllib
 import unittest
 import urllib.error
@@ -1290,6 +1291,7 @@ class HellGateTests(unittest.TestCase):
 
         inst = self.app.plugins.install_plugin_from_source("desktop-accent-theme")
         self.assertEqual(inst["id"], "desktop-accent-theme")
+        self.assertEqual(inst["version"], "0.2.0")
         self.assertEqual(inst["permissions"], ["ui:theme", "ui:widget"])
         self.assertFalse(inst["enabled"])
         self.assertIsNone(self.app.plugins.collect_active_theme())
@@ -1330,6 +1332,10 @@ class HellGateTests(unittest.TestCase):
             self.assertEqual(gtk_theme["tokens"]["--accent"], "#38bdf8")
             self.assertLessEqual(hex_lum(gtk_theme["tokens"]["--bg"]), 0.08)
             self.assertLessEqual(hex_lum(gtk_theme["tokens"]["--surface-3"]), 0.08)
+            self.assertGreater(hex_lum(gtk_theme["tokens"]["--text"]), hex_lum(gtk_theme["tokens"]["--text-2"]))
+            self.assertGreater(hex_lum(gtk_theme["tokens"]["--text-2"]), hex_lum(gtk_theme["tokens"]["--muted"]))
+            self.assertIn("--border", gtk_theme["tokens"])
+            self.assertIn("--border-strong", gtk_theme["tokens"])
             widgets = self.app.plugins.collect_widgets({"themeMode": "full"})
             self.assertTrue(any(w["pluginId"] == "desktop-accent-theme" and w["badge"] == "#38bdf8" for w in widgets))
 
@@ -1358,7 +1364,38 @@ class HellGateTests(unittest.TestCase):
             self.assertLessEqual(hex_lum(light_guard["tokens"]["--bg"]), 0.08)
             self.assertGreaterEqual(hex_lum(light_guard["tokens"]["--text"]), 0.45)
 
-            # 5. HTTP /api/state, /api/plugins/theme-mode, disable & remove clean revert
+            # Case D: Ryoku Material 3 JSON beats older GTK4 CSS (when "Theme apps" toggled off) + KDE fallback
+            (cache_dir / "ryoku").mkdir(parents=True, exist_ok=True)
+            ryoku_json = cache_dir / "ryoku" / "colors.json"
+            ryoku_json.write_text(
+                json.dumps({"primary": "#f2b96d", "background": "#0e0a06", "surfaceContainerLow": "#18130e", "onSurface": "#ecdfd3"}),
+                encoding="utf-8",
+            )
+            old_t = time.time() - 120.0
+            os.utime(cfg_dir / "gtk-4.0" / "gtk.css", (old_t, old_t))
+            os.utime(ryoku_json, (time.time() + 10.0, time.time() + 10.0))
+            ryoku_theme = self.app.plugins.collect_active_theme("full")
+            assert ryoku_theme is not None
+            self.assertIn("Ryoku Material 3 JSON", ryoku_theme["source"])
+            self.assertGreater(hex_lum(ryoku_theme["tokens"]["--text-2"]), hex_lum(ryoku_theme["tokens"]["--muted"]))
+
+            (cfg_dir / "gtk-4.0" / "gtk.css").unlink()
+            ryoku_json.unlink()
+            (cfg_dir / "matugen" / "generated" / "obsidian.css").unlink()
+            (cfg_dir / "kdeglobals").write_text(
+                "[Colors:Selection]\nBackgroundNormal=234,98,44\n[Colors:Window]\nBackgroundNormal=16,14,14\nForegroundNormal=240,235,230\n",
+                encoding="utf-8",
+            )
+            kde_theme = self.app.plugins.collect_active_theme("full")
+            assert kde_theme is not None
+            self.assertIn("KDE Plasma", kde_theme["source"])
+            (cfg_dir / "kdeglobals").unlink()
+            (cfg_dir / "gtk-4.0" / "gtk.css").write_text(
+                ":root { --accent-color: #2563eb; --window-bg-color: #0e141b; --window-fg-color: #e6edf3; }\n",
+                encoding="utf-8",
+            )
+
+            # 5. HTTP /api/state, /api/plugins/theme-mode, /api/plugins/theme-refresh, disable & remove clean revert
             srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(HellGateRequestHandler, self.app))
             port = srv.server_address[1]
             t = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -1416,19 +1453,44 @@ class HellGateTests(unittest.TestCase):
                     st_dis = json.loads(r.read().decode("utf-8"))
                 self.assertIsNone(st_dis["activeTheme"])
 
-                # Re-enable then remove also reverts activeTheme to None
+                # Re-enable then test live theme-refresh & remove cleanly reverting activeTheme
                 _, en_res = post_json("/api/plugins/toggle", {"pluginId": "desktop-accent-theme", "enabled": True})
                 self.assertIsNotNone(en_res["activeTheme"])
+
+                (cfg_dir / "gtk-4.0" / "gtk.css").write_text(
+                    ":root { --accent-color: #10b981; --window-bg-color: #0b1411; --window-fg-color: #e6f4ef; }\n",
+                    encoding="utf-8",
+                )
+                code_ref, ref_res = post_json("/api/plugins/theme-refresh", {})
+                self.assertEqual(code_ref, 200)
+                self.assertEqual(ref_res["activeTheme"]["accent"], "#10b981")
+
                 _, rm_res = post_json("/api/plugins/remove", {"pluginId": "desktop-accent-theme"})
                 self.assertIsNone(rm_res["activeTheme"])
                 with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
                     st_rm = json.loads(r.read().decode("utf-8"))
                 self.assertIsNone(st_rm["activeTheme"])
 
+                # Store semver updateAvailable detection (simulated older 0.1.0 -> 0.2.0 upgrade)
+                old_inst = self.app.plugins.install_plugin_from_source("desktop-accent-theme")
+                manifest_fp = Path(old_inst["path"]) / "hellgate-plugin.json"
+                mdata = json.loads(manifest_fp.read_text(encoding="utf-8"))
+                mdata["version"] = "0.1.0"
+                manifest_fp.write_text(json.dumps(mdata, indent=2), encoding="utf-8")
+                cat_up = self.app.plugins.list_store_catalog(refresh=False)
+                entry_up = next(it for it in cat_up["items"] if it["id"] == "desktop-accent-theme")
+                self.assertTrue(entry_up["updateAvailable"])
+                self.assertEqual(entry_up["installedVersion"], "0.1.0")
+                self.assertEqual(entry_up["version"], "0.2.0")
+                upgraded = self.app.plugins.install_plugin_from_source("desktop-accent-theme", overwrite=True)
+                self.assertEqual(upgraded["version"], "0.2.0")
+
                 with urllib.request.urlopen(base + "/static/app.js", timeout=5) as r:
                     js = r.read().decode("utf-8")
                 self.assertIn("applyActivePluginTheme", js)
                 self.assertIn("ALLOWED_PLUGIN_THEME_TOKENS", js)
+                self.assertIn("refreshPluginTheme", js)
+                self.assertIn("updateStorePlugin", js)
                 self.assertNotIn(".innerHTML", js)
             finally:
                 srv.shutdown()

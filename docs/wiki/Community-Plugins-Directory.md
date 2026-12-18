@@ -20,16 +20,16 @@ Browse or search all packs interactively in the in-app **Plugins & Store** tab (
 
 ## Detailed Pack Guides
 
-### 1. `desktop-accent-theme` — Desktop Accent Theme (`ui:theme`, `ui:widget`)
-Synchronizes Hell'sGate's Threshold Ember accent and Basalt surfaces to match your desktop environment automatically while safeguarding dark-mode readability and contrast ratios:
+### 1. `desktop-accent-theme` (`v0.2.0`) — Desktop Accent Theme (`ui:theme`, `ui:widget`)
+Synchronizes Hell'sGate's Threshold Ember accent, Basalt surfaces, and card borders to match your desktop environment automatically while safeguarding monotonic dark-mode readability and contrast ratios:
 
 - **Supported Desktop Sources:**
-  - **Linux:** Reads `~/.config/gtk-4.0/gtk.css`, `~/.config/matugen/generated/obsidian.css`, `~/.config/gtk-3.0/gtk.css`, `~/.config/waybar/colors.css`, `~/.config/hypr/{colors,palette,theme}.conf`, `~/.cache/wal/colors.json`, or `gsettings get org.gnome.desktop.interface accent-color`.
-  - **macOS:** Reads `defaults read -g AppleAccentColor` (`Graphite`, `Red`, `Orange`, `Yellow`, `Green`, `Blue`, `Purple`, `Pink`).
-  - **Windows:** Reads `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` / `ColorizationColor`) via stdlib `winreg`.
-- **WCAG Contrast Normalization:** Automatically lifts dull accents (`Y >= 0.11`), enforces `>= 4.5:1` button ink contrast (`--accent-ink`), clamps dark background surfaces (`Y <= 0.08`, falling back to accent-tinted Basalt if your OS runs a light theme), and maintains `>= 7.0:1` primary text contrast.
+  - **Linux:** Compares mtime cleanly across `~/.config/gtk-4.0/gtk.css` and `~/.cache/ryoku/colors.json` / `~/.config/matugen/colors.json`, then falls back across `~/.config/matugen/generated/obsidian.css`, `~/.config/gtk-3.0/gtk.css`, `~/.config/waybar/{colors,style}.css` (`@import` resolved), `~/.config/kdeglobals` / `kdeglobals-colors.conf`, `~/.config/hypr/{colors,palette,theme}.conf` & `hypr-colors.lua`, terminal palettes (`kitty`, `ghostty`), `~/.cache/wal/colors.json`, or GNOME `gsettings accent-color`.
+  - **macOS:** Reads `defaults read -g AppleAccentColor` (`Graphite`–`Pink`), `AppleHighlightColor`, or Default Blue fallback.
+  - **Windows:** Reads `HKCU\Software\Microsoft\Windows\DWM` (`AccentColor` / `ColorizationColor`) and `Explorer\Accent` (`AccentColorMenu`) via stdlib `winreg`.
+- **Monotonic WCAG Contrast & Auto Resync:** Enforces `lum(--text) > lum(--text-2) > lum(--muted) >= 4.5:1`, harmonizes `--border` & `--border-strong`, keeps dark backgrounds clamped (`Y <= 0.08`), auto-refreshes on window focus (`Resync desktop`), and supports one-click **Update** in Plugin Store when new versions ship.
 - **Two Sync Modes (`#plugins` -> Desktop Accent Theme card or `POST /api/plugins/theme-mode`):**
-  - **Full desktop surfaces (`full`):** Mirrors both your accent and dark-clamped `--bg-deep`..`--surface-3` + `--text` tokens.
+  - **Full desktop surfaces (`full`):** Mirrors your accent plus dark-clamped `--bg-deep`..`--surface-3`, `--border`..`--border-strong`, and `--text`..`--muted` tokens.
   - **Accent highlight only (`accent`):** Applies only the `5` accent tokens (`--accent`, `--accent-ink`, `--accent-text`, `--accent-soft`, `--border-accent`), preserving Hell'sGate's Basalt `#0c0b0b`/`#121010` surfaces.
 
 ### 2. `hyprland-wayland-pack` — Hyprland & Wayland Rice Kit (`commands:contribute`, `ui:widget`)
