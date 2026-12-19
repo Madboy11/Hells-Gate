@@ -474,13 +474,16 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, code: int, payload: Any, *, path: str = "") -> None:
         body = json.dumps(payload).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self._send_security_headers()
-        self._send_cors(path or urllib.parse.urlparse(self.path).path)
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self._send_security_headers()
+            self._send_cors(path or urllib.parse.urlparse(self.path).path)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
 
     def _send_static(self, rel_name: str) -> None:
         clean = rel_name.lstrip("/") or "index.html"
@@ -501,12 +504,15 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Static asset not found"})
             return
         ext = Path(parts[-1]).suffix.lower()
-        self.send_response(200)
-        self.send_header("Content-Type", CONTENT_TYPES.get(ext, "application/octet-stream"))
-        self.send_header("Content-Length", str(len(data)))
-        self._send_security_headers()
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", CONTENT_TYPES.get(ext, "application/octet-stream"))
+            self.send_header("Content-Length", str(len(data)))
+            self._send_security_headers()
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
 
     def _read_json(self) -> dict[str, Any]:
         length = _safe_int(self.headers.get("Content-Length", "0") or 0, 0, minimum=0)
@@ -535,6 +541,8 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(parsed.query)
         try:
             self._dispatch_get(path, qs)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
         except Exception as exc:
             rec = self.app.crashes.record_exception("http-get", exc)
             self._schedule_crash_submit(rec)
@@ -710,6 +718,8 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
 
         try:
             self._dispatch_post(path, body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
         except ValueError as exc:
             self._send_json(400, {"ok": False, "error": str(exc)}, path=path)
         except RuntimeError as exc:

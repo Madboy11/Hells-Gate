@@ -2871,6 +2871,41 @@ class HellGateTests(unittest.TestCase):
         self.assertIn(("close", 14, 1004), gh_mock.actions)
         self.assertFalse(any(a[0] == "close" and a[1] in (10, 11, 13) for a in gh_mock.actions))
 
+    def test_client_disconnect_and_agy_timeout_do_not_record_crashes(self) -> None:
+        from hellgate.platforms import PlatformManager
+        from hellgate.server import HellGateApp, HellGateRequestHandler
+
+        # 1) agy-cli-manager TimeoutExpired raises clean RuntimeError (HTTP 409), not unhandled crash
+        app = HellGateApp(self.paths)
+        pm = PlatformManager(app.paths, app.db)
+        with mock.patch.object(pm, "agy_manager_bin", return_value="/fake/agy-cli-manager"), \
+             mock.patch("hellgate.platforms.subprocess.run", side_effect=subprocess.TimeoutExpired(["/fake/agy-cli-manager"], 25)):
+            with self.assertRaisesRegex(RuntimeError, "timed out after 25s"):
+                pm.set_agy_failover(mode="manual")
+            with self.assertRaisesRegex(RuntimeError, "timed out after 25s"):
+                pm.set_agy_failover(strategy="highest-short")
+
+        # 2) Client BrokenPipeError in HTTP GET handler is ignored silently with zero crash records
+        handler = object.__new__(HellGateRequestHandler)
+        handler.app = app
+        handler.path = "/api/state"
+        handler.headers = {}
+        handler._dispatch_get = mock.Mock(side_effect=BrokenPipeError(32, "Broken pipe"))
+        handler._schedule_crash_submit = mock.Mock()
+        handler.do_GET()
+        self.assertEqual(app.crashes.list_crashes(limit=10), [])
+        handler._schedule_crash_submit.assert_not_called()
+
+        # 3) _send_json swallows BrokenPipeError without raising
+        handler.send_response = mock.Mock()
+        handler.send_header = mock.Mock()
+        handler.end_headers = mock.Mock()
+        handler._send_security_headers = mock.Mock()
+        handler._send_cors = mock.Mock()
+        handler.wfile = mock.Mock()
+        handler.wfile.write.side_effect = BrokenPipeError(32, "Broken pipe")
+        handler._send_json(200, {"ok": True})
+
 
 if __name__ == "__main__":
     unittest.main()

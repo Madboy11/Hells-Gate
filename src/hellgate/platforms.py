@@ -147,6 +147,18 @@ def _summarize_agy_pool(accounts: list[dict[str, Any]], *, short_thresh: float =
     }
 
 
+def _run_mgr_cmd(argv: list[str], *, label: str, timeout: int = 25) -> subprocess.CompletedProcess[str]:
+    """Run an agy-cli-manager command and turn timeouts / OS launch errors into RuntimeError."""
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"agy-cli-manager {label} timed out after {timeout}s — check for keyring prompts or active locks and retry."
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"Failed to run agy-cli-manager {label}: {exc}") from exc
+
+
 def _run_mgr_json(argv: list[str], *, timeout: int = 12) -> dict[str, Any] | None:
     try:
         proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
@@ -665,13 +677,7 @@ class PlatformManager:
             raise RuntimeError("agy-cli-manager was not found on PATH.")
 
         if clean_mode:
-            proc = subprocess.run(
-                [mgr, "switch-mode", clean_mode, "--json"],
-                capture_output=True,
-                text=True,
-                timeout=12,
-                check=False,
-            )
+            proc = _run_mgr_cmd([mgr, "switch-mode", clean_mode, "--json"], label="switch-mode", timeout=25)
             if proc.returncode != 0:
                 raise RuntimeError((proc.stderr or proc.stdout or f"switch-mode exited {proc.returncode}").strip())
 
@@ -682,7 +688,7 @@ class PlatformManager:
             if clean_thresh is not None:
                 cmd += ["--short-threshold", str(clean_thresh)]
             cmd.append("--json")
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=12, check=False)
+            proc = _run_mgr_cmd(cmd, label="switch-policy", timeout=25)
             if proc.returncode != 0:
                 raise RuntimeError((proc.stderr or proc.stdout or f"switch-policy exited {proc.returncode}").strip())
 
@@ -888,14 +894,20 @@ class PlatformManager:
             for cand in preferred_cands:
                 ready, needs_refresh = self._is_agy_account_eligible_for_reclaim(cand, short_thresh=short_thresh, now=datetime.now(UTC))
                 if not ready and needs_refresh:
-                    subprocess.run([mgr, "refresh-usage", str(cand["name"]), "--json"], capture_output=True, text=True, timeout=20, check=False)
+                    try:
+                        subprocess.run([mgr, "refresh-usage", str(cand["name"]), "--json"], capture_output=True, text=True, timeout=20, check=False)
+                    except (subprocess.TimeoutExpired, OSError):
+                        continue
                     status_after = self.agy_manager_status(refresh=False, include_doctor=False)
                     refreshed = next((a for a in status_after.get("accounts") or [] if a.get("name") == cand["name"]), None)
                     if refreshed:
                         ready, _ = self._is_agy_account_eligible_for_reclaim(refreshed, short_thresh=short_thresh, now=datetime.now(UTC))
                 if not ready:
                     continue
-                sw_proc = subprocess.run([mgr, "switch", str(cand["name"])], capture_output=True, text=True, timeout=20, check=False)
+                try:
+                    sw_proc = subprocess.run([mgr, "switch", str(cand["name"])], capture_output=True, text=True, timeout=20, check=False)
+                except (subprocess.TimeoutExpired, OSError):
+                    continue
                 if sw_proc.returncode == 0:
                     status_final = self.agy_manager_status(refresh=False, include_doctor=False)
                     return {
@@ -993,7 +1005,7 @@ class PlatformManager:
         mgr_result: dict[str, Any] = {}
         if mgr:
             flag = "--apply" if want else "--detach"
-            proc = subprocess.run([mgr, "share-history", flag, "--json"], capture_output=True, text=True, timeout=60, check=False)
+            proc = _run_mgr_cmd([mgr, "share-history", flag, "--json"], label=f"share-history {flag}", timeout=60)
             if proc.returncode != 0:
                 err_txt = (proc.stderr or proc.stdout or f"share-history {flag} failed").strip()
                 if "Close AGY" in err_txt or "idle" in err_txt.lower():
@@ -1258,7 +1270,7 @@ class PlatformManager:
         with self.db.connect() as conn:
             conn.execute("DELETE FROM agent_profiles WHERE platform_id = ? AND name = ?", (pid, pname))
         if source == "agy-cli-manager" or (pid == "agy" and mgr and (Path.home() / ".agy-cli-manager" / "accounts" / pname).exists()):
-            proc = subprocess.run([mgr, "remove", "--yes", pname], capture_output=True, text=True, timeout=20, check=False)
+            proc = _run_mgr_cmd([mgr, "remove", "--yes", pname], label="remove", timeout=25)
             if proc.returncode != 0 and source == "agy-cli-manager":
                 raise RuntimeError((proc.stderr or proc.stdout or f"Could not remove AGY account '{pname}'").strip())
         _safe_remove_profile_dir(self.paths.profiles_dir / pid / pname)
@@ -1274,10 +1286,16 @@ class PlatformManager:
         if mgr_acct_dir.exists():
             if not overwrite:
                 return True, f"Account '{pname}' already registered in agy-cli-manager"
-            rm_proc = subprocess.run([mgr, "remove", "--yes", pname], capture_output=True, text=True, timeout=20, check=False)
+            try:
+                rm_proc = _run_mgr_cmd([mgr, "remove", "--yes", pname], label="remove", timeout=25)
+            except RuntimeError as exc:
+                return False, str(exc)
             if rm_proc.returncode != 0:
                 return False, (rm_proc.stderr or rm_proc.stdout or f"Could not overwrite active AGY account '{pname}'").strip()
-        proc = subprocess.run([mgr, "add", pname, str(profile_dir)], capture_output=True, text=True, timeout=25, check=False)
+        try:
+            proc = _run_mgr_cmd([mgr, "add", pname, str(profile_dir)], label="add", timeout=25)
+        except RuntimeError as exc:
+            return False, str(exc)
         if proc.returncode != 0:
             return False, (proc.stderr or proc.stdout or f"agy-cli-manager add exited {proc.returncode}").strip()
         return True, f"Registered '{pname}' in agy-cli-manager"
