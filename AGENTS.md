@@ -20,6 +20,7 @@
 - **OWASP Security:** Loopback bind (`127.0.0.1`) by default; parameterized SQLite queries only; `realpath` traversal validation for all workspace reads/writes; strict regex validation for IDs passed to subprocesses (`shell=False`); never return unmasked API keys over HTTP.
 - **Accessibility (A11Y) & UI Craft (`unslop`):** High-contrast neutral palette, single accent color, `tabular-nums` alignment, semantic `<nav>`, `<main>`, `<button>`, visible focus rings, `<label for>` bindings, keyboard navigation, zero glowing gradients or emoji clutter.
 
-## 4. Multi-Agent Collaboration & Logging
+## 4. Multi-Agent Collaboration, Branching & Logging
+- **Branch Policy:** Never develop directly on `main`. Do all active development, maintenance, and plugin work on the **`dev`** branch (or short-lived `feat/*`, `fix/*`, `chore/*`, `plugin/*` branches targeting `dev`). Keep **`main`** strictly as the stable, protected release timeline promoted from `dev` only after all 6 CI checks pass.
 - Roles: **Design** → **Architecture** (`DECISIONS.md` + `./references/`) → **Development** → **QA** (fresh subagent context, full check suite) → **Deployment**.
 - After work sessions, update your local maintainer notes / Obsidian vault logs (`Agent-Memory/logs/YYYY-MM-DD.md` and `Agent-Memory/logs/projects/HellGate.md`) if configured.

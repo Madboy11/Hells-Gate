@@ -65,9 +65,20 @@ PYTHONPATH=src python3 -m hellgate plugin validate examples/hello-hellgate-plugi
 
 If you edited documentation or relative Markdown links, also verify every relative link resolves locally (matching `.github/workflows/docs-sync.yml`), and update [`CHANGELOG.md`](CHANGELOG.md).
 
+## Branching Model (Two Separate Timelines)
+
+> **Important:** All active development, maintenance, documentation, and plugin work happens on the **`dev`** branch (via short-lived `feat/*`, `fix/*`, `chore/*`, or `plugin/*` branches) — **not** directly on `main`.
+
+| Branch | Purpose |
+|---|---|
+| **`main`** | Stable, protected, release-ready timeline matching PyPI (`hellgate`), GitHub Releases, GitHub Pages, and `install.sh`/`install.ps1`. |
+| **`dev`** | Active development timeline for ongoing features, bug fixes, maintenance, and plugin updates. Promoted to `main` via Pull Request only after all 6 OS/Python CI checks pass. |
+
+---
+
 ## Pull Request Flow
 
-1. Fork or branch cleanly from `main` with one focused change per PR.
+1. Fork or branch cleanly from **`dev`** (`feat/*`, `fix/*`, `chore/*`, `plugin/*`) with one focused change per PR — target **`dev`**, never `main` directly (only release promotions merge `dev` -> `main`).
 2. Add or update unit/integration coverage in [`tests/test_hellgate.py`](tests/test_hellgate.py).
 3. Update matching documentation in [`docs/`](docs/README.md) if CLI flags, endpoints, or UI behavior changed.
 4. Fill out [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) accurately and confirm all 6 OS/Python matrix CI jobs pass.

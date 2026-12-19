@@ -350,6 +350,10 @@ Full 20-question list: [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website F
 
 ---
 
+> **Branching & Stability Note:** Active development, maintenance, and plugin work happen on the **`dev`** branch (keeping two separate timelines so **`main`** always stays stable and release-ready for PyPI, installers, and GitHub Releases). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+---
+
 ## Credits and License
 
 - **Original Author:** **MadBoy11** ([`github.com/Madboy11/Hells-Gate`](https://github.com/Madboy11/Hells-Gate))

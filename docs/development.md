@@ -4,11 +4,16 @@ This guide explains how to develop locally from source, reload the live backgrou
 
 ---
 
+> **Branching Policy:** Active development, maintenance, and plugin updates happen on the **`dev`** branch (or short-lived `feat/*`, `fix/*`, `chore/*`, `plugin/*` branches targeting **`dev`**), keeping **`main`** strictly as the stable, release-ready timeline. Promote `dev` -> `main` via PR only after all 6 CI checks pass.
+
+---
+
 ## 1. Set Up Editable Dev Checkout
 
 ```bash
 git clone https://github.com/Madboy11/Hells-Gate.git
 cd Hells-Gate
+git checkout dev   # Active development timeline (main stays stable/release-ready)
 
 # Install in editable mode with pytest & ruff dev dependencies
 python3 -m pip install --no-build-isolation -e ".[dev]"

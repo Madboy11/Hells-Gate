@@ -2,7 +2,8 @@
 
 > Development, cross-platform testing, migration, and release workflow.
 
-## 1. Feature Workflow
+## 1. Feature & Branching Workflow
+0. **Two separate timelines:** Keep **`main`** strictly for stable, tested releases (PyPI, GitHub Releases, Pages, installers). Do all active development, maintenance, and plugin changes on **`dev`** (via short-lived `feat/*`, `fix/*`, `chore/*`, `plugin/*` branches targeting `dev`), promoting `dev` -> `main` via Pull Request when release-ready.
 1. Check `PRD.md`, `DECISIONS.md`, and `./references/` before modifying contracts.
 2. Add/update unit + integration tests in `tests/` covering backend + API boundaries + UI JS syntax.
 3. Verify code runs with zero hardcoded host paths (`platformdirs`/XDG/AppData abstractions tested under temp HOME overrides).
