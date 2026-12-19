@@ -4,6 +4,7 @@
 
 <p><strong>Threshold &amp; Foundry</strong> &middot; <em>One local command center, zero cloud lock-in.</em></p>
 
+[![PyPI](https://img.shields.io/pypi/v/hellgate?style=for-the-badge&color=EA622C&labelColor=191716&logo=pypi&logoColor=EFEAE4)](https://pypi.org/project/hellgate/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
 [![CI](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
@@ -59,7 +60,20 @@
 No pre-installed `uv`, Python `3.11+`, or second service command required. The bootstrapper installs `uv`, provisions managed Python `3.12` if needed, configures `PATH`, starts the persistent loopback daemon (`/api/health` -> `200`), syncs the 7 bundled AI skills, and opens the dashboard.
 
 <details open>
-<summary><b>Linux &amp; macOS — 1-Command Auto-Setup</b></summary>
+<summary><b>PyPI Package — <code>uv</code>, <code>pipx</code>, or <code>pip</code> (Linux, macOS, Windows)</b></summary>
+
+```bash
+uv tool install hellgate      # Recommended (fast, isolated)
+pipx install hellgate         # Alternative isolated CLI
+python3 -m pip install hellgate
+```
+
+Installs both **`hellsgate`** (primary) and **`hellgate`** (alias) with zero third-party runtime dependencies. Run **`hellsgate open`** (or **`hellsgate toggle`**) to auto-start the daemon and confirm [`TERMS.md`](TERMS.md) on first launch.
+
+</details>
+
+<details>
+<summary><b>Linux &amp; macOS — 1-Command Auto-Setup (no Python/uv needed)</b></summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash
@@ -84,15 +98,16 @@ Running from a local clone? Execute `.\scripts\install.ps1`. Use `-AcceptTerms` 
 <summary><b>Manual Install (<code>uv</code>, <code>pipx</code>, <code>pip</code>, Offline Wheel, CI Flags)</b></summary>
 
 ```bash
-# uv (Linux, macOS, Windows)
-uv tool install git+https://github.com/Madboy11/Hells-Gate.git
+# Latest PyPI package (recommended)
+uv tool install hellgate
 
-# Over SSH or offline wheel
+# Direct from GitHub / SSH / offline wheel
+uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 uv tool install hellgate-0.2.0-py3-none-any.whl
 
 # pipx or source clone
-pipx install git+https://github.com/Madboy11/Hells-Gate.git
+pipx install hellgate
 git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3 -m pip install .
 
 # Non-interactive installer flags
@@ -124,7 +139,7 @@ hellsgate terms status                   # Verify Terms acceptance state
 Upgrade an existing `uv` install:
 
 ```bash
-uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git && hellsgate install-service
+uv tool upgrade hellgate && hellsgate install-service
 ```
 
 Full reference: [`docs/cli.md`](docs/cli.md).

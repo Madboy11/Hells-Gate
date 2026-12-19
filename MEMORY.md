@@ -29,10 +29,11 @@
 
 ## Repo Automation & Live Services
 - **License & Terms:** Official `Apache-2.0` (`LICENSE` + `NOTICE` mandatory `MadBoy11` attribution under Section 4(d)) and `TERMS.md` (also bundled in `src/hellgate/data/TERMS.md`).
-- **Live Crash Relay:** `workers/crash-relay/` deployed at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` (`DEFAULT_CRASH_RELAY_URL` in `telemetry.py`).
-- **GitHub Workflows (`.github/workflows/`):** `ci.yml` (6-target OS × Python matrix), `crash-dedup.yml` (`.github/scripts/dedup_crashes.py` auto-consolidates/closes duplicate crash issues), `docs-sync.yml` (Markdown link check), `pages.yml` (`website/`), `wiki-sync.yml` (`docs/wiki/`).
+- **Live Crash Relay:** `workers/crash-relay/` (`v1.3`) deployed at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` (`DEFAULT_CRASH_RELAY_URL` in `telemetry.py`) with native Cloudflare `CRASH_LIMITER` (`5` req/`60s` per IP).
+- **GitHub Workflows (`.github/workflows/`):** `ci.yml` (6-target OS × Python matrix), `crash-dedup.yml` (`.github/scripts/dedup_crashes.py` auto-consolidates/closes duplicate crash issues), `docs-sync.yml` (Markdown link check), `pages.yml` (`website/`), `publish-pypi.yml` (OIDC PyPI Trusted Publishing), `wiki-sync.yml` (`docs/wiki/`).
+- **Packaging & Community:** Public repo `Madboy11/Hells-Gate` (`v0.2.0`, `main` protected across all 6 CI checks), live on PyPI ([`hellgate 0.2.0`](https://pypi.org/project/hellgate/)), `packaging/aur/hellsgate-bin/` (AUR ready), Discord (`https://discord.gg/Rteh3WXXph`), and Buy Me a Coffee kit (`docs/BUY_ME_A_COFFEE.md`).
 
-## Local Host Quirks (`/home/mbg`)
+## Typical Linux Integration Notes
 - `obsidian-web-clipper-custom` posts to `http://127.0.0.1:8765/api/yt-transcript` and `/api/clip-youtube`.
-- `Alt + Space` and `Super + Alt + D` in `~/.config/hypr/user.lua` invoke `hellsgate toggle` (isolated webapp profile under `<data_dir>/webapp-profile`, minimized to `special:hellsgate`).
+- Optional window shortcut (e.g., `Alt + Space` / `Super + Alt + D` in Hyprland) invokes `hellsgate toggle` (isolated webapp profile under `<data_dir>/webapp-profile`).
 - Optional Ryoku bar widget (`gate-focus`) syncs via `~/.local/state/ryoku/plugins/gate-focus/{progress,live,cmd}.json`.

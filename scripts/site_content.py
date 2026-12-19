@@ -147,6 +147,9 @@ DOC_PAGES: list[dict[str, Any]] = [
                 "code": {
                     "label": "uv, pipx, source & offline wheel installs",
                     "text": "\n".join([
+                        "uv tool install hellgate          # Official PyPI package (recommended)",
+                        "pipx install hellgate              # Isolated pipx CLI",
+                        "python3 -m pip install hellgate    # Standard pip",
                         "uv tool install git+https://github.com/Madboy11/Hells-Gate.git",
                         "uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git",
                         "pipx install git+https://github.com/Madboy11/Hells-Gate.git",

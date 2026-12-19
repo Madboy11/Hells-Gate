@@ -7,7 +7,7 @@ Architecture rule: every module owns **one coherent boundary**. OS adaptations (
 ```text
 Hells-Gate/
 ├── pyproject.toml                 # Package metadata, console scripts (hellsgate primary + hellgate alias), Ruff/Pytest config
-├── VERSION                        # Current release version (0.1.0)
+├── VERSION                        # Current release version (0.2.0)
 ├── LICENSE                        # Apache License, Version 2.0 (Apache-2.0)
 ├── NOTICE                         # Mandatory MadBoy11 attribution (Apache-2.0 Section 4(d)) & third-party notices
 ├── TERMS.md                       # Installation & first-run Terms & Conditions (zero-PII crash collection + attribution)
@@ -23,22 +23,27 @@ Hells-Gate/
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md   # Standard PR verification checklist
 │   ├── ISSUE_TEMPLATE/            # bug_report.yml, feature_request.yml, config.yml
-│   └── workflows/
-│       ├── ci.yml                 # 6-target OS × Python matrix (Ubuntu/macOS/Windows × 3.11/3.12)
-│       ├── crash-dedup.yml        # Automatically links and closes duplicate GitHub crash report issues
-│       ├── docs-sync.yml          # Automated Markdown relative link & media validator
-│       ├── pages.yml              # Safe GitHub Pages deployment for website/ (https://madboy11.github.io/Hells-Gate/)
-│       └── wiki-sync.yml          # Syncs docs/wiki/*.md to GitHub Wiki on push
-├── docs/                          # Full 0-to-100% guides, docs/wiki/ sources & docs/media/ screenshots
+│   ├── workflows/
+│   │   ├── ci.yml                 # 6-target OS × Python matrix (Ubuntu/macOS/Windows × 3.11/3.12)
+│   │   ├── crash-dedup.yml        # Automatically links and closes duplicate GitHub crash report issues
+│   │   ├── docs-sync.yml          # Automated Markdown relative link & media validator
+│   │   ├── pages.yml              # Safe GitHub Pages deployment for website/ (https://madboy11.github.io/Hells-Gate/)
+│   │   ├── publish-pypi.yml       # OIDC PyPI Trusted Publishing on published GitHub Releases
+│   │   └── wiki-sync.yml          # Syncs docs/wiki/*.md to GitHub Wiki on push
+│   └── scripts/
+│       └── dedup_crashes.py       # Stdlib GitHub API crash deduplication & issue-closing script
+├── docs/                          # Full 0-to-100% guides, docs/wiki/ sources & docs/media/ screenshots/SVGs
+├── packaging/
+│   └── aur/hellsgate-bin/         # Arch AUR PKGBUILD, .SRCINFO, desktop entry & maintainer guide
 ├── registry/
 │   └── community-plugins.json     # Public Community Plugin Store index (GitHub PR submissions, 5 packs)
 ├── scripts/
 │   ├── install.sh                 # Zero-dependency 1-command Linux/macOS bootstrapper (Terms, uv, Python 3.12, PATH, daemon)
-│   └── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Scheduled Task)
-│   └── scripts/
-│       └── dedup_crashes.py       # Stdlib GitHub API crash deduplication & issue-closing script
+│   ├── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Scheduled Task)
+│   ├── build_website.py           # Generates all 14 multi-page website/ HTML files from scripts/site_content.py
+│   └── site_content.py            # Single source of truth for website docs, FAQs & navigation
 ├── workers/
-│   └── crash-relay/               # Live Cloudflare Worker anonymous crash intake & pre-dedup relay
+│   └── crash-relay/               # Live Cloudflare Worker v1.3 anonymous crash intake & CRASH_LIMITER edge rate limit
 ├── website/                       # Standalone static Project Website, interactive Docs/SDK portal & Plugin Store browser
 │   ├── index.html, styles.css, app.js, .nojekyll
 │   └── assets/                    # Self-hosted IBM Plex Sans & Newsreader fonts, brand SVGs, media & community-plugins.json

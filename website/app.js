@@ -3,15 +3,15 @@
 (function () {
   const INSTALL_SNIPPETS = {
     auto: "curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash",
-    uv: "uv tool install git+https://github.com/Madboy11/Hells-Gate.git && hellsgate open",
-    pip: "python3 -m pip install git+https://github.com/Madboy11/Hells-Gate.git && hellsgate open",
+    uv: "uv tool install hellgate && hellsgate open",
+    pip: "python3 -m pip install hellgate && hellsgate open",
     windows: "irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex",
   };
 
   const INSTALL_META = {
     auto: "Auto-installs uv, Python 3.12 (if < 3.11), PATH & daemon",
-    uv: "Manual uv install · hellsgate open auto-starts daemon",
-    pip: "Manual pip install · hellsgate open auto-starts daemon",
+    uv: "Official PyPI package (hellgate) · hellsgate open auto-starts daemon",
+    pip: "Official PyPI package (hellgate) · hellsgate open auto-starts daemon",
     windows: "PowerShell 5.1+/7+ · auto-installs uv, Python 3.12 & task",
   };
 

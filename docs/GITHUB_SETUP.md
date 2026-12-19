@@ -14,16 +14,12 @@ Open `https://github.com/Madboy11/Hells-Gate/settings` (and the right-hand **Abo
    ```text
    Cross-platform personal command hub, Linux/macOS/Windows Command Dictionary, Study & AI Pathway builder, multi-account CLI orchestrator, external API router & sandboxed Plugin SDK.
    ```
-2. **Topics:**
+2. **Topics (12 configured):**
    ```text
-   python cli dashboard study-planner multi-agent obsidian command-dictionary plugin-sdk developer-tools cross-platform
+   apache-2-0 cli command-dictionary cross-platform dashboard developer-tools local-first multi-agent obsidian plugin-sdk python study-planner
    ```
-3. **Social Preview Banner (`1280×640` or `icon-512.png`):**
-   - Under **Settings -> General -> Social preview**, render a crisp dark obsidian banner (`#121010` background with `src/hellgate/static/brand/hellsgate-lockup-dark.svg`):
-     ```bash
-     rsvg-convert -w 1280 -h 640 -b "#121010" src/hellgate/static/brand/hellsgate-lockup-dark.svg -o /tmp/hellgate-social-preview.png
-     ```
-     *(Tip: or wrap it inside a `1280×640` padded frame so the logo has generous breathing room around the edges before uploading to GitHub.)*
+3. **Social Preview Banner (`1280×640`):**
+   - Upload [`docs/media/github-social-preview.png`](media/github-social-preview.png) (`1280×640`, already rendered & mirrored under `website/assets/media/`) in **Settings -> General -> Social preview**.
 
 ---
 
@@ -43,10 +39,11 @@ On GitHub (`https://github.com/Madboy11/Hells-Gate/issues/labels`), ensure these
 
 > **Privacy, Terms & Automatic Deduplication Reminder:** Users confirm [`TERMS.md`](../TERMS.md) during installation (`install.sh` / `install.ps1`) or on first launch. Hell'sGate automatically strips usernames, home folders (`~`), hostnames, email addresses, API tokens, and vault contents in `telemetry.py` before saving or sending. Crashes deduplicate by fingerprint (`compute_fingerprint`), auto-submit via the HTTPS relay (`workers/crash-relay/`), `GITHUB_TOKEN`/`GH_TOKEN`, or `gh` CLI — **never** by embedding a GitHub token inside shipped client code — and `.github/workflows/crash-dedup.yml` automatically consolidates and closes any duplicate crash issues opened on GitHub.
 
-### Live Zero-Auth Crash Relay (Cloudflare Worker)
-Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), the production Cloudflare Worker under [`workers/crash-relay/`](../workers/crash-relay/README.md) is **live** at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` and wired into `DEFAULT_CRASH_RELAY_URL` in [`src/hellgate/telemetry.py`](../src/hellgate/telemetry.py). End users require zero Cloudflare or `gh` setup. To self-host a separate relay for a fork, run `npx wrangler deploy` + `npx wrangler secret put GITHUB_TOKEN` inside `workers/crash-relay/` and override via `HELLGATE_CRASH_RELAY_URL` or **Settings -> Advanced -> Anonymous crash collector relay URL**.
+### Live Zero-Auth Crash Relay (Cloudflare Worker `v1.3`)
+Because GitHub's REST API requires authentication to create issues (and embedding a PAT inside open-source client code would leak repo access), the production Cloudflare Worker under [`workers/crash-relay/`](../workers/crash-relay/README.md) is **live** at `https://hellsgate-crash-relay.vanshgamer1101.workers.dev` and wired into `DEFAULT_CRASH_RELAY_URL` in [`src/hellgate/telemetry.py`](../src/hellgate/telemetry.py). End users require zero Cloudflare or `gh` setup.
 
-> **Recommended Cloudflare WAF Rule (Anti-Abuse):** In Cloudflare Dashboard -> Security -> WAF -> Rate limiting rules, add a rule on `hellsgate-crash-relay` limiting `POST` requests to `5` requests / `1 minute` per IP (action: Block / 429).
+- **Edge Rate Limiting (Zero Custom Domain Needed):** Protected by Cloudflare's native free Workers Rate Limiting binding (`CRASH_LIMITER`: `5` POSTs / `60s` per IP in `workers/crash-relay/wrangler.toml`), plus `HellsGate/` `User-Agent` enforcement (`403`), strict hex fingerprint validation (`400`), and duplicate occurrence tracking.
+- **Self-Hosting a Fork:** Run `npx wrangler deploy` + `npx wrangler secret put GITHUB_TOKEN` inside `workers/crash-relay/` and override via `HELLGATE_CRASH_RELAY_URL` or **Settings -> Advanced -> Anonymous crash collector relay URL**.
 
 ---
 
@@ -57,10 +54,7 @@ Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs automati
 - `macos-latest` (`Python 3.11`, `3.12`)
 - `windows-latest` (`Python 3.11`, `3.12`)
 
-Recommended Branch Protection (**Settings -> Branches -> Add branch ruleset** for `main`):
-1. Enable **Require a pull request before merging** (when collaborating with community contributors).
-2. Enable **Require status checks to pass**: select all 6 `test (...)` checks.
-3. Block force-pushes to preserve attribution & release history.
+Status on **`Madboy11/Hells-Gate` (`PUBLIC`, `v0.2.0`)**: Branch Protection on `main` is active requiring all 6 `test (...)` checks, blocking force-pushes & deletions (`enforce_admins: false`), with `delete_branch_on_merge` enabled.
 
 ---
 
@@ -86,17 +80,17 @@ gh release create "v${VER}" dist/*.whl dist/*.tar.gz \
   --notes "Apache-2.0 open-source license, installation Terms & Conditions, zero-interaction anonymous crash relay + GitHub auto-deduplication, Command & Terminal Help Center, Plugins & Store (v0.2.0 desktop-accent-theme), and AGY Auto-Failover."
 ```
 
-### Installing on Other Machines
+### Installing on Other Machines & Package Channels
 - **Public repository / release wheel (`uv` — all OSes):**
   ```bash
   uv tool install git+https://github.com/Madboy11/Hells-Gate.git
   # Or directly from a Release wheel (matching VERSION):
   uv tool install https://github.com/Madboy11/Hells-Gate/releases/download/v<ver>/hellgate-<ver>-py3-none-any.whl
   ```
-- **Private repository access (authorized teammates or your secondary PCs):**
-  - **SSH:** `uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git` (with SSH key added in GitHub Settings)
-  - **HTTPS PAT / `gh`:** `gh auth login` then `git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && pip install .`
-  - **Offline / zero-GitHub-access machine:** share `dist/hellgate-*.whl` directly (`uv tool install hellgate-*.whl` or `pip install hellgate-*.whl`).
+- **Offline / airgapped machine:** share `dist/hellgate-*.whl` directly (`uv tool install hellgate-*.whl` or `pip install hellgate-*.whl`).
+- **PyPI Package (LIVE):** [`https://pypi.org/project/hellgate/`](https://pypi.org/project/hellgate/) (`0.2.0`, auto-published via OIDC Trusted Publishing with digital attestations in [`.github/workflows/publish-pypi.yml`](../.github/workflows/publish-pypi.yml)). Install via `uv tool install hellgate`, `pipx install hellgate`, or `pip install hellgate`.
+- **AUR Package (`packaging/aur/`):** `hellsgate-bin` is verified & ready to push once AUR registrations reopen (see [`packaging/aur/README.md`](../packaging/aur/README.md)).
+- **Official Community:** Discord ([`https://discord.gg/Rteh3WXXph`](https://discord.gg/Rteh3WXXph)) & Buy Me a Coffee kit ([`docs/BUY_ME_A_COFFEE.md`](BUY_ME_A_COFFEE.md)).
 
 ---
 

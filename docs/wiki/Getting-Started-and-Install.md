@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/in
 irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
 ```
 
-From a local repo checkout or offline wheel: `./scripts/install.sh` (or `./scripts/install.sh --from ./hellgate-0.1.0-py3-none-any.whl`). Installers confirm [`TERMS.md`](https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md) (anonymous zero-PII crash reporting + Apache-2.0 attribution); pass `--accept-terms` (`install.sh`) / `-AcceptTerms` (`install.ps1`) or `HELLGATE_ACCEPT_TERMS=1` for automated CI runs. Also supports `--with-agy-manager`, `--no-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.
+From a local repo checkout or offline wheel: `./scripts/install.sh` (or `./scripts/install.sh --from ./hellgate-0.2.0-py3-none-any.whl`). Installers confirm [`TERMS.md`](https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md) (anonymous zero-PII crash reporting + Apache-2.0 attribution); pass `--accept-terms` (`install.sh`) / `-AcceptTerms` (`install.ps1`) or `HELLGATE_ACCEPT_TERMS=1` for automated CI runs. Also supports `--with-agy-manager`, `--no-agy-manager`, `--no-open`, `--no-service`, `--host`, and `--port`.
 
 ---
 
@@ -43,7 +43,10 @@ pipx install git+https://github.com/Madboy11/Hells-Gate.git
 
 # Or from a local clone / offline wheel (.whl)
 git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3 -m pip install .
-uv tool install hellgate-0.1.0-py3-none-any.whl
+uv tool install hellgate          # Recommended PyPI package (zero runtime deps)
+pipx install hellgate              # Isolated pipx CLI
+python3 -m pip install hellgate    # Standard pip
+uv tool install hellgate-0.2.0-py3-none-any.whl
 ```
 
 Verify your environment immediately:

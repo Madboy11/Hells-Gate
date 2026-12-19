@@ -46,23 +46,25 @@ New users and fresh OS user accounts do **not** need to pre-install Python `>= 3
 
 *(Note: Even when installed manually via `uv`, `pipx`, or `pip`, running **`hellsgate open`** or **`hellsgate toggle`** automatically starts the background daemon if it isn't running yet!)*
 
-### Using `uv` (Recommended)
+### Using `uv` (Recommended — PyPI)
 
 ```bash
-# Public HTTPS or authenticated GitHub HTTPS
-uv tool install git+https://github.com/Madboy11/Hells-Gate.git
+# Latest official PyPI release (zero runtime dependencies)
+uv tool install hellgate
 
-# Over SSH
+# Direct from GitHub HTTPS / SSH
+uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 
 # From an offline built wheel
 uv tool install hellgate-0.2.0-py3-none-any.whl
 ```
 
-### Using `pipx`
+### Using `pipx` or `pip`
 
 ```bash
-pipx install git+https://github.com/Madboy11/Hells-Gate.git
+pipx install hellgate
+python3 -m pip install hellgate
 ```
 
 ### Using Source Clone + `pip`

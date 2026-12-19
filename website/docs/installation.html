@@ -207,7 +207,10 @@
 <p>When installed manually via <code>uv</code>, <code>pipx</code>, or <code>pip</code>, you never need to memorize a second start command: both <code>hellsgate open</code> and <code>hellsgate toggle</code> automatically ensure the background daemon is running before opening the UI.</p>
 <div class="doc-code-wrap">
   <div class="doc-code-bar"><span class="doc-code-label">uv, pipx, source &amp; offline wheel installs</span><button type="button" class="btn btn-sm" data-copy-code="1">Copy snippet</button></div>
-  <pre class="doc-pre"><code>uv tool install git+https://github.com/Madboy11/Hells-Gate.git
+  <pre class="doc-pre"><code>uv tool install hellgate          # Official PyPI package (recommended)
+pipx install hellgate              # Isolated pipx CLI
+python3 -m pip install hellgate    # Standard pip
+uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 pipx install git+https://github.com/Madboy11/Hells-Gate.git
 git clone https://github.com/Madboy11/Hells-Gate.git &amp;&amp; cd Hells-Gate &amp;&amp; python3 -m pip install .</code></pre>
