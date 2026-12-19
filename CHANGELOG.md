@@ -2,11 +2,15 @@
 
 Notable changes to **Hell'sGate** (`Madboy11/Hells-Gate`). Detailed subsystem guides live in [`docs/`](docs/README.md).
 
-## Unreleased
+## [0.2.0] - 2026-12-19
 
 ### Added
+- **Zero-Interaction Crash Relay (`v1.3`), Edge Rate Limiting & Discord Community:** Deployed maintainer-hosted Cloudflare Worker relay (`workers/crash-relay/`) with native free Workers Rate Limiting binding (`CRASH_LIMITER`: `5` POSTs / `60s` per IP), strict `User-Agent` & hex fingerprint validation, duplicate occurrence counter, and GitHub Actions auto-dedup workflow (`.github/workflows/crash-dedup.yml`). Wired official Discord invite (`https://discord.gg/Rteh3WXXph`), Buy Me a Coffee kit (`docs/BUY_ME_A_COFFEE.md`), animated README SVGs (`docs/media/`), and interactive `<details>` / `mermaid` showcase.
 - **Installation & First-Run Terms & Conditions (`TERMS.md`, `src/hellgate/data/TERMS.md`, `scripts/install.sh`, `scripts/install.ps1`, `cli.py`, `server.py`, `index.html`, `app.js`):** Added explicit Terms & Conditions disclosing strictly anonymous zero-PII crash reporting and Apache-2.0 attribution; `install.sh` and `install.ps1` require interactive confirmation during setup (`--accept-terms` / `-AcceptTerms` / `HELLGATE_ACCEPT_TERMS=1` for CI) and persist acceptance via `hellsgate terms accept`, with a first-run modal fallback (`GET /api/terms`, `POST /api/terms/accept`) for manual `pip`/`uv` installs.
 - **Zero-Interaction Crash Reporting, Cloudflare Relay & GitHub Auto-Deduplication (`telemetry.py`, `server.py`, `workers/crash-relay/`, `.github/workflows/crash-dedup.yml`, `.github/scripts/dedup_crashes.py`):** Added global `sys.excepthook` / `threading.excepthook` capture (`install_exception_hooks`), background startup/periodic pending crash flush (`start_crash_sync_loop`), direct `GITHUB_TOKEN`/`GH_TOKEN` REST API delivery alongside HTTPS relay and `gh` CLI, production Cloudflare Worker relay under `workers/crash-relay/`, and an automated GitHub Actions deduplication workflow (`.github/workflows/crash-dedup.yml`) that consolidates and closes duplicate crash issues automatically.
+
+### Fixed
+- **Client Disconnect & `agy-cli-manager` Timeout Stability (`70b5930` — resolves `#1`–`#17`):** Ignored normal browser disconnects (`BrokenPipeError`, `ConnectionResetError`, `ConnectionAbortedError`) cleanly in `server.py` (`_send_json`, `_send_static`, `do_GET`, `do_POST`) without creating false crash issues, and wrapped `agy-cli-manager` subprocess calls (`switch-mode`, `switch-policy`, `share-history`, `remove`, `add`, background `reconcile_agy_failover`) via `_run_mgr_cmd` (`25s` timeout) returning clean `RuntimeError` (`HTTP 409`) messages instead of unhandled crashes.
 
 ### Changed
 - **Standardized Open-Source License to Apache-2.0 (`LICENSE`, `NOTICE`, `pyproject.toml`, docs & `website/`):** Replaced the custom license with standard OSI-approved **Apache License, Version 2.0 (`Apache-2.0`)**, enabling free use, modification, further development, redistribution, and commercial selling while preserving copyright headers and mandatory **MadBoy11** (`https://github.com/Madboy11/Hells-Gate`) attribution under Apache-2.0 Section 4(d) `NOTICE`.

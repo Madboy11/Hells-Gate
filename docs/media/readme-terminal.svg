@@ -61,7 +61,7 @@
 
   <!-- Sequence 4: Doctor -->
   <text class="mono line l7" x="28" y="274"><tspan class="prompt">$</tspan> <tspan class="cmd">hellsgate doctor</tspan></text>
-  <text class="mono line l8" x="28" y="300"><tspan class="ok">ok </tspan> <tspan class="dim">version 0.1.0  &#183;  database ready  &#183;  browser webapp  &#183;  agy, opencode  &#183;  0-PII relay active</tspan></text>
+  <text class="mono line l8" x="28" y="300"><tspan class="ok">ok </tspan> <tspan class="dim">version 0.2.0  &#183;  database ready  &#183;  browser webapp  &#183;  agy, opencode  &#183;  0-PII relay active</tspan></text>
 
   <!-- Persistent ready cursor -->
   <g class="line l9">

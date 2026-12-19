@@ -89,7 +89,7 @@ uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 
 # Over SSH or offline wheel
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
-uv tool install hellgate-0.1.0-py3-none-any.whl
+uv tool install hellgate-0.2.0-py3-none-any.whl
 
 # pipx or source clone
 pipx install git+https://github.com/Madboy11/Hells-Gate.git
@@ -97,7 +97,7 @@ git clone https://github.com/Madboy11/Hells-Gate.git && cd Hells-Gate && python3
 
 # Non-interactive installer flags
 ./scripts/install.sh --accept-terms --no-open
-./scripts/install.sh --from ./dist/hellgate-0.1.0-py3-none-any.whl --with-agy-manager
+./scripts/install.sh --from ./dist/hellgate-0.2.0-py3-none-any.whl --with-agy-manager
 ```
 
 Manual installs auto-start the background daemon the first time you run **`hellsgate open`** or **`hellsgate toggle`**. Both `hellsgate` (primary) and `hellgate` (compatibility alias) work identically.
@@ -131,7 +131,7 @@ Full reference: [`docs/cli.md`](docs/cli.md).
 
 </details>
 
-> **Private or Offline Sharing:** While `Madboy11/Hells-Gate` is private, target machines need GitHub HTTPS/SSH credentials with repository access or a built wheel (`python -m build` -> `dist/hellgate-0.1.0-py3-none-any.whl`) passed via `--from`. See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
+> **Offline or Airgapped Install:** Need to install without internet access? Build a portable wheel (`python -m build` -> `dist/hellgate-0.2.0-py3-none-any.whl`) and pass it via `--from` (or install directly with `uv tool install`). See [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md).
 
 ---
 

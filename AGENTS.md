@@ -22,4 +22,4 @@
 
 ## 4. Multi-Agent Collaboration & Logging
 - Roles: **Design** → **Architecture** (`DECISIONS.md` + `./references/`) → **Development** → **QA** (fresh subagent context, full check suite) → **Deployment**.
-- After work sessions, update `/home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/YYYY-MM-DD.md` and `/home/mbg/Applications/Obsidian Vault/Agent-Memory/logs/projects/HellGate.md`.
+- After work sessions, update your local maintainer notes / Obsidian vault logs (`Agent-Memory/logs/YYYY-MM-DD.md` and `Agent-Memory/logs/projects/HellGate.md`) if configured.
