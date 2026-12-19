@@ -1,0 +1,51 @@
+# Maintainer: MadBoy11 <https://github.com/Madboy11/Hells-Gate>
+pkgname=hellsgate-bin
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Cross-platform local-first command studio, OS Command Dictionary, Study Hub, multi-agent CLI orchestrator & Plugin SDK"
+arch=('any')
+url="https://github.com/Madboy11/Hells-Gate"
+license=('Apache-2.0')
+depends=('python>=3.11')
+makedepends=('python-installer')
+optdepends=(
+  'libsecret: OS keyring storage via secret-tool'
+  'brave-bin: Frameless standalone webapp window (--app=)'
+  'chromium: Frameless standalone webapp window (--app=)'
+  'kitty: Interactive agent terminal launches'
+  'ghostty: Interactive agent terminal launches'
+  'alacritty: Interactive agent terminal launches'
+)
+provides=('hellsgate' 'hellgate')
+conflicts=('hellsgate' 'hellgate')
+install=hellsgate.install
+_whl="hellgate-${pkgver}-py3-none-any.whl"
+source=(
+  "${_whl}::https://github.com/Madboy11/Hells-Gate/releases/download/v${pkgver}/${_whl}"
+  "hellsgate.desktop"
+)
+noextract=("${_whl}")
+sha256sums=(
+  '4aaddf3d6e32d8481fed82d5b30bb852786d8df4f63c58f61de8a14a94854a29'
+  '0c46d39eb089ecb2e03c451926fbd38af5a431fbd7c809dad459cc853588fe92'
+)
+
+package() {
+  python -m installer --destdir="${pkgdir}" "${srcdir}/${_whl}"
+
+  install -Dm644 "${srcdir}/hellsgate.desktop" "${pkgdir}/usr/share/applications/hellsgate.desktop"
+
+  # Extract license/attribution files and icon directly from the verified wheel
+  python - "${srcdir}/${_whl}" "${pkgdir}" "${pkgver}" <<'PY'
+import pathlib, sys, zipfile
+whl_path, pkgdir, ver = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+with zipfile.ZipFile(whl_path) as zf:
+    lic_dir = pkgdir / "usr/share/licenses/hellsgate-bin"
+    lic_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("LICENSE", "NOTICE", "TERMS.md"):
+        (lic_dir / name).write_bytes(zf.read(f"hellgate-{ver}.dist-info/licenses/{name}"))
+    icon_out = pkgdir / "usr/share/icons/hicolor/512x512/apps/hellsgate.png"
+    icon_out.parent.mkdir(parents=True, exist_ok=True)
+    icon_out.write_bytes(zf.read("hellgate/static/brand/icon-512.png"))
+PY
+}

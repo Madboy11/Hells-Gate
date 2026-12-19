@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hell'sGate
+GenericName=Local Command Studio
+Comment=Cross-platform local-first command hub, Study Hub, Command Dictionary & multi-agent orchestrator
+Exec=hellsgate toggle
+Icon=hellsgate
+Terminal=false
+Categories=Development;Utility;
+Keywords=terminal;cli;study;obsidian;agents;commands;plugins;
+StartupNotify=false

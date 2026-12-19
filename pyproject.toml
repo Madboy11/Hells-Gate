@@ -13,6 +13,19 @@ license-files = ["LICENSE", "NOTICE", "TERMS.md"]
 authors = [
   { name = "MadBoy11" }
 ]
+keywords = ["dashboard", "cli", "study-planner", "multi-agent", "obsidian", "command-dictionary", "plugin-sdk", "local-first"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Utilities",
+]
 dependencies = []
 
 [project.urls]

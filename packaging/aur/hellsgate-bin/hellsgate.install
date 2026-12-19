@@ -1,0 +1,21 @@
+post_install() {
+  cat <<'EOF'
+==> Hell'sGate installed (hellsgate / hellgate alias).
+    First steps:
+      hellsgate open              # Start background daemon & open dashboard
+      hellsgate install-service   # Enable systemd --user autostart
+      hellsgate skills install    # Sync bundled AI agent skills
+      hellsgate doctor            # Verify OS paths, browser & CLIs
+
+    Terms & anonymous crash reporting:
+      Review `/usr/share/licenses/hellsgate-bin/TERMS.md` or run:
+      hellsgate terms show && hellsgate terms accept
+EOF
+}
+
+post_upgrade() {
+  cat <<'EOF'
+==> Hell'sGate upgraded. Restart the user daemon if running:
+      systemctl --user restart hellgate.service
+EOF
+}

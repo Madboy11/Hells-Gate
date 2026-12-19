@@ -1,0 +1,27 @@
+pkgbase = hellsgate-bin
+	pkgdesc = Cross-platform local-first command studio, OS Command Dictionary, Study Hub, multi-agent CLI orchestrator & Plugin SDK
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/Madboy11/Hells-Gate
+	install = hellsgate.install
+	arch = any
+	license = Apache-2.0
+	makedepends = python-installer
+	depends = python>=3.11
+	optdepends = libsecret: OS keyring storage via secret-tool
+	optdepends = brave-bin: Frameless standalone webapp window (--app=)
+	optdepends = chromium: Frameless standalone webapp window (--app=)
+	optdepends = kitty: Interactive agent terminal launches
+	optdepends = ghostty: Interactive agent terminal launches
+	optdepends = alacritty: Interactive agent terminal launches
+	provides = hellsgate
+	provides = hellgate
+	conflicts = hellsgate
+	conflicts = hellgate
+	noextract = hellgate-0.2.0-py3-none-any.whl
+	source = hellgate-0.2.0-py3-none-any.whl::https://github.com/Madboy11/Hells-Gate/releases/download/v0.2.0/hellgate-0.2.0-py3-none-any.whl
+	source = hellsgate.desktop
+	sha256sums = 4aaddf3d6e32d8481fed82d5b30bb852786d8df4f63c58f61de8a14a94854a29
+	sha256sums = 0c46d39eb089ecb2e03c451926fbd38af5a431fbd7c809dad459cc853588fe92
+
+pkgname = hellsgate-bin
