@@ -351,7 +351,7 @@ Full 20-question list: [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website F
 
 ---
 
-> **Branching & Stability Note:** Active development, maintenance, and plugin work happen on the **`dev`** branch (keeping two separate timelines so **`main`** always stays stable and release-ready for PyPI, installers, and GitHub Releases). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md), [`SECURITY.md`](SECURITY.md), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+> **Branching & Stability Note:** Active development, maintenance, and plugin work happen on the **`dev`** branch (keeping two separate timelines so **`main`** always stays stable and release-ready for PyPI, installers, and GitHub Releases). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md), [`SECURITY.md`](SECURITY.md), [`ACCESSIBILITY.md`](ACCESSIBILITY.md), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Contribute in 5 Minutes
 

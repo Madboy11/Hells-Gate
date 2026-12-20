@@ -13,6 +13,7 @@ Thanks for using **Hell'sGate** (`hellsgate`). Here is the fastest way to get he
 | Missing Linux / macOS / Windows commands or packages | [Command Suggestion form](.github/ISSUE_TEMPLATE/command_suggestion.yml) |
 | Submitting a Community Plugin Pack | [Plugin Submission form](.github/ISSUE_TEMPLATE/plugin_submission.yml) |
 | Security vulnerabilities | **Private only:** [`SECURITY.md`](SECURITY.md) / GitHub Security Advisories |
+| Accessibility barriers | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) (open an issue with the `accessibility` label) |
 
 ## What Never to Post Publicly
 
