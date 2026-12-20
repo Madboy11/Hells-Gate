@@ -17,9 +17,10 @@ node --check src/hellgate/static/app.js
 python3 ~/.gemini/config/skills/ai-dev-pipeline/scripts/scaffold.py validate .
 ```
 
-## 3. Packaging & Cross-Platform CI
+## 3. Packaging, Automated CodeRabbit Review & Cross-Platform CI
 - Package build: `pyproject.toml` (`setuptools`) installs `hellsgate` (plus `hellgate` alias) script with static UI & seed assets bundled inside `src/hellgate/`.
-- GitHub Actions (`.github/workflows/ci.yml`) tests across `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+- GitHub Actions (`.github/workflows/ci.yml`) tests across `ubuntu-latest`, `macos-latest`, and `windows-latest` (`compileall`, `ruff`, `node --check`, `pytest`, CLI smoke, `build`).
+- CodeRabbit (`.coderabbit.yaml`, free for open source) auto-reviews PRs to both `dev` and `main` with `ruff`, `shellcheck`, `psscriptanalyzer`, `actionlint`, `zizmor`, `gitleaks`, `skillspector`, AI-agent fix prompts, anti-slop detection, issue enrichment, and Hell'sGate custom pre-merge checks (`Zero Runtime Deps`, `Cross-OS Safety`, `OWASP & Zero-PII`, `Branch Policy`).
 
 ## 4. Cutover & Migration on Host
 1. Import existing `gate-studio` data (`syllabus-progress.json`, `schedule-store.json`) cleanly via `hellsgate migrate`.

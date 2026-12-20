@@ -23,4 +23,5 @@
 ## 4. Multi-Agent Collaboration, Branching & Logging
 - **Branch Policy:** Never develop directly on `main`. Do all active development, maintenance, and plugin work on the **`dev`** branch (or short-lived `feat/*`, `fix/*`, `chore/*`, `plugin/*` branches targeting `dev`). Keep **`main`** strictly as the stable, protected release timeline promoted from `dev` only after all 6 CI checks pass.
 - Roles: **Design** → **Architecture** (`DECISIONS.md` + `./references/`) → **Development** → **QA** (fresh subagent context, full check suite) → **Deployment**.
+- **Automated PR Review:** [`.coderabbit.yaml`](.coderabbit.yaml) configures CodeRabbit (OSS free tier) on PRs targeting `dev` and `main` using `AGENTS.md`, `DECISIONS.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `WORKFLOWS.md` as coding guidelines, plus `ruff`/`shellcheck`/`psscriptanalyzer`/`actionlint`/`zizmor`/`gitleaks`/`skillspector`.
 - After work sessions, update your local maintainer notes / Obsidian vault logs (`Agent-Memory/logs/YYYY-MM-DD.md` and `Agent-Memory/logs/projects/HellGate.md`) if configured.
