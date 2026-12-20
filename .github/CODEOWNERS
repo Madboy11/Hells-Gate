@@ -1,0 +1,15 @@
+# Default owner for critical security, packaging, CI, and governance files
+* @Madboy11
+/src/hellgate/secrets.py @Madboy11
+/src/hellgate/plugins.py @Madboy11
+/src/hellgate/updater.py @Madboy11
+/src/hellgate/telemetry.py @Madboy11
+/workers/ @Madboy11
+/scripts/ @Madboy11
+/.github/ @Madboy11
+/.coderabbit.yaml @Madboy11
+/LICENSE @Madboy11
+/NOTICE @Madboy11
+/TERMS.md @Madboy11
+/SECURITY.md @Madboy11
+/GOVERNANCE.md @Madboy11

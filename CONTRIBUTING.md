@@ -82,7 +82,20 @@ If you edited documentation or relative Markdown links, also verify every relati
 2. Add or update unit/integration coverage in [`tests/test_hellgate.py`](tests/test_hellgate.py).
 3. Update matching documentation in [`docs/`](docs/README.md) if CLI flags, endpoints, or UI behavior changed.
 4. Fill out [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) accurately and confirm all 6 OS/Python matrix CI jobs pass.
-5. **Automated CodeRabbit reviews (free for OSS):** [`.coderabbit.yaml`](.coderabbit.yaml) reviews PRs targeting both `dev` and `main` using `ruff`, `shellcheck`, `psscriptanalyzer`, `actionlint`, `zizmor`, `gitleaks`, `skillspector`, and Hell'sGate custom pre-merge checks (`Zero Runtime Deps`, `Cross-OS Safety`, `OWASP & Zero-PII`, `Branch Policy`). Reply `@coderabbitai review` or `@coderabbitai generate unit tests` on any PR to iterate.
+5. **Automated CodeRabbit reviews (free for OSS):** [`.coderabbit.yaml`](.coderabbit.yaml) configures reviews for PRs targeting both `dev` and `main` using `ruff`, `shellcheck`, `psscriptanalyzer`, `actionlint`, `zizmor`, `gitleaks`, `skillspector`, and Hell'sGate custom pre-merge checks (`Zero Runtime Deps`, `Cross-OS Safety`, `OWASP & Zero-PII`, `Branch Policy`). Comment `@coderabbitai review` to trigger a review (CodeRabbit enables fully automatic reviews once a public repo reaches 10+ stars) or `@coderabbitai generate unit tests` to iterate.
+
+## Easy First Contributions
+
+New to Hell'sGate? Pick one of these low-friction PR tracks (look for `good first issue` and `help wanted` labels):
+
+- **Command Dictionary & Package Playbooks:** Add or improve Linux, macOS, PowerShell, or CMD entries in `src/hellgate/data/commands_dictionary.json` or `packages_directory.json` (15-line JSON PRs!).
+- **Community Plugin Packs:** Build a pure-Python stdlib widget, command pack, or `ui:theme` adapter, verify with `hellsgate plugin validate <path> --json`, and submit via the [Plugin Submission form](.github/ISSUE_TEMPLATE/plugin_submission.yml).
+- **OS Parity & Accessibility Fixes:** Test Windows, macOS, or Linux desktop integrations and attach `hellsgate doctor --json` output when reporting gaps.
+
+## AI-Assisted Contributions & Related Policies
+
+- **AI tools are welcome** when a human reviews, understands, and runs the local verification suite before opening a PR. Disclose significant AI assistance in the PR body; unreviewed or low-effort PRs may be marked `slop` and closed with resubmission guidance.
+- See [`GOVERNANCE.md`](GOVERNANCE.md) (roles, RFCs, release & Store revocation policy), [`SUPPORT.md`](SUPPORT.md) (where to ask for help), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
 
 ## Reporting Bugs, Ideas & Security Issues
 

@@ -1,0 +1,48 @@
+name: Community Plugin Submission
+description: Propose a validated plugin pack for registry/community-plugins.json
+title: "[Plugin]: "
+labels: ["enhancement", "plugin-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for building for Hell'sGate! Please run `hellsgate plugin validate <path> --json` before submitting.
+  - type: input
+    id: plugin_id
+    attributes:
+      label: Plugin ID & Display Name
+      placeholder: "my-ops-pack — My Ops Pack"
+    validations:
+      required: true
+  - type: input
+    id: repo_url
+    attributes:
+      label: Public GitHub Repository URL
+      placeholder: "https://github.com/<owner>/<repo>"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What it adds (widgets, commands, or ui:theme)
+      placeholder: Describe the problem solved, permissions requested, and OS compatibility.
+    validations:
+      required: true
+  - type: textarea
+    id: validation_output
+    attributes:
+      label: Validation output (`hellsgate plugin validate --json`)
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Store Safety Checklist
+      options:
+        - label: Pure Python >=3.11 stdlib only (works under `python -I` and `PYTHONNOUSERSITE=1`)
+          required: true
+        - label: No hardcoded secrets, tokens, telemetry, or unapproved network/file access
+          required: true
+        - label: Open-source license included and minimal permissions declared in `hellgate-plugin.json`
+          required: true

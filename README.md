@@ -7,6 +7,7 @@
 [![PyPI](https://img.shields.io/pypi/v/hellgate?style=for-the-badge&color=EA622C&labelColor=191716&logo=pypi&logoColor=EFEAE4)](https://pypi.org/project/hellgate/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0_(MadBoy11)-EA622C?style=for-the-badge)](LICENSE)
 [![CI](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Madboy11/Hells-Gate/actions/workflows/ci.yml)
+[![CodeRabbit Reviews](https://img.shields.io/coderabbit/prs/github/Madboy11/Hells-Gate?style=for-the-badge&color=EA622C&labelColor=191716&logo=coderabbit&logoColor=EFEAE4)](https://coderabbit.ai)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-191716?style=for-the-badge&logo=python&logoColor=EFEAE4)](pyproject.toml)
 [![Discord](https://img.shields.io/badge/Discord-Join_Community-191716?style=for-the-badge&logo=discord&logoColor=EFEAE4)](https://discord.gg/Rteh3WXXph)
 
@@ -350,7 +351,11 @@ Full 20-question list: [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website F
 
 ---
 
-> **Branching & Stability Note:** Active development, maintenance, and plugin work happen on the **`dev`** branch (keeping two separate timelines so **`main`** always stays stable and release-ready for PyPI, installers, and GitHub Releases). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+> **Branching & Stability Note:** Active development, maintenance, and plugin work happen on the **`dev`** branch (keeping two separate timelines so **`main`** always stays stable and release-ready for PyPI, installers, and GitHub Releases). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md), [`SECURITY.md`](SECURITY.md), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
+## Contribute in 5 Minutes
+
+If **Hell'sGate** helps your workflow, give the repo a **Star** so more developers discover it — and jump into [`good first issue`](https://github.com/Madboy11/Hells-Gate/labels/good%20first%20issue) tasks (15-line Command Dictionary entries, package playbooks, `ui:theme` / widget plugins, or cross-OS polish). All PRs target **`dev`** and get automated CI across Linux/macOS/Windows plus **CodeRabbit** reviews.
 
 ---
 
@@ -375,6 +380,6 @@ Full 20-question list: [`docs/FAQ.md`](docs/FAQ.md) or the [searchable website F
 
 <br />
 
-<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="https://discord.gg/Rteh3WXXph">Discord</a> &middot; <a href="docs/FAQ.md">FAQ</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="docs/COMMUNITY.md">Community</a> &middot; <a href="docs/BUY_ME_A_COFFEE.md">Support Kit</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Feedback &amp; Issues</a></sub>
+<sub>Built by <strong>MadBoy11</strong> &middot; <a href="https://madboy11.github.io/Hells-Gate/">Website</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/wiki">Wiki</a> &middot; <a href="https://discord.gg/Rteh3WXXph">Discord</a> &middot; <a href="docs/FAQ.md">FAQ</a> &middot; <a href="docs/README.md">Docs</a> &middot; <a href="SUPPORT.md">Support</a> &middot; <a href="GOVERNANCE.md">Governance</a> &middot; <a href="CONTRIBUTING.md">Contribute</a> &middot; <a href="docs/COMMUNITY.md">Community</a> &middot; <a href="https://github.com/Madboy11/Hells-Gate/issues/new/choose">Issues</a></sub>
 
 </div>
