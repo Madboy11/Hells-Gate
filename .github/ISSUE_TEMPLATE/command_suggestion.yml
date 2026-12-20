@@ -1,0 +1,35 @@
+name: Command / Package Suggestion
+description: Suggest a missing Linux, macOS, PowerShell, or CMD command or package playbook (great first contribution!)
+title: "[Command]: "
+labels: ["good first issue", "command-dictionary"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Adding an entry to `src/hellgate/data/commands_dictionary.json` or `packages_directory.json` is a great first PR.
+  - type: input
+    id: command_name
+    attributes:
+      label: Command or Package Name
+      placeholder: "e.g., fd, ripgrep, winget, brew, or listening ports"
+    validations:
+      required: true
+  - type: dropdown
+    id: target_os
+    attributes:
+      label: Target OS
+      multiple: true
+      options:
+        - Linux
+        - macOS
+        - Windows PowerShell
+        - Windows CMD
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example command(s) & short explanation
+      placeholder: Provide safe, tested one-liners and flag any elevated/destructive commands clearly.
+    validations:
+      required: true
