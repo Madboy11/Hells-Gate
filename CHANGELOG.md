@@ -2,6 +2,18 @@
 
 Notable changes to **Hell'sGate** (`Madboy11/Hells-Gate`). Detailed subsystem guides live in [`docs/`](docs/README.md).
 
+## [0.2.1] - 2026-12-20
+
+### Added
+- **Windows Startup App, Start Menu / Desktop Shortcuts & Conflict-Free Global Hotkey (`service.py`, `webapp.py`, `config.py`, `cli.py`, `server.py`, `install.ps1`):** Replaced the hidden `HellGateDashboard` Scheduled Task with a visible **Windows Startup app** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hell'sGate.lnk`), **Start Menu shortcut**, and **Desktop shortcut** via `pythonw.exe` + persisted `hellsgate.ico` (`install-service --hotkey/--no-open-on-logon/--no-desktop-shortcut`). Added `windowsOpenOnLogon` and `windowsHotkey` (default `Ctrl+Alt+Shift+G`, avoiding Windows' reserved `Alt+Space` System Menu and `AltGr` keys) with live Settings sync, `doctor` `windows_startup` check, and stdlib `ctypes` Win32 single-instance minimize/restore/focus in `toggle_webapp()`.
+- **Cross-Platform Startup Auto-Updater (`updater.py`, `server.py`, `cli.py`, `config.py`, `index.html`, `app.js`):** Added background startup update checking (`stable` PyPI/GitHub Releases and `main` commit SHA channels), `hellsgate update [--check] [--channel stable|main] [--force] [--record-current] [--json]`, `/api/update*` endpoints, Settings UI controls, and a detached self-deleting upgrade helper that stops locked `pythonw.exe` / `hellsgate.exe` processes before running `uv tool install --force` (skipping editable git checkouts and `--root` sandboxes).
+- **CodeRabbit v2, Dependabot, Governance & Contributor Templates (`.coderabbit.yaml`, `.github/dependabot.yml`, `.github/CODEOWNERS`, `SUPPORT.md`, `GOVERNANCE.md`, `.github/ISSUE_TEMPLATE/`):** Added schema-validated CodeRabbit configuration (`ruff`, `shellcheck`, `psscriptanalyzer`, `actionlint`, `zizmor`, `gitleaks`, `skillspector`, plus custom `Zero Runtime Deps`, `Cross-OS Safety`, `OWASP & Zero-PII`, and `Branch Policy` pre-merge checks), weekly Dependabot updates targeting `dev`, `CODEOWNERS`, `SUPPORT.md`, `GOVERNANCE.md`, and `plugin_submission.yml` / `command_suggestion.yml` forms.
+
+### Fixed
+- **Bare CLI Invocation Crash (#19, `cli.py`):** Fixed `AttributeError: 'Namespace' object has no attribute 'host'` when running `hellsgate` or `hellsgate --root <dir>` without a subcommand by reading `getattr(args, "host", None)` and `getattr(args, "port", None)`.
+- **Windows `Access is denied (os error 5)` Reinstall Lock (`scripts/install.ps1`):** Added `Stop-RunningHellGate` (ends legacy `HellGateDashboard` task and stops running `uv\tools\hellgate` / `hellsgate.exe` / `-m hellgate` processes via `Win32_Process`) plus a 3-attempt retry loop on file-lock errors.
+- **Detached Launch & Health Wait (`cli.py`, `terminal.py`):** Fixed `serve --open` to wait for `/api/health` in a background thread (`_open_when_healthy`) before opening the browser, and updated `terminal.spawn_detached()` on Windows to use `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

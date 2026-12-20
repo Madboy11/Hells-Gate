@@ -2056,8 +2056,8 @@ class HellGateTests(unittest.TestCase):
         self.assertEqual(len(reg_web["plugins"]), 5)
 
         pages_yml = (root / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
-        self.assertIn("actions/upload-pages-artifact@v3", pages_yml)
-        self.assertIn("actions/deploy-pages@v4", pages_yml)
+        self.assertRegex(pages_yml, r"actions/upload-pages-artifact@v\d+")
+        self.assertRegex(pages_yml, r"actions/deploy-pages@v\d+")
         self.assertIn("/pages", pages_yml)
 
         # Single-source-of-truth drift guards across docs, skills & website
