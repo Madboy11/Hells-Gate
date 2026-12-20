@@ -476,6 +476,11 @@ configure_shell_path
 resolve_source
 install_hellgate_tool
 "$HELLSGATE_BIN" terms accept >/dev/null 2>&1 || true
+case "$INSTALL_SRC" in
+  *"github.com/Madboy11/Hells-Gate"*|"$TMP_WORK"*)
+    "$HELLSGATE_BIN" update --channel main --record-current >/dev/null 2>&1 || true
+    ;;
+esac
 install_optional_agy_manager
 
 log_info "Syncing bundled AI agent skills..."

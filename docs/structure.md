@@ -66,6 +66,7 @@ Hells-Gate/
 | `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS` & `DEFAULT_TASK_ROUTES` defaults |
 | `server.py` | Loopback `ThreadingHTTPServer`, CORS & `Origin` / `Sec-Fetch-Site` mutation protection, CSP/security headers, background `JobRunner` & AGY failover watcher, JSON endpoints & bundled static delivery |
 | `service.py` | Cross-platform user daemon & autostart installer (`systemd --user`, `LaunchAgent`, Windows Startup app + Start Menu/Desktop `.lnk` shortcuts via `pythonw.exe`), `is_service_healthy()` & `ensure_service_running()` auto-start/detached fallback |
+| `updater.py` | Cross-platform startup update checker (`stable` PyPI/GitHub Releases & `main` commit SHA) and detached OS updater (stops locked Windows processes before `uv tool install --force`, skips editable dev checkouts) |
 | `webapp.py` | Chromium/Brave/Chrome/Edge `--app=` launcher and single-instance `toggle_webapp()` (Hyprland `special:hellsgate` + Windows Win32 `ctypes` minimize/restore/focus) |
 | `terminal.py` | Detached interactive terminal launcher (`systemd-run --user --scope` on Linux, `osascript` on macOS, `wt.exe`/`pwsh`/`cmd` on Windows) with clean GUI vs `PROFILE_ENV_KEYS` separation |
 | `secrets.py` | Native OS keyring integration (`secret-tool`, macOS `security`, Windows DPAPI `ProtectedData`) + `0600` fallback file + `mask_secret()` |

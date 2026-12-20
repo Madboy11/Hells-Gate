@@ -187,6 +187,8 @@ class HellGateApp:
         self._failover_thread: threading.Thread | None = None
         self._crash_sync_stop = threading.Event()
         self._crash_sync_thread: threading.Thread | None = None
+        self._update_stop = threading.Event()
+        self._update_thread: threading.Thread | None = None
         self.last_failover_check: dict[str, Any] | None = None
         if enable_failover_loop:
             self.start_failover_loop(force_enable=True)
@@ -280,6 +282,54 @@ class HellGateApp:
         if self._crash_sync_thread is not None and self._crash_sync_thread.is_alive():
             self._crash_sync_thread.join(timeout=1.0)
         self._crash_sync_thread = None
+
+    def start_update_loop(
+        self,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 8765,
+        initial_delay_sec: float = 10.0,
+        force_enable: bool = False,
+    ) -> bool:
+        """Check for Hell'sGate updates on startup and periodically, applying safely via detached swap."""
+        if self._update_thread is not None and self._update_thread.is_alive():
+            return False
+        if not force_enable and (
+            os.environ.get("HELLGATE_NO_AUTO_UPDATE") == "1"
+            or os.environ.get("PYTEST_CURRENT_TEST")
+            or "pytest" in sys.modules
+            or "unittest" in sys.modules
+        ):
+            return False
+
+        self._update_stop.clear()
+
+        def loop() -> None:
+            from .updater import apply_update_detached, check_for_update
+
+            if initial_delay_sec > 0 and self._update_stop.wait(timeout=initial_delay_sec):
+                return
+            while not self._update_stop.is_set():
+                settings = load_settings(self.paths)
+                interval_sec = max(3600, int(settings.get("updateCheckIntervalHours") or 6) * 3600)
+                if settings.get("autoUpdateEnabled", True):
+                    with contextlib.suppress(Exception):
+                        info = check_for_update(self.paths)
+                        if info.get("updateAvailable") and not info.get("isEditable"):
+                            apply_update_detached(self.paths, info, host=host, port=port)
+                if self._update_stop.wait(timeout=interval_sec):
+                    break
+
+        t = threading.Thread(target=loop, name="hellgate-auto-update", daemon=True)
+        self._update_thread = t
+        t.start()
+        return True
+
+    def stop_update_loop(self) -> None:
+        self._update_stop.set()
+        if self._update_thread is not None and self._update_thread.is_alive():
+            self._update_thread.join(timeout=1.0)
+        self._update_thread = None
 
     def schedule_pending_crash_sync(self, *, allow_in_tests: bool = False) -> bool:
         """Flush queued local/terms-pending crash reports on a background daemon thread."""
@@ -601,6 +651,25 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/settings":
             self._send_json(200, {"settings": load_settings(self.app.paths), "isWindows": os.name == "nt"})
+            return
+        if path == "/api/update":
+            from .updater import detect_install_info, load_update_state
+
+            info = detect_install_info()
+            state = load_update_state(self.app.paths)
+            settings = load_settings(self.app.paths)
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "state": state,
+                    "channel": str(settings.get("updateChannel") or "stable"),
+                    "autoUpdateEnabled": bool(settings.get("autoUpdateEnabled", True)),
+                    "installMethod": info["method"],
+                    "isEditable": info["isEditable"],
+                    "currentVersion": info["currentVersion"],
+                },
+            )
             return
         if path == "/api/fs/dirs":
             raw_p = (qs.get("path") or [""])[0]
@@ -1152,6 +1221,44 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
                     resp["windowsShortcutSynced"] = False
                     resp["windowsShortcutWarning"] = str(exc)
             self._send_json(200, resp)
+            return
+
+        if path == "/api/update/check":
+            from .updater import check_for_update
+
+            ch = str(body.get("channel") or "").strip().lower() or None
+            if ch is not None and ch not in ("stable", "main"):
+                self._send_json(400, {"error": "Invalid update channel. Use 'stable' or 'main'."})
+                return
+            info = check_for_update(self.app.paths, channel=ch, force=True)
+            self._send_json(200, info)
+            return
+
+        if path == "/api/update/apply":
+            from .updater import apply_update_detached, check_for_update
+
+            settings = load_settings(self.app.paths)
+            ch = str(body.get("channel") or "").strip().lower() or str(settings.get("updateChannel") or "stable")
+            if ch not in ("stable", "main"):
+                self._send_json(400, {"error": "Invalid update channel. Use 'stable' or 'main'."})
+                return
+            info = check_for_update(self.app.paths, channel=ch, force=True)
+            if not info.get("ok"):
+                self._send_json(502, info)
+                return
+            if info.get("isEditable"):
+                self._send_json(409, {"ok": False, "status": "skipped-dev", "error": "Auto-update is disabled on editable source checkouts."})
+                return
+            if not info.get("updateAvailable") and not bool(body.get("force", False)):
+                self._send_json(200, {"ok": True, "started": False, "status": "up-to-date", "info": info})
+                return
+            res = apply_update_detached(
+                self.app.paths,
+                info,
+                host=str(settings.get("host") or "127.0.0.1"),
+                port=int(settings.get("port") or 8765),
+            )
+            self._send_json(200 if res.get("ok") else 409, res)
             return
 
         # ── Cross-OS Command Dictionary ────────────────────────────────────
@@ -1806,6 +1913,8 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     app.focus.start_background_loop()
     app.start_failover_loop()
     app.start_crash_sync_loop()
+    if root is None:
+        app.start_update_loop(host=bind_host, port=bind_port)
     srv, _ = create_server(bind_host, bind_port, app=app)
     print(f"Hell'sGate listening at http://{bind_host}:{bind_port}")
     try:
@@ -1813,6 +1922,7 @@ def serve(host: str | None = None, port: int | None = None, *, root: str | None 
     except KeyboardInterrupt:
         pass
     finally:
+        app.stop_update_loop()
         app.stop_crash_sync_loop()
         app.stop_failover_loop()
         srv.server_close()

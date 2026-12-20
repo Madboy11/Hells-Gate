@@ -242,6 +242,63 @@ function Wait-Health([string]$ClientHost, [int]$TargetPort) {
     return $false
 }
 
+function Stop-RunningHellGate {
+    param([int]$TargetPort = 8765)
+
+    try {
+        & schtasks.exe /End /TN "HellGateDashboard" *> $null
+    } catch {
+        # Legacy task may not exist
+    }
+
+    $uvToolDir = Join-Path $env:APPDATA "uv\tools\hellgate"
+    $uvNorm = $uvToolDir.TrimEnd('\').ToLowerInvariant()
+    $selfPid = $PID
+    $pidsToStop = New-Object System.Collections.Generic.List[int]
+
+    try {
+        $procs = Get-CimInstance -ClassName Win32_Process -ErrorAction SilentlyContinue
+        foreach ($p in $procs) {
+            if (-not $p -or $p.ProcessId -eq $selfPid) { continue }
+            $exe = if ($p.ExecutablePath) { "$($p.ExecutablePath)".ToLowerInvariant() } else { "" }
+            $cmd = if ($p.CommandLine) { "$($p.CommandLine)" } else { "" }
+            $isUvTool = $exe -and ($exe.StartsWith($uvNorm + "\") -or $exe -eq $uvNorm)
+            $isHgExe = $exe -and ($exe.EndsWith("\hellsgate.exe") -or $exe.EndsWith("\hellgate.exe"))
+            $isHgCmd = $cmd -and ($cmd -match '(?i)(-m\s+hellgate\b|\bhellsgate(\.exe)?\s+(serve|open|toggle)\b)')
+            if ($isUvTool -or $isHgExe -or $isHgCmd) {
+                $pidsToStop.Add([int]$p.ProcessId)
+            }
+        }
+    } catch {
+        # Fallback if CIM is restricted
+        foreach ($procName in @("hellsgate", "hellgate")) {
+            Get-Process -Name $procName -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $selfPid } | ForEach-Object {
+                $pidsToStop.Add([int]$_.Id)
+            }
+        }
+    }
+
+    if ($pidsToStop.Count -gt 0) {
+        Write-Info "Stopping running Hell'sGate process(es) so Windows can replace locked files..."
+        foreach ($procId in ($pidsToStop | Select-Object -Unique)) {
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+        }
+        $deadline = (Get-Date).AddSeconds(6)
+        while ((Get-Date) -lt $deadline) {
+            $stillAlive = $false
+            foreach ($procId in ($pidsToStop | Select-Object -Unique)) {
+                if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
+                    $stillAlive = $true
+                    break
+                }
+            }
+            if (-not $stillAlive) { break }
+            Start-Sleep -Milliseconds 250
+        }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
 $tempExtractDir = ""
 try {
     Confirm-Terms
@@ -250,13 +307,35 @@ try {
     Ensure-UserPath $uvBin
 
     $source = Resolve-InstallSource $From ([ref]$tempExtractDir)
+    Stop-RunningHellGate -TargetPort $Port
+
     Write-Info "Installing Hell'sGate from $source ..."
-    if ($uvPythonSpec) {
-        & $uvBin tool install --force --python $uvPythonSpec $source
-    } else {
-        & $uvBin tool install --force $source
+    $installOk = $false
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        if ($uvPythonSpec) {
+            $installOut = & $uvBin tool install --force --python $uvPythonSpec $source 2>&1
+        } else {
+            $installOut = & $uvBin tool install --force $source 2>&1
+        }
+        $installCode = $LASTEXITCODE
+        $installText = ($installOut | Out-String)
+        if ($installOut) {
+            $installOut | ForEach-Object { Write-Host $_ }
+        }
+        if ($installCode -eq 0) {
+            $installOk = $true
+            break
+        }
+        if ($attempt -lt 3 -and $installText -match '(?i)(Access is denied|os error 5|being used by another process|failed to remove directory)') {
+            Write-Note "Windows file lock detected (attempt $attempt/3) - stopping lingering Hell'sGate processes and retrying..."
+            Stop-RunningHellGate -TargetPort $Port
+            Start-Sleep -Milliseconds 1500
+            continue
+        }
+        break
     }
-    if ($LASTEXITCODE -ne 0) {
+    if (-not $installOk) {
+        Write-Note "Tip: If 'Access is denied (os error 5)' persists, close any open Hell'sGate window, end pythonw.exe in Task Manager (or restart), and run the installer again."
         throw "uv tool install failed for $source"
     }
 
@@ -280,6 +359,14 @@ try {
         & $hellsgateBin terms accept *> $null
     } catch {
         # Best-effort settings write
+    }
+
+    if (-not $From -or $From -like "*github.com/Madboy11/Hells-Gate*") {
+        try {
+            & $hellsgateBin update --channel main --record-current *> $null
+        } catch {
+            # Best-effort update baseline tracking
+        }
     }
 
     $hasAgy = [bool](Get-Command agy -ErrorAction SilentlyContinue)

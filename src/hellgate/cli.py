@@ -118,6 +118,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("uninstall-service", help="Remove OS user background service")
 
+    s_upd = sub.add_parser("update", help="Check for Hell'sGate updates and safely upgrade (detached swap on Windows)")
+    s_upd.add_argument("--check", action="store_true", help="Only check for updates without installing")
+    s_upd.add_argument("--channel", choices=["stable", "main"], default=None, help="Update channel (stable=PyPI/Releases, main=GitHub main)")
+    s_upd.add_argument("--force", action="store_true", help="Force reinstall even if already on the latest version/commit")
+    s_upd.add_argument("--record-current", action="store_true", help="Record current install channel and baseline commit SHA")
+    s_upd.add_argument("--json", action="store_true")
+
     s_mig = sub.add_parser("migrate", aliases=["migrate-gate-studio"], help="Import existing gate-studio data & Obsidian vaults cleanly")
     s_mig.add_argument("--obsidian-root", default=None, help="Path to Obsidian Vault parent directory")
 
@@ -343,6 +350,51 @@ def main(argv: list[str] | None = None) -> int:
                     f"(anonymous crash reporting: {'enabled' if enabled else 'disabled'})."
                 )
             return 0
+
+    if cmd == "update":
+        from .updater import apply_update_detached, check_for_update, record_current_install
+
+        if args.record_current:
+            st = record_current_install(paths, channel=args.channel or "main")
+            print(json.dumps(st, indent=2) if args.json else f"Recorded update channel '{st['channel']}' (version={st['installedVersion']}).")
+            return 0
+        info = check_for_update(paths, channel=args.channel, force=True)
+        if args.check:
+            if args.json:
+                print(json.dumps(info, indent=2))
+            else:
+                st_lbl = info.get("status")
+                target = info.get("latestVersion") or (info.get("latestCommit") or "")[:7] or "unknown"
+                cur = info.get("currentVersion")
+                print(f"Update status: {st_lbl} (current={cur}, channel={info.get('channel')}, target={target})")
+                if info.get("error"):
+                    print(f"Note: {info['error']}", file=sys.stderr)
+            return 0 if info.get("ok") else 1
+        if info.get("isEditable"):
+            msg = "Editable source checkout detected — update via git pull."
+            print(json.dumps({**info, "started": False, "message": msg}, indent=2) if args.json else msg)
+            return 0
+        if not info.get("ok"):
+            print(json.dumps(info, indent=2) if args.json else f"Update check failed: {info.get('error')}", file=sys.stderr if not args.json else sys.stdout)
+            return 1
+        if not info.get("updateAvailable") and not args.force:
+            msg = f"Hell'sGate is up to date ({info.get('currentVersion')}, channel={info.get('channel')})."
+            print(json.dumps({**info, "started": False, "message": msg}, indent=2) if args.json else msg)
+            return 0
+        settings = load_settings(paths)
+        res = apply_update_detached(
+            paths,
+            info,
+            host=str(settings.get("host") or "127.0.0.1"),
+            port=int(settings.get("port") or 8765),
+        )
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res.get("started"):
+            print(f"Update started in background (log: {res.get('logPath')}). Hell'sGate will restart automatically when finished.")
+        else:
+            print(f"Update status: {res.get('status')} {res.get('error') or ''}".strip())
+        return 0 if res.get("ok") else 1
 
     if cmd == "serve":
         from .server import serve
