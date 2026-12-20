@@ -38,7 +38,7 @@ New users and fresh OS user accounts do **not** need to pre-install Python `>= 3
 
 > **Terms & Conditions During Install:** Both `scripts/install.sh` and `scripts/install.ps1` confirm [`TERMS.md`](../TERMS.md) (anonymous zero-PII crash reporting + Apache-2.0 attribution). For automated CI/unattended runs, pass `--accept-terms` (`install.sh`), `-AcceptTerms` (`install.ps1`), or `HELLGATE_ACCEPT_TERMS=1`. Manual `uv`/`pip` installs display a one-time Terms prompt on first dashboard open (or run `hellsgate terms accept`).
 
-> **Offline or Airgapped Install:** Build a portable wheel (`python -m build`) and install `dist/hellgate-0.2.0-py3-none-any.whl` via `./scripts/install.sh --from ./hellgate-0.2.0-py3-none-any.whl` or `uv tool install`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
+> **Offline or Airgapped Install:** Build a portable wheel (`python -m build`) and install `dist/hellgate-0.2.1-py3-none-any.whl` via `./scripts/install.sh --from ./hellgate-0.2.1-py3-none-any.whl` or `uv tool install`. See [`docs/GITHUB_SETUP.md`](GITHUB_SETUP.md).
 
 ---
 
@@ -57,7 +57,7 @@ uv tool install git+https://github.com/Madboy11/Hells-Gate.git
 uv tool install git+ssh://git@github.com/Madboy11/Hells-Gate.git
 
 # From an offline built wheel
-uv tool install hellgate-0.2.0-py3-none-any.whl
+uv tool install hellgate-0.2.1-py3-none-any.whl
 ```
 
 ### Using `pipx` or `pip`
