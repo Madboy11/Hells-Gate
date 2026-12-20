@@ -5172,6 +5172,7 @@ function renderSettingsTab() {
   const setChk = (id, val) => { const c = document.getElementById(id); if (c) c.checked = Boolean(val); };
   setChk("set-webapp-isolated", s.webappIsolatedProfile !== false);
   setChk("set-windows-open-on-logon", s.windowsOpenOnLogon !== false);
+  setChk("set-auto-update", s.autoUpdateEnabled !== false);
   setChk("set-ask-launch-dir", s.askLaunchDirOnEveryLaunch !== false);
   setChk("set-share-history", Boolean(s.shareAgentHistory));
   setChk("set-auto-quota-reclaim", s.autoQuotaReclaimOnReset !== false);
@@ -5190,10 +5191,38 @@ function renderSettingsTab() {
   setVal("set-plugin-registry", s.pluginRegistryUrl);
   setVal("set-crash-relay", s.crashRelayUrl);
   setVal("set-auto-quota-interval", s.autoQuotaCheckIntervalSec != null ? String(s.autoQuotaCheckIntervalSec) : "90");
+  setVal("set-update-channel", s.updateChannel === "main" ? "main" : "stable");
+  setVal("set-update-interval", s.updateCheckIntervalHours != null ? String(s.updateCheckIntervalHours) : "6");
 
   try {
     localStorage.setItem("hg_gate_intro", s.gateIntroEnabled !== false ? "1" : "0");
   } catch (e) {}
+  refreshUpdateStatusLine();
+}
+
+function formatUpdateStatus(data) {
+  if (!data) return "Update status: unavailable";
+  const st = data.state || data;
+  const ver = data.currentVersion || st.installedVersion || "";
+  const ch = data.channel || st.channel || "stable";
+  const status = st.status || "idle";
+  const latest = st.latestVersion || (st.latestCommit ? st.latestCommit.slice(0, 7) : "");
+  const parts = [`v${ver}`, `channel: ${ch}`, `status: ${status}`];
+  if (latest) parts.push(`latest: ${latest}`);
+  if (data.isEditable) parts.push("dev checkout (auto-update skipped)");
+  if (st.lastError) parts.push(`error: ${st.lastError}`);
+  return `Update status — ${parts.join(" · ")}`;
+}
+
+async function refreshUpdateStatusLine() {
+  const line = document.getElementById("update-status-text");
+  if (!line) return;
+  try {
+    const data = await apiGet("/api/update");
+    line.textContent = formatUpdateStatus(data);
+  } catch (e) {
+    line.textContent = "Update status: unavailable";
+  }
 }
 
 function setPluginTab(tabName) {
@@ -6416,6 +6445,7 @@ function wireStaticListeners() {
       port: Number(document.getElementById("set-port").value || 8765),
       webappIsolatedProfile: document.getElementById("set-webapp-isolated") ? document.getElementById("set-webapp-isolated").checked : true,
       windowsOpenOnLogon: document.getElementById("set-windows-open-on-logon") ? document.getElementById("set-windows-open-on-logon").checked : true,
+      autoUpdateEnabled: document.getElementById("set-auto-update") ? document.getElementById("set-auto-update").checked : true,
       browserProfile: document.getElementById("set-browser").value.trim(),
       preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
       askLaunchDirOnEveryLaunch: askLaunch,
@@ -6439,6 +6469,13 @@ function wireStaticListeners() {
     }
     const winHkEl = document.getElementById("set-windows-hotkey");
     if (winHkEl) payload.windowsHotkey = winHkEl.value.trim();
+    const updChEl = document.getElementById("set-update-channel");
+    if (updChEl) payload.updateChannel = updChEl.value;
+    const updIvRaw = document.getElementById("set-update-interval")?.value.trim();
+    if (updIvRaw) {
+      const parsedUpdIv = Number(updIvRaw);
+      if (Number.isFinite(parsedUpdIv)) payload.updateCheckIntervalHours = Math.max(1, Math.min(168, Math.round(parsedUpdIv)));
+    }
     if (tBin) payload.localTranscribeBin = tBin;
     if (iBin) payload.obsidianIngestBin = iBin;
     if (iEnv) payload.legacyIngestEnv = iEnv;
@@ -6455,6 +6492,27 @@ function wireStaticListeners() {
       await refreshState();
     }
     showToast("Settings saved");
+  }));
+
+  document.getElementById("btn-check-update")?.addEventListener("click", () => safeAction(async () => {
+    const ch = document.getElementById("set-update-channel")?.value || "stable";
+    const info = await apiPost("/api/update/check", { channel: ch });
+    const line = document.getElementById("update-status-text");
+    if (line) line.textContent = formatUpdateStatus(info);
+    showToast(info.updateAvailable ? "Update available" : (info.isEditable ? "Skipped (dev checkout)" : `Status: ${info.status}`));
+  }));
+
+  document.getElementById("btn-apply-update")?.addEventListener("click", () => safeAction(async () => {
+    const ch = document.getElementById("set-update-channel")?.value || "stable";
+    const res = await apiPost("/api/update/apply", { channel: ch });
+    if (res.started) {
+      showToast("Update started in background — restarting shortly");
+    } else if (res.status === "up-to-date") {
+      showToast("Already up to date");
+    } else {
+      showToast(res.error || `Update status: ${res.status}`);
+    }
+    await refreshUpdateStatusLine();
   }));
 
   // Add Account Modal listeners

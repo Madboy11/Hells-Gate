@@ -188,6 +188,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "preferredTerminal": "auto",
     "windowsOpenOnLogon": True,
     "windowsHotkey": DEFAULT_WINDOWS_HOTKEY,
+    "autoUpdateEnabled": True,
+    "updateChannel": "stable",
+    "updateCheckIntervalHours": 6,
     "obsidianMode": False,
     "syncPathwaysToMarkdown": True,
     "askLaunchDirOnEveryLaunch": True,
@@ -234,6 +237,14 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
         pass
     base["webappIsolatedProfile"] = bool(base.get("webappIsolatedProfile", True))
     base["windowsOpenOnLogon"] = bool(base.get("windowsOpenOnLogon", True))
+    base["autoUpdateEnabled"] = bool(base.get("autoUpdateEnabled", True))
+    chan = str(base.get("updateChannel") or "stable").strip().lower()
+    base["updateChannel"] = chan if chan in ("stable", "main") else "stable"
+    try:
+        raw_up_iv = base.get("updateCheckIntervalHours", 6)
+        base["updateCheckIntervalHours"] = max(1, min(168, int(6 if raw_up_iv is None or isinstance(raw_up_iv, bool) else raw_up_iv)))
+    except (TypeError, ValueError):
+        base["updateCheckIntervalHours"] = 6
     try:
         base["windowsHotkey"] = normalize_windows_hotkey(base.get("windowsHotkey", DEFAULT_WINDOWS_HOTKEY))
     except ValueError:
@@ -300,6 +311,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
         elif k in (
             "webappIsolatedProfile",
             "windowsOpenOnLogon",
+            "autoUpdateEnabled",
             "crashCollectionEnabled",
             "autoSubmitCrashReports",
             "termsAccepted",
@@ -314,6 +326,15 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             cur[k] = bool(v)
         elif k == "windowsHotkey":
             cur[k] = normalize_windows_hotkey(v)
+        elif k == "updateChannel":
+            chan = str(v or "stable").strip().lower()
+            if chan not in ("stable", "main"):
+                raise ValueError("updateChannel must be 'stable' or 'main'.")
+            cur[k] = chan
+        elif k == "updateCheckIntervalHours":
+            if isinstance(v, bool):
+                raise ValueError("updateCheckIntervalHours must be an integer.")
+            cur[k] = max(1, min(168, int(v)))
         elif k in ("termsAcceptedAt", "termsVersion"):
             cur[k] = str(v or "").strip()[:48]
         elif k == "crashRelayUrl":

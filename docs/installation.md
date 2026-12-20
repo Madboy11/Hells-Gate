@@ -194,18 +194,24 @@ This idempotently imports existing `syllabus-progress.json`, `schedule-store.jso
 
 ## Upgrading & Uninstalling
 
-### Upgrade
+### Automatic Startup Updates & Manual Upgrade
+
+Hell'sGate checks for updates automatically in the background on startup (configurable in **Settings** via **Check & install updates automatically on startup** and **Update channel**: `stable` for PyPI/GitHub Releases, `main` for GitHub `main` installs). Editable git checkouts and `--root` sandboxes are always skipped. On **Windows**, updates run through a detached PowerShell helper that stops running `pythonw.exe` / `hellsgate.exe` processes first so `uv tool install --force` never hits `Access is denied (os error 5)`.
 
 ```bash
-# uv install:
-uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
+# Check or apply updates via CLI:
+hellsgate update --check
+hellsgate update
 
-# pipx install:
+# Manual uv / pipx upgrade:
+uv tool install --force git+https://github.com/Madboy11/Hells-Gate.git
 pipx upgrade hellgate
 
-# Re-register and restart background service after upgrade:
+# Re-register and restart background service after manual upgrade:
 hellsgate install-service
 ```
+
+> **Windows `os error 5` / `Access is denied` tip:** `scripts/install.ps1` now automatically stops lingering `HellGateDashboard` / `pythonw.exe` / `hellsgate.exe` processes and retries up to 3 times before replacing `uv\tools\hellgate\Scripts`. If upgrading from an older script where `pythonw.exe` is still locked, stop `pythonw.exe` / `hellsgate.exe` first (or close any open Hell'sGate window) and re-run `scripts/install.ps1`.
 
 ### Uninstall Completely
 

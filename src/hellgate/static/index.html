@@ -1214,6 +1214,13 @@
               </div>
             </label>
             <label class="toggle-row">
+              <input type="checkbox" id="set-auto-update" checked>
+              <div>
+                <strong>Check &amp; install updates automatically on startup</strong>
+                <div class="card-meta">Checks in the background and swaps safely via detached updater (avoids Windows file locks; skips git dev checkouts)</div>
+              </div>
+            </label>
+            <label class="toggle-row">
               <input type="checkbox" id="set-ask-launch-dir" checked>
               <div>
                 <strong>Prompt for destination folder on every Launch</strong>
@@ -1288,11 +1295,22 @@
             <div class="field"><label for="set-plugin-registry">Custom plugin store registry URL (https://...json)</label><input type="text" id="set-plugin-registry" placeholder="https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"></div>
             <div class="field"><label for="set-crash-relay">Custom crash relay URL override (optional — official relay is built in)</label><input type="text" id="set-crash-relay" placeholder="Default: https://hellsgate-crash-relay.vanshgamer1101.workers.dev"></div>
             <div class="field"><label for="set-auto-quota-interval">Quota reset check interval (sec, min 30)</label><input type="number" id="set-auto-quota-interval" min="30" max="3600" placeholder="90"></div>
+            <div class="field">
+              <label for="set-update-channel">Update channel</label>
+              <select id="set-update-channel">
+                <option value="stable">Stable (PyPI / GitHub Releases)</option>
+                <option value="main">Main branch (latest fixes on main)</option>
+              </select>
+            </div>
+            <div class="field"><label for="set-update-interval">Update check interval (hours, min 1)</label><input type="number" id="set-update-interval" min="1" max="168" placeholder="6"></div>
           </div>
         </details>
 
-        <div class="row-actions" style="margin-top:14px;">
+        <div class="card-meta" id="update-status-text" style="margin-top:12px;">Update status: checking...</div>
+        <div class="row-actions" style="margin-top:10px;">
           <button type="button" class="btn primary" id="btn-save-settings">Save settings</button>
+          <button type="button" class="btn" id="btn-check-update">Check for updates</button>
+          <button type="button" class="btn" id="btn-apply-update">Update now</button>
           <button type="button" class="btn" id="btn-reset-guides">Show all page guides</button>
           <button type="button" class="btn" id="btn-hide-guides">Hide all page guides</button>
           <button type="button" class="btn" id="btn-replay-threshold">Replay gate opening</button>

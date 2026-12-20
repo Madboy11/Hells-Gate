@@ -3157,6 +3157,189 @@ class HellGateTests(unittest.TestCase):
             self.assertEqual(cli.main(["--root", str(self.root), "serve", "--host", "127.0.0.1", "--port", "8799"]), 0)
             m_serve.assert_called_once_with(host="127.0.0.1", port=8799, root=str(self.root))
 
+    def test_auto_updater_and_windows_file_lock_prevention(self) -> None:
+        from hellgate import updater
+        from hellgate.config import load_settings, save_settings
+
+        root_repo = Path(__file__).resolve().parents[1]
+
+        # 1) install.ps1 stops running Hell'sGate processes before uv tool install --force and retries on os error 5
+        ps_txt = (root_repo / "scripts" / "install.ps1").read_text(encoding="utf-8")
+        for marker in (
+            "function Stop-RunningHellGate",
+            "Win32_Process",
+            "os error 5",
+            "Access is denied",
+            "update --channel main --record-current",
+        ):
+            self.assertIn(marker, ps_txt)
+        sh_txt = (root_repo / "scripts" / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("update --channel main --record-current", sh_txt)
+
+        # 2) Version parsing, ordering & strict validation
+        self.assertTrue(updater.is_newer_version("0.2.1", "0.2.0"))
+        self.assertTrue(updater.is_newer_version("0.2.0", "0.2.0rc1"))
+        self.assertTrue(updater.is_newer_version("0.2.0rc1", "0.2.0b1"))
+        self.assertTrue(updater.is_newer_version("0.2.0b1", "0.2.0a1"))
+        self.assertFalse(updater.is_newer_version("0.2.0", "0.2.0"))
+        self.assertFalse(updater.is_newer_version("0.1.9", "0.2.0"))
+        self.assertTrue(updater.is_valid_version("1.2.3rc1"))
+        self.assertFalse(updater.is_valid_version("1.2.3; rm -rf /"))
+        self.assertTrue(updater.is_valid_sha("a" * 40))
+        self.assertFalse(updater.is_valid_sha("not-a-sha"))
+
+        # 3) Config validation for update settings
+        with self.assertRaises(ValueError):
+            save_settings(self.paths, {"updateChannel": "nightly"})
+        saved_u = save_settings(self.paths, {"autoUpdateEnabled": True, "updateChannel": "stable", "updateCheckIntervalHours": 12})
+        self.assertEqual(saved_u["updateChannel"], "stable")
+        self.assertEqual(saved_u["updateCheckIntervalHours"], 12)
+
+        # 4) check_for_update skips editable dev checkouts
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=True):
+            dev_res = updater.check_for_update(self.paths, force=True)
+            self.assertEqual(dev_res["status"], "skipped-dev")
+            self.assertFalse(dev_res["updateAvailable"])
+
+        # 5) stable channel detects newer release & falls back to cached within cooldown
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=False), \
+             mock.patch.object(updater, "_fetch_latest_stable_version", return_value=("9.9.9", "pypi")) as m_fetch:
+            res = updater.check_for_update(self.paths, channel="stable", force=True)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["updateAvailable"])
+            self.assertEqual(res["latestVersion"], "9.9.9")
+            self.assertEqual(m_fetch.call_count, 1)
+
+            cached = updater.check_for_update(self.paths, channel="stable", force=False)
+            self.assertEqual(cached["status"], "cached")
+            self.assertTrue(cached["updateAvailable"])
+            self.assertEqual(m_fetch.call_count, 1)
+
+        # 6) main channel establishes baseline SHA first, then detects new commit
+        fresh_paths = self.paths
+        updater.update_state_path(fresh_paths).unlink(missing_ok=True)
+        sha1 = "1" * 40
+        sha2 = "2" * 40
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=False), \
+             mock.patch.object(updater, "_fetch_latest_main_commit", side_effect=[sha1, sha2]):
+            first = updater.check_for_update(fresh_paths, channel="main", force=False)
+            self.assertFalse(first["updateAvailable"])
+            self.assertEqual(first["currentCommit"], sha1)
+            second = updater.check_for_update(fresh_paths, channel="main", force=True)
+            self.assertTrue(second["updateAvailable"])
+            self.assertEqual(second["latestCommit"], sha2)
+
+        # 7) Offline error handled gracefully
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=False), \
+             mock.patch.object(updater, "_fetch_latest_stable_version", side_effect=OSError("offline")):
+            err_res = updater.check_for_update(self.paths, channel="stable", force=True)
+            self.assertFalse(err_res["ok"])
+            self.assertEqual(err_res["status"], "error")
+
+        # 8) Updater script builders reject bad inputs and generate valid syntax
+        with self.assertRaises(ValueError):
+            updater._build_windows_updater_script(
+                parent_pid=100,
+                install_method="uv",
+                channel="stable",
+                target_version="1.0.0;calc.exe",
+                target_commit="",
+                uv_bin="uv.exe",
+                pipx_bin="",
+                python_bin="python.exe",
+                host="127.0.0.1",
+                port=8765,
+                state_path=self.root / "state.json",
+                lock_path=self.root / "update.lock",
+                log_path=self.root / "update.log",
+                self_path=self.root / "self.ps1",
+            )
+        win_ps = updater._build_windows_updater_script(
+            parent_pid=100,
+            install_method="uv",
+            channel="stable",
+            target_version="9.9.9",
+            target_commit="",
+            uv_bin=r"C:\Users\O'Brien\.local\bin\uv.exe",
+            pipx_bin="",
+            python_bin=r"C:\Users\O'Brien\pythonw.exe",
+            host="127.0.0.1",
+            port=8765,
+            state_path=self.root / "state.json",
+            lock_path=self.root / "update.lock",
+            log_path=self.root / "update.log",
+            self_path=self.root / "self.ps1",
+        )
+        self.assertIn("Stop-HGProcesses", win_ps)
+        self.assertIn("O''Brien", win_ps)
+        self.assertIn("hellgate==9.9.9", win_ps)
+        self.assertIn("install-service", win_ps)
+
+        sh_script = updater._build_posix_updater_script(
+            install_method="uv",
+            channel="stable",
+            target_version="9.9.9",
+            target_commit="",
+            uv_bin="/usr/bin/uv",
+            pipx_bin="",
+            python_bin="/usr/bin/python3",
+            host="127.0.0.1",
+            port=8765,
+            state_path=self.root / "state.json",
+            lock_path=self.root / "update.lock",
+            log_path=self.root / "update.log",
+            self_path=self.root / "self.sh",
+        )
+        if os.name != "nt" and shutil.which("sh"):
+            tmp_sh = self.root / "upd_check.sh"
+            tmp_sh.write_text(sh_script, encoding="utf-8")
+            chk = subprocess.run(["sh", "-n", str(tmp_sh)], capture_output=True, text=True, check=False)
+            self.assertEqual(chk.returncode, 0, f"sh -n failed: {chk.stderr}")
+
+        # 9) apply_update_detached blocks editable checkouts, deduplicates lock, and spawns cleanly
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=True):
+            skip_ap = updater.apply_update_detached(self.paths, {"channel": "stable", "latestVersion": "9.9.9"})
+            self.assertFalse(skip_ap["started"])
+            self.assertEqual(skip_ap["status"], "skipped-dev")
+
+        spawned_paths: list[Path] = []
+
+        def fake_popen(cmd: list[str], **_kw: object):
+            spawned_paths.append(Path(cmd[-1]))
+            return mock.Mock()
+
+        updater.update_lock_path(self.paths).unlink(missing_ok=True)
+        with mock.patch.object(updater, "_is_editable_checkout", return_value=False), \
+             mock.patch.object(updater, "_is_windows", return_value=True), \
+             mock.patch.object(updater.shutil, "which", return_value="powershell.exe"), \
+             mock.patch.object(updater.subprocess, "Popen", side_effect=fake_popen) as m_popen:
+            ap = updater.apply_update_detached(self.paths, {"channel": "stable", "latestVersion": "9.9.9"}, host="127.0.0.1", port=8765)
+            self.assertTrue(ap["ok"])
+            self.assertTrue(ap["started"])
+            flags = m_popen.call_args.kwargs.get("creationflags", 0)
+            self.assertTrue(flags & 0x08000000)  # CREATE_NO_WINDOW
+            # Second concurrent call sees lock
+            ap2 = updater.apply_update_detached(self.paths, {"channel": "stable", "latestVersion": "9.9.9"})
+            self.assertFalse(ap2["started"])
+            self.assertEqual(ap2["status"], "already-updating")
+        for sp in spawned_paths:
+            sp.unlink(missing_ok=True)
+        updater.update_lock_path(self.paths).unlink(missing_ok=True)
+
+        # 10) CLI update & Settings UI controls
+        buf = io.StringIO()
+        with mock.patch.object(updater, "check_for_update", return_value={"ok": True, "status": "update-available", "currentVersion": "0.2.0", "latestVersion": "9.9.9", "channel": "stable", "updateAvailable": True, "isEditable": False}), \
+             contextlib.redirect_stdout(buf):
+            self.assertEqual(cli.main(["--root", str(self.root), "update", "--check", "--json"]), 0)
+        self.assertEqual(json.loads(buf.getvalue())["latestVersion"], "9.9.9")
+
+        html = (root_repo / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
+        app_js = (root_repo / "src" / "hellgate" / "static" / "app.js").read_text(encoding="utf-8")
+        for dom_id in ("set-auto-update", "set-update-channel", "set-update-interval", "update-status-text", "btn-check-update", "btn-apply-update"):
+            self.assertIn(dom_id, html)
+            self.assertIn(dom_id, app_js)
+        self.assertTrue(load_settings(self.paths)["autoUpdateEnabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

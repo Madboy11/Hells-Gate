@@ -73,6 +73,15 @@ hellsgate uninstall-service
 - **macOS:** Installs and loads `~/Library/LaunchAgents/io.madboy.hellgate.plist`.
 - **Windows:** Registers **`Hell'sGate.lnk`** in **Windows Startup apps** (`Startup\Hell'sGate.lnk`), **Start Menu** (`Programs\Hell'sGate.lnk` with global toggle hotkey, default **`Ctrl+Alt+Shift+G`**), and **Desktop** (`--no-desktop-shortcut` to skip) using `pythonw.exe` + `hellsgate.ico`, removes any legacy `HellGateDashboard` Scheduled Task, and starts the server immediately.
 
+### `hellsgate update`
+
+```bash
+hellsgate update [--check] [--channel stable|main] [--force] [--record-current] [--json]
+```
+
+- Checks **PyPI** / **GitHub Releases** (`stable`, default) or **GitHub `main`** commit SHA (`main`, auto-set by `scripts/install.sh` and `scripts/install.ps1`).
+- Runs upgrades through a detached OS helper script (stopping locked `pythonw.exe` / `hellsgate.exe` processes on Windows first to avoid `os error 5` file locks), restarts the service via `hellsgate install-service`, logs to `<data_dir>/update.log`, and always skips editable source checkouts.
+
 ### `hellsgate migrate`
 
 ```bash
