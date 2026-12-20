@@ -29,7 +29,7 @@ jobs:
       pages_enabled: ${{ steps.pages_check.outputs.enabled }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate static website bundle
         shell: bash
@@ -75,7 +75,7 @@ jobs:
 
       - name: Upload Pages artifact
         if: steps.pages_check.outputs.enabled == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: website
 
@@ -90,4 +90,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
