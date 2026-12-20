@@ -19,3 +19,11 @@ List the checks you ran after your final edit:
 - [ ] Verified live dashboard UI / terminal / CLI behavior (including responsive check if UI changed)
 - [ ] Updated `CHANGELOG.md` and matching `docs/README.md` pages
 - [ ] Verified no API secrets, usernames, or private paths appear in commits or screenshots
+- [ ] Addressed CodeRabbit review threads (`.coderabbit.yaml`) or explained any deferred suggestions
+
+## CodeRabbit Commands
+
+- `@coderabbitai review` — trigger a fresh review
+- `@coderabbitai summary` — regenerate PR summary
+- `@coderabbitai generate unit tests` — draft missing edge-case tests
+- `@coderabbitai resolve` — resolve addressed review comments

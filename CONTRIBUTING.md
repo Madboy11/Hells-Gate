@@ -82,6 +82,7 @@ If you edited documentation or relative Markdown links, also verify every relati
 2. Add or update unit/integration coverage in [`tests/test_hellgate.py`](tests/test_hellgate.py).
 3. Update matching documentation in [`docs/`](docs/README.md) if CLI flags, endpoints, or UI behavior changed.
 4. Fill out [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) accurately and confirm all 6 OS/Python matrix CI jobs pass.
+5. **Automated CodeRabbit reviews (free for OSS):** [`.coderabbit.yaml`](.coderabbit.yaml) reviews PRs targeting both `dev` and `main` using `ruff`, `shellcheck`, `psscriptanalyzer`, `actionlint`, `zizmor`, `gitleaks`, `skillspector`, and Hell'sGate custom pre-merge checks (`Zero Runtime Deps`, `Cross-OS Safety`, `OWASP & Zero-PII`, `Branch Policy`). Reply `@coderabbitai review` or `@coderabbitai generate unit tests` on any PR to iterate.
 
 ## Reporting Bugs, Ideas & Security Issues
 

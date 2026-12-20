@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, "feature/**"]
+    branches: [main, dev, "feat/**", "fix/**", "chore/**", "plugin/**", "feature/**"]
   pull_request:
     branches: [main, dev]
 
@@ -24,7 +24,10 @@ jobs:
       - name: Compile check
         run: python -m compileall -q src tests
       - name: Lint with ruff
-        run: ruff check src tests
+        run: ruff check src tests .github/scripts
+      - name: Check JS syntax (ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: node --check src/hellgate/static/app.js src/hellgate/static/gate-boot.js workers/crash-relay/worker.js
       - name: Run unit & integration tests
         run: pytest -q
       - name: Smoke test CLI & scaffold validator

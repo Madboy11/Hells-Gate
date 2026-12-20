@@ -1,0 +1,196 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+enable_free_tier: true
+
+tone_instructions: >-
+  Be concise, direct, and engineering-focused. Prioritize real bugs, cross-OS
+  parity issues, Windows file-lock hazards, OWASP security risks, and zero-dep
+  stdlib regressions over style nitpicks. Provide concrete root-cause fixes.
+
+reviews:
+  profile: "assertive"
+  high_level_summary: true
+  high_level_summary_in_walkthrough: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  review_status: true
+  poem: false
+  in_progress_fortune: false
+  abort_on_close: true
+  enable_prompt_for_ai_agents: true
+
+  slop_detection:
+    enabled: true
+    include_all_authors: false
+    label: "slop"
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+    base_branches:
+      - "^main$"
+      - "^dev$"
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+
+  path_filters:
+    - "!website/assets/**"
+    - "!src/hellgate/static/fonts/**"
+    - "!src/hellgate/static/brand/**"
+    - "!docs/media/**"
+    - "!**/*.woff2"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.ico"
+
+  path_instructions:
+    - path: "src/hellgate/**/*.py"
+      instructions: |
+        - Enforce zero mandatory third-party PyPI runtime dependencies (Python >=3.11 stdlib only).
+        - Gate OS-specific behavior behind sys.platform / _is_windows() helpers; never assume Linux paths (/home/...), kitty, hyprctl, or systemctl in shared modules, and never mutate global os.name or sys.platform.
+        - Enforce OWASP boundaries: loopback bind (127.0.0.1) by default, parameterized SQLite queries only, realpath prefix checks on workspace reads/writes, shell=False with strict validation for subprocess IDs/args, and never return unmasked API keys over HTTP.
+        - Preserve Apache-2.0 NOTICE/author attribution integrity.
+        - Avoid self-modifying running binaries on Windows; updates must use a detached helper that stops locked processes first.
+
+    - path: "src/hellgate/static/**/*.{js,html,css}"
+      instructions: |
+        - Ensure XSS-safe DOM rendering (textContent and DOM builders; never innerHTML with user or dynamic data).
+        - Check accessibility: semantic nav/main/button landmarks, <label for> bindings (no orphaned labels), visible focus rings, keyboard navigation, and >=44px mobile hit targets.
+        - Keep the Basalt & Threshold Ember single-accent unslop aesthetic with zero glowing gradients or emoji clutter; verify responsiveness at 1440px, 920px, and 390px.
+
+    - path: "scripts/*.ps1"
+      instructions: |
+        - Verify PowerShell 5.1+ AND PowerShell 7+ compatibility.
+        - Ensure Stop-RunningHellGate stops locked Hell'sGate processes before replacing uv tool binaries (preventing Windows os error 5 / Access is denied).
+        - Escape PowerShell strings with single-quote doubling or UTF-16LE -EncodedCommand (no command injection); preserve TERMS.md acceptance prompts and -AcceptTerms.
+
+    - path: "scripts/*.sh"
+      instructions: |
+        - Verify POSIX sh/bash portability, LF line endings, safe quoting, no curl-to-shell injection of untrusted data, and preserve TERMS.md acceptance prompts and --accept-terms.
+
+    - path: "src/hellgate/skills/**"
+      instructions: |
+        - Verify SKILL.md manifests contain no secrets, tokens, or personal paths, and use the primary `hellsgate` CLI name (except explicit `python -m hellgate` or compatibility-alias notes).
+
+    - path: "src/hellgate/plugins.py"
+      instructions: |
+        - Strictly verify sandbox isolation (python -I, PYTHONNOUSERSITE=1), AST security scanning, archive zip-slip protection, and SHA-256 trust pinning.
+
+    - path: "workers/**"
+      instructions: |
+        - Check edge rate limiting, strict zero-PII scrubbing before filing GitHub issues, and secret/origin validation.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        - Check least-privilege permissions, script injection via untrusted github.event.* expressions, and cross-OS runner safety.
+
+    - path: "tests/**"
+      instructions: |
+        - Ensure tests stay cross-platform safe (patch _is_windows() rather than mutating global os.name/sys.platform around Path or shutil.which) and never touch real host systemd, LaunchAgent, or Windows Startup folders.
+
+  pre_merge_checks:
+    title:
+      mode: "warning"
+    description:
+      mode: "warning"
+    issue_assessment:
+      mode: "warning"
+    custom_checks:
+      - name: "Zero Runtime Deps"
+        mode: "error"
+        uses_linked_issues: false
+        instructions: |
+          Fail if pyproject.toml adds any mandatory package to [project].dependencies
+          or if src/hellgate/ imports non-stdlib runtime packages.
+      - name: "Cross-OS Safety"
+        mode: "warning"
+        uses_linked_issues: false
+        instructions: |
+          Warn if shared modules hardcode Linux-only paths/commands (/home/, kitty,
+          hyprctl, systemctl, os.getuid()) without OS guards, or overwrite running
+          Windows executables without stopping locked processes first.
+      - name: "OWASP & Zero-PII"
+        mode: "error"
+        uses_linked_issues: false
+        instructions: |
+          Fail if changes expose unmasked API keys over HTTP, pass shell=True with
+          dynamic input, interpolate raw SQL strings, inject dynamic HTML via innerHTML,
+          or commit tokens, credentials, or personal machine paths.
+      - name: "Branch Policy"
+        mode: "warning"
+        uses_linked_issues: false
+        instructions: |
+          Warn if a feature, fix, chore, or plugin PR targets main directly instead
+          of dev. Only promotion PRs from dev (or approved release hotfixes) should
+          target main.
+
+  finishing_touches:
+    unit_tests:
+      enabled: true
+    simplify:
+      enabled: true
+    autofix:
+      enabled: true
+
+  tools:
+    ruff:
+      enabled: true
+      config_file: "pyproject.toml"
+    shellcheck:
+      enabled: true
+    psscriptanalyzer:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    gitleaks:
+      enabled: true
+    skillspector:
+      enabled: true
+    github-checks:
+      enabled: true
+
+chat:
+  art: false
+  allow_non_org_members: true
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "DECISIONS.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "WORKFLOWS.md"
+  learnings:
+    scope: "auto"
+  issues:
+    scope: "auto"
+  pull_requests:
+    scope: "auto"
+
+issue_enrichment:
+  auto_enrich:
+    enabled: true
+  planning:
+    enabled: true
+    auto_planning:
+      enabled: true
+      labels:
+        - "bug"
+        - "enhancement"
+        - "auto-crash"
+        - "!wontfix"
