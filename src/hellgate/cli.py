@@ -4,8 +4,11 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import os
 import platform
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,11 +17,21 @@ from .commands import _has_real_cmd
 from .config import TERMS_VERSION, accept_terms, load_settings, resolve_paths
 from .migrate import migrate_gate_studio
 from .plugins import scaffold_plugin, validate_plugin_dir
-from .service import ensure_service_running, install_service, uninstall_service
+from .service import (
+    ensure_service_running,
+    install_service,
+    is_service_healthy,
+    uninstall_service,
+    windows_startup_status,
+)
 from .skills import install_bundled_skills, list_bundled_skills
 from .telemetry import install_exception_hooks, load_terms_text
 from .terminal import detect_terminal
 from .webapp import find_chromium_browser, open_webapp, toggle_webapp
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
 
 
 def _cmd_doctor(app: object, *, as_json: bool) -> int:
@@ -43,6 +56,21 @@ def _cmd_doctor(app: object, *, as_json: bool) -> int:
             "detail": f"{list_bundled_skills()['total']} bundled skill(s) ready",
         },
     ]
+    if _is_windows():
+        ws = windows_startup_status()
+        hk_disp = ws["hotkey"] or "disabled"
+        checks.append(
+            {
+                "name": "windows_startup",
+                "ok": bool(ws["startupExists"] and ws["startMenuExists"]),
+                "detail": (
+                    f"startup={'yes' if ws['startupExists'] else 'no'}, "
+                    f"start-menu={'yes' if ws['startMenuExists'] else 'no'}, "
+                    f"open-on-logon={'yes' if ws['openOnLogon'] else 'no'}, "
+                    f"hotkey={hk_disp}"
+                ),
+            }
+        )
     payload = {"ok": True, "checks": checks}
     if as_json:
         print(json.dumps(payload, indent=2))
@@ -64,19 +92,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     s_open = sub.add_parser("open", help="Open Hell'sGate in standalone Chromium/Brave/Edge webapp mode")
     s_open.add_argument("--tab", default="", help="Initial tab hash (e.g. study, agents, overview)")
+    s_open.add_argument("--host", default=None, help="Override target server host")
+    s_open.add_argument("--port", type=int, default=None, help="Override target server port")
     s_open.add_argument("--toggle", action="store_true", help="Minimize if currently open, else reopen/focus")
     s_open.add_argument("--no-auto-start", action="store_true", help="Do not auto-install or start the background daemon before opening")
+    s_open.add_argument("--no-install-service", action="store_true", help="If server is stopped, spawn it detached without re-registering OS autostart")
+    s_open.add_argument("--startup", action="store_true", help="Logon startup mode: start server and open window only when windowsOpenOnLogon is enabled")
 
     s_tog = sub.add_parser("toggle", help="Toggle Hell'sGate webapp window (minimize when open, reopen on repeat press)")
     s_tog.add_argument("--tab", default="", help="Initial tab hash if launching for the first time")
+    s_tog.add_argument("--host", default=None, help="Override target server host")
+    s_tog.add_argument("--port", type=int, default=None, help="Override target server port")
     s_tog.add_argument("--no-auto-start", action="store_true", help="Do not auto-install or start the background daemon before toggling")
+    s_tog.add_argument("--no-install-service", action="store_true", help="If server is stopped, spawn it detached without re-registering OS autostart")
 
     s_doc = sub.add_parser("doctor", help="Inspect OS paths, installed CLIs, browser, terminal, and DB")
     s_doc.add_argument("--json", action="store_true")
 
-    s_inst = sub.add_parser("install-service", help="Install OS user background service")
+    s_inst = sub.add_parser("install-service", help="Install OS user background service / Windows Startup app & shortcuts")
     s_inst.add_argument("--host", default="127.0.0.1")
     s_inst.add_argument("--port", type=int, default=8765)
+    s_inst.add_argument("--hotkey", default=None, help="Windows Start Menu global toggle hotkey (default Ctrl+Alt+Shift+G; 'none' to disable)")
+    s_inst.add_argument("--no-open-on-logon", action="store_true", help="Windows: start server silently at logon without opening the dashboard window")
+    s_inst.add_argument("--no-desktop-shortcut", action="store_true", help="Windows: skip creating the Desktop shortcut")
 
     sub.add_parser("uninstall-service", help="Remove OS user background service")
 
@@ -207,21 +245,39 @@ def _client_host(bind_host: str) -> str:
 
 
 def _ensure_cli_daemon(args: argparse.Namespace, settings: dict[str, Any]) -> tuple[str, int]:
-    bind_host = str(settings["host"])
-    bind_port = int(settings["port"])
+    bind_host = str(getattr(args, "host", None) or settings["host"])
+    bind_port = int(getattr(args, "port", None) or settings["port"])
     if not getattr(args, "no_auto_start", False):
-        status = ensure_service_running(
-            bind_host,
-            bind_port,
-            root=args.root,
-            allow_install_service=args.root is None,
-        )
+        allow_install = (args.root is None) and (not bool(getattr(args, "no_install_service", False)))
+        ens_kwargs: dict[str, Any] = {
+            "root": args.root,
+            "allow_install_service": allow_install,
+        }
+        if bool(getattr(args, "startup", False)):
+            ens_kwargs["timeout"] = 15.0
+        status = ensure_service_running(bind_host, bind_port, **ens_kwargs)
         if not status.get("ok"):
             print(
                 f"Warning: Hell'sGate server at http://{_client_host(bind_host)}:{bind_port}/ did not respond yet.",
                 file=sys.stderr,
             )
     return _client_host(bind_host), bind_port
+
+
+def _open_when_healthy(
+    host: str,
+    port: int,
+    url: str,
+    launch_kwargs: dict[str, Any],
+    *,
+    timeout: float = 12.0,
+) -> None:
+    deadline = time.monotonic() + max(0.5, float(timeout))
+    while time.monotonic() < deadline:
+        if is_service_healthy(host, port, timeout=0.5):
+            break
+        time.sleep(0.15)
+    open_webapp(url, **launch_kwargs)
 
 
 def _webapp_launch_kwargs(paths: Any, settings: dict[str, Any]) -> dict[str, Any]:
@@ -292,10 +348,15 @@ def main(argv: list[str] | None = None) -> int:
         from .server import serve
 
         settings = load_settings(paths)
-        host = args.host or str(settings["host"])
-        port = int(args.port or settings["port"])
+        host = getattr(args, "host", None) or str(settings["host"])
+        port = int(getattr(args, "port", None) or settings["port"])
         if getattr(args, "open", False):
-            open_webapp(f"http://{_client_host(host)}:{port}/", **_webapp_launch_kwargs(paths, settings))
+            url = f"http://{_client_host(host)}:{port}/"
+            threading.Thread(
+                target=_open_when_healthy,
+                args=(host, port, url, _webapp_launch_kwargs(paths, settings)),
+                daemon=True,
+            ).start()
         serve(host=host, port=port, root=args.root)
         return 0
 
@@ -311,9 +372,15 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "open":
         settings = load_settings(paths)
         client_host, bind_port = _ensure_cli_daemon(args, settings)
+        if getattr(args, "startup", False) and not bool(settings.get("windowsOpenOnLogon", True)):
+            print(f"Server ready at http://{client_host}:{bind_port}/ (auto-open disabled on logon).")
+            return 0
         hash_part = f"#{args.tab.lstrip('#')}" if args.tab else ""
         url = f"http://{client_host}:{bind_port}/{hash_part}"
-        launcher = open_webapp(url, **_webapp_launch_kwargs(paths, settings))
+        if _is_windows() or getattr(args, "startup", False):
+            launcher = toggle_webapp(url, **_webapp_launch_kwargs(paths, settings), minimize_if_active=False)
+        else:
+            launcher = open_webapp(url, **_webapp_launch_kwargs(paths, settings))
         print(f"Opened {url} via {launcher}")
         return 0
 
@@ -325,8 +392,20 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(app, as_json=bool(args.json))
 
     if cmd == "install-service":
-        print(install_service(host=args.host, port=args.port))
-        return 0
+        try:
+            print(
+                install_service(
+                    host=args.host,
+                    port=args.port,
+                    hotkey=args.hotkey,
+                    open_on_logon=(False if args.no_open_on_logon else None),
+                    desktop_shortcut=not bool(args.no_desktop_shortcut),
+                )
+            )
+            return 0
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
 
     if cmd == "uninstall-service":
         print(uninstall_service())

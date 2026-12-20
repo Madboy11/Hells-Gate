@@ -78,8 +78,8 @@ DOC_PAGES: list[dict[str, Any]] = [
                         ],
                         [
                             "`Windows` (10 & 11)",
-                            "Scheduled Task (`HellGateDashboard` via `pythonw.exe`)",
-                            "Edge/Chrome/Brave `--app=`",
+                            "Startup app + Start Menu/Desktop `.lnk` (`pythonw.exe`)",
+                            "Edge/Chrome/Brave `--app=` (`Ctrl+Alt+Shift+G` toggle)",
                             "`wt.exe`, `pwsh`, PowerShell, CMD",
                             "PowerShell DPAPI `ProtectedData` + ACL fallback",
                         ],
@@ -167,6 +167,7 @@ DOC_PAGES: list[dict[str, Any]] = [
                     "**Dedicated `--user-data-dir`:** Launches `--app=http://127.0.0.1:8765/` under `<data_dir>/webapp-profile`, keeping main browser tabs and `Sessions/` cleanly separate.",
                     "**Automatic pre-launch cleanup:** `_prepare_webapp_profile_dir()` resets `exit_type: \"Normal\"`, `exited_cleanly: true`, and `session.restore_on_startup: 5` while passing `--no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-session-crashed-bubble --simulate-outdated-no-au=Tue, 31 Dec 2099 23:59:59 GMT`.",
                     "**Hyprland single-instance toggle:** Bind `ALT + Space` to `~/.local/bin/hellsgate toggle` in `hyprland.conf` or `user.lua` to minimize active Hell'sGate windows into `special:hellsgate` and restore focus cleanly on repeat press.",
+                    "**Windows Startup app & `Ctrl+Alt+Shift+G` hotkey:** On Windows 10/11, `hellsgate install-service` registers `Hell'sGate.lnk` inside **Task Manager -> Startup apps**, adds Start Menu & Desktop shortcuts (`pythonw.exe` + `hellsgate.ico`), and binds **`Ctrl+Alt+Shift+G`** (avoiding Windows' reserved `Alt+Space` System Menu and `AltGr` keys) to focus/restore or minimize the single-instance window without opening a terminal.",
                 ],
             },
             {
@@ -524,9 +525,9 @@ DOC_PAGES: list[dict[str, Any]] = [
                     "headers": ["Command", "Arguments / Flags", "Behavior"],
                     "rows": [
                         ["`serve`", "`[--host 127.0.0.1] [--port 8765] [--open]`", "Runs the loopback HTTP studio & SQLite backend"],
-                        ["`open` / `toggle`", "`[--tab ...] [--toggle] [--no-auto-start]`", "Auto-starts daemon if unreachable, then opens or toggles standalone `--app=` window"],
-                        ["`doctor`", "`[--json]`", "Audits Python, SQLite DB, Chromium browser, terminals, detected CLIs & saved keys"],
-                        ["`install-service` / `uninstall-service`", "`[--host] [--port]`", "Registers/removes `systemd --user`, `LaunchAgent`, or Windows Scheduled Task + syncs skills"],
+                        ["`open` / `toggle`", "`[--tab ...] [--host] [--port] [--toggle] [--no-auto-start] [--no-install-service] [--startup]`", "Auto-starts daemon if unreachable, then opens, focuses, or minimizes standalone `--app=` window"],
+                        ["`doctor`", "`[--json]`", "Audits Python, SQLite DB, Chromium browser, terminals, detected CLIs, Windows startup & saved keys"],
+                        ["`install-service` / `uninstall-service`", "`[--host] [--port] [--hotkey] [--no-open-on-logon] [--no-desktop-shortcut]`", "Registers/removes `systemd --user`, `LaunchAgent`, or Windows Startup app + shortcuts + syncs skills"],
                         ["`agent ...`", "`list|connect|disconnect|add|auth|import|run|remove|share-history`", "Full isolated multi-account lifecycle & AGY history linking"],
                         ["`cmd ...`", "`[query] [--os auto|all|linux|macos|windowsPs|windowsCmd] [--packages] [--pkg ...] [--json]`", "Queries `276` commands & `144` multi-stage package playbooks"],
                         ["`plugin ...`", "`list|store [--refresh]|install|remove|init|validate [--no-probe]|enable|disable`", "Manages Store packs, scaffolds extensions & pins SHA-256 trust digests"],

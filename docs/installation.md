@@ -151,24 +151,28 @@ hellsgate doctor
 
 ### Windows
 
-1. **PATH Check:**
-   If PowerShell says `'hellsgate' is not recognized`, verify Python's `Scripts\` folder (`%LOCALAPPDATA%\Programs\Python\Python3xx\Scripts` or `%USERPROFILE%\.local\bin` for `uv`) is on your User `PATH`, or invoke `python -m hellgate ...`.
-
-2. **Install & start the Windows logon task:**
+1. **Startup App, Start Menu & Desktop Shortcuts (no terminal required):**
 
    ```powershell
    hellsgate install-service
    ```
 
-   Registers a per-user Scheduled Task named `HellGateDashboard` executing via `pythonw.exe` cleanly at logon without opening a console window.
-
-3. **Open dashboard:**
-
+   Pass optional flags if you want to customize Windows integration:
    ```powershell
-   hellsgate open
+   hellsgate install-service --hotkey Ctrl+Alt+G --no-open-on-logon --no-desktop-shortcut
    ```
 
-   Detects Microsoft Edge, Chrome, or Brave for `--app=http://127.0.0.1:8765/` mode.
+   - Registers **`Hell'sGate.lnk`** inside **Windows Startup apps** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hell'sGate.lnk`) so it appears cleanly inside **Task Manager -> Startup apps** and **Windows Settings -> Apps -> Startup** and opens the dashboard on logon without a console window (uses `pythonw.exe` + `hellsgate.ico`). Turn off **Open dashboard window on Windows logon** in **Settings** (or pass `--no-open-on-logon` / `-NoOpenOnLogon`) for silent server-only startup.
+   - Creates a **Start Menu shortcut** (`Press Win -> search Hell'sGate`, pinnable to Start/Taskbar) and **Desktop shortcut** (`--no-desktop-shortcut` / `-NoDesktopShortcut` to skip) running single-instance `hellsgate toggle --no-install-service`.
+   - Removes any legacy hidden `HellGateDashboard` Scheduled Task automatically so there are never duplicate autostart entries.
+
+2. **Global Toggle Hotkey (`Ctrl+Alt+Shift+G` — avoids `Alt+Space`):**
+   - Windows reserves **`Alt+Space`** for the active window's **System Menu** (and tools like PowerToys Run / Copilot also bind it).
+   - Hell'sGate binds its Start Menu shortcut to **`Ctrl+Alt+Shift+G`** by default (also avoids international `AltGr`, VS Code, and browser shortcuts). Pressing it toggles the single-instance Hell'sGate window (focus/restore when hidden, minimize when active, launch if closed).
+   - Customize it in **Settings -> Windows global toggle hotkey**, or via `hellsgate install-service --hotkey Ctrl+Alt+G` (`--hotkey none` to disable).
+
+3. **PATH Check (for manual CLI use):**
+   If PowerShell says `'hellsgate' is not recognized`, verify Python's `Scripts\` folder (`%LOCALAPPDATA%\Programs\Python\Python3xx\Scripts` or `%USERPROFILE%\.local\bin` for `uv`) is on your User `PATH`, or invoke `python -m hellgate ...`.
 
 4. **Terminals & Secrets on Windows:**
    - **Terminals:** Prefers **Windows Terminal (`wt.exe`)**, then **PowerShell 7 (`pwsh.exe`)**, **Windows PowerShell (`powershell.exe`)**, or `cmd.exe`.

@@ -1188,6 +1188,15 @@
           <div class="field"><label for="set-browser">Shared Chromium profile directory (when isolated mode is off)</label><input type="text" id="set-browser" placeholder="Default or Profile 1"></div>
           <div class="field"><label for="set-term">Preferred terminal (auto, kitty, wt.exe)</label><input type="text" id="set-term" value="auto"></div>
         </div>
+        <div class="form-grid" id="settings-windows-row">
+          <div class="field">
+            <label for="set-windows-hotkey">Windows global toggle hotkey (Start Menu shortcut — avoids Alt+Space)</label>
+            <input type="text" id="set-windows-hotkey" placeholder="Ctrl+Alt+Shift+G (or none to disable)">
+          </div>
+          <div class="field">
+            <div class="card-meta" style="padding-top:22px;">Windows reserves Alt+Space for the System Menu. Default Ctrl+Alt+Shift+G also avoids AltGr, VS Code, and browser conflicts.</div>
+          </div>
+        </div>
         <div class="check-row" style="margin-top:6px;">
           <div class="settings-toggle-grid">
             <label class="toggle-row">
@@ -1195,6 +1204,13 @@
               <div>
                 <strong>Isolate dashboard browser profile (recommended)</strong>
                 <div class="card-meta">Runs Hell'sGate in its own app data container so browser Restore never reopens old dashboard/music tabs or crash-update banners</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="set-windows-open-on-logon" checked>
+              <div>
+                <strong>Open dashboard window on Windows logon</strong>
+                <div class="card-meta">Appears in Windows Task Manager → Startup apps as Hell'sGate; turn off for silent server-only startup</div>
               </div>
             </label>
             <label class="toggle-row">

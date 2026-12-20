@@ -422,8 +422,8 @@ def render_home_html() -> str:
           <span><code class="mono">config.py</code> native paths</span>
           <span><code class="mono">secrets.py</code> secret-tool / Keychain / DPAPI</span>
           <span><code class="mono">terminal.py</code> kitty / wt.exe / Terminal.app</span>
-          <span><code class="mono">service.py</code> systemd / LaunchAgent / Scheduled Task</span>
-          <span><code class="mono">webapp.py</code> isolated --app= &amp; Hyprland toggle</span>
+          <span><code class="mono">service.py</code> systemd / LaunchAgent / Win Startup</span>
+          <span><code class="mono">webapp.py</code> isolated --app= &amp; Hyprland/Win32 toggle</span>
         </div>
       </div>
     </div>

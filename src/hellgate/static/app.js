@@ -5171,6 +5171,7 @@ function renderSettingsTab() {
 
   const setChk = (id, val) => { const c = document.getElementById(id); if (c) c.checked = Boolean(val); };
   setChk("set-webapp-isolated", s.webappIsolatedProfile !== false);
+  setChk("set-windows-open-on-logon", s.windowsOpenOnLogon !== false);
   setChk("set-ask-launch-dir", s.askLaunchDirOnEveryLaunch !== false);
   setChk("set-share-history", Boolean(s.shareAgentHistory));
   setChk("set-auto-quota-reclaim", s.autoQuotaReclaimOnReset !== false);
@@ -5182,6 +5183,7 @@ function renderSettingsTab() {
   setChk("set-crash-autosubmit", s.autoSubmitCrashReports !== false);
 
   const setVal = (id, val) => { const inp = document.getElementById(id); if (inp) inp.value = val || ""; };
+  setVal("set-windows-hotkey", s.windowsHotkey != null ? String(s.windowsHotkey) : "Ctrl+Alt+Shift+G");
   setVal("set-transcribe-bin", s.localTranscribeBin);
   setVal("set-ingest-bin", s.obsidianIngestBin);
   setVal("set-ingest-env", s.legacyIngestEnv);
@@ -6413,6 +6415,7 @@ function wireStaticListeners() {
       host: document.getElementById("set-host").value.trim(),
       port: Number(document.getElementById("set-port").value || 8765),
       webappIsolatedProfile: document.getElementById("set-webapp-isolated") ? document.getElementById("set-webapp-isolated").checked : true,
+      windowsOpenOnLogon: document.getElementById("set-windows-open-on-logon") ? document.getElementById("set-windows-open-on-logon").checked : true,
       browserProfile: document.getElementById("set-browser").value.trim(),
       preferredTerminal: document.getElementById("set-term").value.trim() || "auto",
       askLaunchDirOnEveryLaunch: askLaunch,
@@ -6434,6 +6437,8 @@ function wireStaticListeners() {
       const parsedIv = Number(qIvRaw);
       if (Number.isFinite(parsedIv)) payload.autoQuotaCheckIntervalSec = Math.max(30, Math.round(parsedIv));
     }
+    const winHkEl = document.getElementById("set-windows-hotkey");
+    if (winHkEl) payload.windowsHotkey = winHkEl.value.trim();
     if (tBin) payload.localTranscribeBin = tBin;
     if (iBin) payload.obsidianIngestBin = iBin;
     if (iEnv) payload.legacyIngestEnv = iEnv;

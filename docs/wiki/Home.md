@@ -58,7 +58,7 @@ Hell'sGate organizes every surface cleanly into **Threshold** (daily execution) 
 - **Clean First Start:** Fresh installs begin with **zero pre-seeded clutter** — drop any syllabus outline, connect only the CLIs genuinely installed on your system, and walk through every room interactively via the built-in **Interactive Guide**.
 - **Automatic Quota Failover & Reset Reclaim:** When `agy-cli-manager` is present, Hell'sGate monitors 5h & weekly quotas, switches automatically on exhaustion (`agent:agy:auto`), defers gracefully on Secret Service locks, and reclaims your preferred Pro/default account once its reset timer expires.
 - **Settings & Terms (`#settings`):** Review [`TERMS.md`](https://github.com/Madboy11/Hells-Gate/blob/main/TERMS.md) (anonymous crash reporting + **Apache License 2.0** attribution to **MadBoy11**), toggle auto-submit or inspect the live Cloudflare Worker relay (`workers/crash-relay/`) and automatic GitHub deduplication (`.github/workflows/crash-dedup.yml`).
-- **Standalone Webapp Mode:** Run `hellsgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
+- **Standalone Webapp Mode:** Run `hellsgate toggle` (recommended shortcut: `Alt+Space` on Linux Hyprland; default **`Ctrl+Alt+Shift+G`** on Windows Start Menu shortcut to avoid Windows' reserved `Alt+Space` System Menu) to summon or minimize the frameless Basalt & Threshold Ember studio in a single instance.
 
 ---
 

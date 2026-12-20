@@ -1,6 +1,7 @@
 """Cross-platform user background service installer (systemd, LaunchAgent, Task Scheduler)."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
@@ -14,8 +15,19 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from .config import DEFAULT_HOST, DEFAULT_PORT
+from .config import (
+    DEFAULT_HOST,
+    DEFAULT_PORT,
+    DEFAULT_WINDOWS_HOTKEY,
+    load_settings,
+    normalize_windows_hotkey,
+    resolve_paths,
+    save_settings,
+)
 from .skills import install_bundled_skills
+
+_CREATE_NO_WINDOW = 0x08000000
+WINDOWS_SHORTCUT_NAME = "Hell'sGate.lnk"
 
 
 def _is_windows() -> bool:
@@ -147,15 +159,269 @@ def windows_task_name() -> str:
     return "HellGateDashboard"
 
 
-def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> str:
+def _windows_appdata_dir() -> Path:
+    appdata = os.environ.get("APPDATA")
+    return Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+
+
+def _windows_programs_dir() -> Path:
+    return _windows_appdata_dir() / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+
+
+def windows_startup_shortcut_path() -> Path:
+    return _windows_programs_dir() / "Startup" / WINDOWS_SHORTCUT_NAME
+
+
+def windows_start_menu_shortcut_path() -> Path:
+    return _windows_programs_dir() / WINDOWS_SHORTCUT_NAME
+
+
+def _windows_powershell_bin() -> str | None:
+    return shutil.which("pwsh.exe") or shutil.which("powershell.exe") or shutil.which("powershell")
+
+
+def _ps_lit(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _encode_ps_script(script: str) -> str:
+    return base64.b64encode(script.encode("utf-16le")).decode("ascii")
+
+
+def _windows_desktop_dir() -> Path:
+    if _is_windows():
+        ps = _windows_powershell_bin()
+        if ps:
+            try:
+                script = "[Environment]::GetFolderPath('Desktop')"
+                res = subprocess.run(
+                    [ps, "-NoProfile", "-NonInteractive", "-EncodedCommand", _encode_ps_script(script)],
+                    capture_output=True,
+                    text=True,
+                    timeout=5.0,
+                    check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW),
+                )
+                out = (res.stdout or "").strip()
+                if res.returncode == 0 and out:
+                    return Path(out)
+            except Exception:
+                pass
+    return Path.home() / "Desktop"
+
+
+def windows_desktop_shortcut_path() -> Path:
+    return _windows_desktop_dir() / WINDOWS_SHORTCUT_NAME
+
+
+def _windows_pythonw_bin() -> str:
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    return str(pythonw if pythonw.is_file() else sys.executable)
+
+
+def _windows_icon_path() -> str:
+    src = Path(__file__).resolve().parent / "static" / "brand" / "favicon.ico"
+    if not src.is_file():
+        return ""
+    try:
+        paths = resolve_paths()
+        paths.data_dir.mkdir(parents=True, exist_ok=True)
+        dst = paths.data_dir / "hellsgate.ico"
+        if not dst.is_file() or src.stat().st_mtime > dst.stat().st_mtime or src.stat().st_size != dst.stat().st_size:
+            shutil.copy2(src, dst)
+        return str(dst)
+    except OSError:
+        return str(src)
+
+
+def _build_windows_shortcut_ps(
+    link_path: Path,
+    *,
+    target: str,
+    arguments: str,
+    working_dir: str,
+    description: str,
+    icon_path: str = "",
+    hotkey: str = "",
+) -> str:
+    norm_hotkey = normalize_windows_hotkey(hotkey)
+    lines = [
+        "$ErrorActionPreference = 'Stop'",
+        "$ws = New-Object -ComObject WScript.Shell",
+        f"$s = $ws.CreateShortcut({_ps_lit(str(link_path))})",
+        f"$s.TargetPath = {_ps_lit(target)}",
+        f"$s.Arguments = {_ps_lit(arguments)}",
+        f"$s.WorkingDirectory = {_ps_lit(working_dir)}",
+        f"$s.Description = {_ps_lit(description)}",
+        "$s.WindowStyle = 7",
+    ]
+    if icon_path:
+        lines.append(f"$s.IconLocation = {_ps_lit(f'{icon_path},0')}")
+    lines.append(f"$s.Hotkey = {_ps_lit(norm_hotkey)}")
+    lines.append("$s.Save()")
+    return "\n".join(lines)
+
+
+def _create_windows_shortcut(
+    link_path: Path,
+    *,
+    target: str,
+    arguments: str,
+    working_dir: str,
+    description: str,
+    icon_path: str = "",
+    hotkey: str = "",
+) -> None:
+    ps = _windows_powershell_bin()
+    if not ps:
+        raise RuntimeError("PowerShell (powershell.exe or pwsh.exe) is required to create Windows shortcuts.")
+    link_path.parent.mkdir(parents=True, exist_ok=True)
+    script = _build_windows_shortcut_ps(
+        link_path,
+        target=target,
+        arguments=arguments,
+        working_dir=working_dir,
+        description=description,
+        icon_path=icon_path,
+        hotkey=hotkey,
+    )
+    kwargs: dict[str, Any] = {"capture_output": True, "text": True, "timeout": 15.0, "check": True}
+    if _is_windows():
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW)
+    subprocess.run([ps, "-NoProfile", "-NonInteractive", "-EncodedCommand", _encode_ps_script(script)], **kwargs)
+
+
+def _remove_legacy_windows_task() -> None:
+    kwargs: dict[str, Any] = {"capture_output": True, "check": False}
+    if _is_windows():
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW)
+    subprocess.run(["schtasks", "/End", "/TN", windows_task_name()], **kwargs)
+    subprocess.run(["schtasks", "/Delete", "/TN", windows_task_name(), "/F"], **kwargs)
+
+
+def _windows_toggle_args(host: str, port: int) -> str:
+    return f"-m hellgate toggle --no-install-service --host {host} --port {int(port)}"
+
+
+def _windows_startup_args(host: str, port: int) -> str:
+    return f"-m hellgate open --no-install-service --startup --host {host} --port {int(port)}"
+
+
+def sync_windows_shortcuts(
+    *,
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    hotkey: str | None = None,
+    desktop_shortcut: bool = False,
+    create_startup: bool = False,
+    only_if_installed: bool = False,
+) -> dict[str, Any]:
+    """Create or refresh Windows Start Menu, Startup app, and optional Desktop shortcuts."""
+    if not re.fullmatch(r"[A-Za-z0-9._:-]+", host):
+        raise ValueError("Invalid bind host.")
+    port_num = int(port)
+    if port_num < 1 or port_num > 65535:
+        raise ValueError("Port must be between 1 and 65535.")
+
+    startup_p = windows_startup_shortcut_path()
+    menu_p = windows_start_menu_shortcut_path()
+    if only_if_installed and not menu_p.is_file() and not startup_p.is_file():
+        return {"synced": False, "reason": "not-installed", "hotkey": ""}
+
+    paths = resolve_paths()
+    settings = load_settings(paths)
+    raw_hotkey = settings.get("windowsHotkey", DEFAULT_WINDOWS_HOTKEY) if hotkey is None else hotkey
+    norm_hotkey = normalize_windows_hotkey(raw_hotkey)
+    py_bin = _windows_pythonw_bin()
+    icon_path = _windows_icon_path()
+    home_dir = str(Path.home())
+
+    created: list[str] = []
+    if create_startup or (only_if_installed and startup_p.is_file() and not menu_p.is_file()):
+        _create_windows_shortcut(
+            startup_p,
+            target=py_bin,
+            arguments=_windows_startup_args(host, port_num),
+            working_dir=home_dir,
+            description="Start Hell'sGate command & study dashboard at Windows logon",
+            icon_path=icon_path,
+            hotkey="",
+        )
+        created.append(str(startup_p))
+
+    _create_windows_shortcut(
+        menu_p,
+        target=py_bin,
+        arguments=_windows_toggle_args(host, port_num),
+        working_dir=home_dir,
+        description="Open or toggle Hell'sGate command & study dashboard",
+        icon_path=icon_path,
+        hotkey=norm_hotkey,
+    )
+    created.append(str(menu_p))
+
+    if desktop_shortcut:
+        desk_p = windows_desktop_shortcut_path()
+        with contextlib.suppress(Exception):
+            _create_windows_shortcut(
+                desk_p,
+                target=py_bin,
+                arguments=_windows_toggle_args(host, port_num),
+                working_dir=home_dir,
+                description="Open or toggle Hell'sGate command & study dashboard",
+                icon_path=icon_path,
+                hotkey="",
+            )
+            created.append(str(desk_p))
+
+    return {
+        "synced": True,
+        "hotkey": norm_hotkey,
+        "startupPath": str(startup_p),
+        "startMenuPath": str(menu_p),
+        "created": created,
+    }
+
+
+def windows_startup_status() -> dict[str, Any]:
+    """Return current Windows Startup app, Start Menu shortcut, and hotkey registration state."""
+    paths = resolve_paths()
+    settings = load_settings(paths)
+    startup_p = windows_startup_shortcut_path()
+    menu_p = windows_start_menu_shortcut_path()
+    desk_p = windows_desktop_shortcut_path()
+    return {
+        "startupExists": startup_p.is_file(),
+        "startupPath": str(startup_p),
+        "startMenuExists": menu_p.is_file(),
+        "startMenuPath": str(menu_p),
+        "desktopExists": desk_p.is_file(),
+        "desktopPath": str(desk_p),
+        "hotkey": str(settings.get("windowsHotkey") or ""),
+        "openOnLogon": bool(settings.get("windowsOpenOnLogon", True)),
+    }
+
+
+def install_service(
+    *,
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    hotkey: str | None = None,
+    open_on_logon: bool | None = None,
+    desktop_shortcut: bool = True,
+) -> str:
     """Install and start user background service on Linux, macOS, or Windows."""
     if not re.fullmatch(r"[A-Za-z0-9._:-]+", host):
         raise ValueError("Invalid bind host.")
+    port_num = int(port)
+    if port_num < 1 or port_num > 65535:
+        raise ValueError("Port must be between 1 and 65535.")
+    validated_hotkey = normalize_windows_hotkey(hotkey) if hotkey is not None else None
     with contextlib.suppress(Exception):
         install_bundled_skills(target="auto", force=False)
-    argv = _hellgate_exec_argv(host, port)
 
     if sys.platform.startswith("linux"):
+        argv = _hellgate_exec_argv(host, port_num)
         unit = linux_unit_path()
         unit.parent.mkdir(parents=True, exist_ok=True)
         exec_line = " ".join(f'"{a}"' if " " in a else a for a in argv)
@@ -180,6 +446,7 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
         return f"Installed and started systemd user service: {unit}"
 
     if sys.platform == "darwin":
+        argv = _hellgate_exec_argv(host, port_num)
         plist_p = macos_plist_path()
         plist_p.parent.mkdir(parents=True, exist_ok=True)
         log_dir = Path.home() / "Library" / "Logs" / "HellGate"
@@ -201,16 +468,35 @@ def install_service(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
         subprocess.run(["launchctl", "load", "-w", str(plist_p)], check=True)
         return f"Installed and loaded macOS LaunchAgent: {plist_p}"
 
-    if os.name == "nt":
-        pythonw = Path(sys.executable).with_name("pythonw.exe")
-        py_bin = str(pythonw if pythonw.is_file() else sys.executable)
-        cmd_str = f'"{py_bin}" -m hellgate serve --host {host} --port {port}'
-        subprocess.run(
-            ["schtasks", "/Create", "/TN", windows_task_name(), "/TR", cmd_str, "/SC", "ONLOGON", "/F"],
-            check=True,
+    if _is_windows():
+        paths = resolve_paths()
+        updates: dict[str, Any] = {}
+        if validated_hotkey is not None:
+            updates["windowsHotkey"] = validated_hotkey
+        if open_on_logon is not None:
+            updates["windowsOpenOnLogon"] = bool(open_on_logon)
+        if updates:
+            save_settings(paths, updates)
+        settings = load_settings(paths)
+        eff_hotkey = str(settings.get("windowsHotkey") or "")
+        eff_open = bool(settings.get("windowsOpenOnLogon", True))
+        _remove_legacy_windows_task()
+        res = sync_windows_shortcuts(
+            host=host,
+            port=port_num,
+            hotkey=eff_hotkey,
+            desktop_shortcut=desktop_shortcut,
+            create_startup=True,
+            only_if_installed=False,
         )
-        subprocess.run(["schtasks", "/Run", "/TN", windows_task_name()], check=False)
-        return f"Installed and started Windows Scheduled Task: {windows_task_name()}"
+        if not is_service_healthy(host, port_num, timeout=0.6):
+            _spawn_detached_server(host, port_num)
+        hk_label = res["hotkey"] or "disabled"
+        logon_label = "auto-open window" if eff_open else "server only"
+        return (
+            f"Installed Windows Startup app ({res['startupPath']}; {logon_label}), "
+            f"Start Menu shortcut ({res['startMenuPath']}; hotkey: {hk_label})"
+        )
 
     raise RuntimeError(f"Unsupported platform for service install: {sys.platform}")
 
@@ -232,9 +518,25 @@ def uninstall_service() -> str:
         plist_p.unlink(missing_ok=True)
         return f"Removed macOS LaunchAgent: {plist_p}"
 
-    if os.name == "nt":
-        subprocess.run(["schtasks", "/End", "/TN", windows_task_name()], capture_output=True, check=False)
-        subprocess.run(["schtasks", "/Delete", "/TN", windows_task_name(), "/F"], capture_output=True, check=False)
-        return f"Removed Windows Scheduled Task: {windows_task_name()}"
+    if _is_windows():
+        _remove_legacy_windows_task()
+        removed: list[str] = []
+        candidates = [
+            windows_startup_shortcut_path(),
+            windows_start_menu_shortcut_path(),
+            windows_desktop_shortcut_path(),
+            Path.home() / "Desktop" / WINDOWS_SHORTCUT_NAME,
+        ]
+        seen: set[str] = set()
+        for p in candidates:
+            key = str(p).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            if p.exists():
+                p.unlink(missing_ok=True)
+                removed.append(str(p))
+        suffix = f" and shortcuts ({', '.join(removed)})" if removed else ""
+        return f"Removed Windows Startup entry, legacy task {windows_task_name()}{suffix}"
 
     return "No service removed."

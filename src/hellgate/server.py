@@ -600,7 +600,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"workspaces": self.app.workspaces.list_workspaces()})
             return
         if path == "/api/settings":
-            self._send_json(200, {"settings": load_settings(self.app.paths)})
+            self._send_json(200, {"settings": load_settings(self.app.paths), "isWindows": os.name == "nt"})
             return
         if path == "/api/fs/dirs":
             raw_p = (qs.get("path") or [""])[0]
@@ -1132,8 +1132,26 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/settings":
+            prev = load_settings(self.app.paths)
             updated = save_settings(self.app.paths, body)
-            self._send_json(200, {"ok": True, "settings": updated})
+            resp: dict[str, Any] = {"ok": True, "settings": updated}
+            if os.name == "nt" and updated.get("windowsHotkey") != prev.get("windowsHotkey"):
+                try:
+                    from .service import sync_windows_shortcuts
+
+                    sync_res = sync_windows_shortcuts(
+                        host=str(updated.get("host") or "127.0.0.1"),
+                        port=int(updated.get("port") or 8765),
+                        hotkey=str(updated.get("windowsHotkey") or ""),
+                        desktop_shortcut=False,
+                        create_startup=False,
+                        only_if_installed=True,
+                    )
+                    resp["windowsShortcutSynced"] = bool(sync_res.get("synced"))
+                except Exception as exc:
+                    resp["windowsShortcutSynced"] = False
+                    resp["windowsShortcutWarning"] = str(exc)
+            self._send_json(200, resp)
             return
 
         # ── Cross-OS Command Dictionary ────────────────────────────────────
