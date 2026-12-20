@@ -2264,7 +2264,12 @@ class HellGateTests(unittest.TestCase):
              mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["open"]), 0)
             m_ens.assert_called_once_with("127.0.0.1", 8765, root=None, allow_install_service=True)
-            m_open.assert_called_once()
+            if os.name == "nt":
+                m_tog.assert_called_once()
+                self.assertFalse(m_tog.call_args.kwargs.get("minimize_if_active", True))
+                m_tog.reset_mock()
+            else:
+                m_open.assert_called_once()
 
             m_ens.reset_mock()
             self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
@@ -2446,14 +2451,17 @@ class HellGateTests(unittest.TestCase):
              mock.patch.object(cli, "toggle_webapp", return_value="reopened") as m_tog, \
              mock.patch("sys.stdout"):
             self.assertEqual(cli.main(["--root", str(self.root), "open"]), 0)
-            self.assertEqual(m_open.call_args.kwargs.get("user_data_dir"), self.paths.data_dir / "webapp-profile")
+            open_mock = m_tog if os.name == "nt" else m_open
+            self.assertEqual(open_mock.call_args.kwargs.get("user_data_dir"), self.paths.data_dir / "webapp-profile")
+            if os.name == "nt":
+                self.assertFalse(open_mock.call_args.kwargs.get("minimize_if_active", True))
             self.assertEqual(cli.main(["--root", str(self.root), "toggle"]), 0)
             self.assertEqual(m_tog.call_args.kwargs.get("user_data_dir"), self.paths.data_dir / "webapp-profile")
 
             save_settings(self.paths, {"webappIsolatedProfile": False, "browserProfile": "Profile 1"})
             self.assertEqual(cli.main(["--root", str(self.root), "open"]), 0)
-            self.assertIsNone(m_open.call_args.kwargs.get("user_data_dir"))
-            self.assertEqual(m_open.call_args.kwargs.get("profile_directory"), "Profile 1")
+            self.assertIsNone(open_mock.call_args.kwargs.get("user_data_dir"))
+            self.assertEqual(open_mock.call_args.kwargs.get("profile_directory"), "Profile 1")
 
         html = (Path(__file__).resolve().parents[1] / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="set-webapp-isolated"', html)
