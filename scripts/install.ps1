@@ -5,8 +5,9 @@ Hell'sGate one-command bootstrap installer for Windows (PowerShell 5.1+ and 7+).
 .DESCRIPTION
 Automatically installs uv and Python 3.12 (if Python >= 3.11 is missing),
 ensures %USERPROFILE%\.local\bin is on User PATH, installs hellsgate,
-optionally installs agy-cli-manager, registers and starts the HellGateDashboard
-Scheduled Task, verifies /api/health, syncs bundled AI skills, and opens the dashboard.
+optionally installs agy-cli-manager, registers Hell'sGate in Windows Startup apps
+plus Start Menu & Desktop shortcuts (default toggle hotkey Ctrl+Alt+Shift+G),
+verifies /api/health, syncs bundled AI skills, and opens the dashboard.
 #>
 [CmdletBinding()]
 param(
@@ -15,6 +16,9 @@ param(
     [switch]$NoAgyManager,
     [switch]$NoOpen,
     [switch]$NoService,
+    [switch]$NoOpenOnLogon,
+    [switch]$NoDesktopShortcut,
+    [string]$Hotkey = "",
     [switch]$AcceptTerms,
     [Alias("Host")]
     [string]$BindHost = "127.0.0.1",
@@ -304,15 +308,25 @@ try {
 
     $clientHost = Get-ClientHost $BindHost
     if (-not $NoService) {
-        Write-Info "Installing and starting HellGateDashboard Windows Scheduled Task..."
-        & $hellsgateBin install-service --host $BindHost --port $Port
+        Write-Info "Registering Windows Startup app, Start Menu shortcut & global toggle hotkey..."
+        $svcArgs = @("install-service", "--host", $BindHost, "--port", "$Port")
+        if ($NoOpenOnLogon) {
+            $svcArgs += "--no-open-on-logon"
+        }
+        if ($NoDesktopShortcut) {
+            $svcArgs += "--no-desktop-shortcut"
+        }
+        if ($Hotkey) {
+            $svcArgs += @("--hotkey", $Hotkey)
+        }
+        & $hellsgateBin @svcArgs
         if ($LASTEXITCODE -ne 0) {
-            Write-Note "Scheduled Task registration failed - launching detached background server..."
+            Write-Note "Windows Startup shortcut setup failed - launching detached background server..."
             Start-Process -FilePath $hellsgateBin -ArgumentList @("serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
         }
         [void](Wait-Health $clientHost $Port)
     } else {
-        Write-Info "Skipping Scheduled Task setup (-NoService)"
+        Write-Info "Skipping Windows Startup app & shortcut setup (-NoService)"
     }
 
     if (Get-Command wt.exe -ErrorAction SilentlyContinue) {
@@ -325,12 +339,19 @@ try {
         & $hellsgateBin open --no-auto-start
     }
 
+    $displayHotkey = if ($Hotkey) { $Hotkey } else { "Ctrl+Alt+Shift+G" }
     Write-Host ""
     Write-Host "Hell'sGate is ready at http://$clientHost`:$Port/" -ForegroundColor Green
+    if (-not $NoService) {
+        Write-Host "Windows launch options (no terminal needed):"
+        Write-Host "  Startup app:   Task Manager -> Startup apps -> Hell'sGate"
+        Write-Host "  Start Menu:    Press Win and search 'Hell'sGate' (pin to Start/Taskbar)"
+        Write-Host "  Toggle hotkey: $displayHotkey (avoids Windows Alt+Space System Menu)"
+    }
     Write-Host "Quick commands (hellgate alias also works):"
-    Write-Host "  hellsgate toggle         # Open/focus or minimize dashboard window"
+    Write-Host "  hellsgate toggle         # Focus/restore or minimize dashboard window"
     Write-Host "  hellsgate cmd 'ports'    # Search Windows PowerShell/CMD commands & packages"
-    Write-Host "  hellsgate doctor         # Verify paths, terminal, browser & CLIs"
+    Write-Host "  hellsgate doctor         # Verify startup entry, paths, terminal, browser & CLIs"
 } finally {
     if ($tempExtractDir -and (Test-Path $tempExtractDir)) {
         Remove-Item -Path $tempExtractDir -Recurse -Force -ErrorAction SilentlyContinue

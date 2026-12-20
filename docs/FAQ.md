@@ -14,7 +14,7 @@ No. The one-command bootstrap scripts handle everything automatically:
 - **Linux & macOS:** `curl -fsSL https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.sh | bash`
 - **Windows (PowerShell):** `irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex`
 
-If `uv` or Python `>=3.11` is missing, the installer installs `uv`, fetches managed Python `3.12`, adds user `PATH`, registers your OS background service (`systemd --user`, `LaunchAgent`, or Windows Scheduled Task), syncs the 7 bundled AI skills, waits for `/api/health`, and launches the dashboard. Even on manual `uv tool install` or `pip install`, running `hellsgate open` or `hellsgate toggle` auto-starts the background daemon transparently.
+If `uv` or Python `>=3.11` is missing, the installer installs `uv`, fetches managed Python `3.12`, adds user `PATH`, registers your OS startup integration (`systemd --user`, `LaunchAgent`, or Windows Startup app + Start Menu/Desktop shortcuts with `Ctrl+Alt+Shift+G` hotkey), syncs the 7 bundled AI skills, waits for `/api/health`, and launches the dashboard. Even on manual `uv tool install` or `pip install`, running `hellsgate open` or `hellsgate toggle` auto-starts the background daemon transparently.
 
 ### Why is the command `hellsgate` (and does `hellgate` still work)?
 The primary command across documentation, Wiki, website, installers, and CLI help (`prog="hellsgate"`) matches the project name **Hell'sGate**. The legacy `hellgate` entry point remains installed as a full compatibility alias so existing scripts and keybindings keep working.
@@ -27,7 +27,7 @@ For **stability telemetry**, Hell'sGate obtains acceptance of [`TERMS.md`](../TE
 ### Which operating systems and Linux compositors are supported?
 - **Linux (Wayland & X11):** `systemd --user` service, Brave/Chrome/Chromium/Edge `--app=` standalone mode with `hellsgate toggle` (`Alt+Space` recommended on Hyprland), `kitty` / `ghostty` / `alacritty` / `wezterm` / `foot` / GNOME Terminal / Konsole / `xterm`, plus optional Waybar/Ryoku focus bar sync.
 - **macOS (Apple Silicon & Intel):** `LaunchAgent`, Chromium `--app=` with Safari fallback, Terminal.app / iTerm2 via `osascript`, and macOS `security` Keychain.
-- **Windows 10 & 11:** Scheduled Task via `pythonw.exe`, Edge/Chrome/Brave `--app=`, Windows Terminal (`wt.exe`) / PowerShell / CMD, and DPAPI encryption.
+- **Windows 10 & 11:** Visible **Windows Startup app** (`Task Manager -> Startup apps -> Hell'sGate`), Start Menu & Desktop shortcuts via `pythonw.exe` + `Ctrl+Alt+Shift+G` toggle hotkey (avoiding `Alt+Space`), Edge/Chrome/Brave `--app=`, Windows Terminal (`wt.exe`) / PowerShell / CMD, and DPAPI encryption.
 
 ---
 

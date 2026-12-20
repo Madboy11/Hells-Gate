@@ -49,7 +49,7 @@
 | **Threshold** | `#overview` · `#routine` · `#study` | 60-tick focus chronometer, weekly timetable, pinned To-Dos, Habits, Time Audit, **Drop Syllabus** AI &amp; offline builder, AI Tutor, Quiz &amp; Grader with two-way Markdown sync. |
 | **Foundry** | `#vaults` · `#commands` · `#agents` · `#keys` · `#plugins` | Multi-vault Obsidian/Markdown &amp; `.canvas` reader, live 60fps agent file graph, **276 OS-detected commands + 144 app playbooks**, isolated multi-account CLI pools (`agy`, `opencode`, `claude`, `codex`) with **AGY Auto-Failover &amp; Reset Reclaim**, OS-keyring API Key Vault, and **Plugins &amp; Store** (`desktop-accent-theme` via `ui:theme`). |
 
-**Supported hosts:** Linux (`systemd --user` + `secret-tool`), macOS (`LaunchAgent` + Keychain `security`), and Windows 10/11 (Scheduled Task + DPAPI). See [`docs/installation.md`](docs/installation.md) and [`docs/hellsgate.md`](docs/hellsgate.md) for details.
+**Supported hosts:** Linux (`systemd --user` + `secret-tool`), macOS (`LaunchAgent` + Keychain `security`), and Windows 10/11 (Startup app + Start Menu/Desktop shortcuts, `Ctrl+Alt+Shift+G` toggle hotkey + DPAPI). See [`docs/installation.md`](docs/installation.md) and [`docs/hellsgate.md`](docs/hellsgate.md) for details.
 
 ---
 
@@ -90,7 +90,7 @@ Running from a local clone? Execute `./scripts/install.sh` directly. Installers 
 irm https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/scripts/install.ps1 | iex
 ```
 
-Running from a local clone? Execute `.\scripts\install.ps1`. Use `-AcceptTerms` for non-interactive runs.
+Running from a local clone? Execute `.\scripts\install.ps1`. Use `-AcceptTerms` for non-interactive runs, `-NoOpenOnLogon` for silent server-only startup, or `-Hotkey Ctrl+Alt+G` (`none` to disable; default **`Ctrl+Alt+Shift+G`** avoids Windows' reserved `Alt+Space` System Menu). Hell'sGate appears directly in **Task Manager -> Startup apps** and the **Start Menu** so no terminal is needed.
 
 </details>
 

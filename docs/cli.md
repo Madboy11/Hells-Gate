@@ -45,13 +45,14 @@ hellsgate serve [--host 127.0.0.1] [--port 8765] [--open]
 ### `hellsgate open` & `hellsgate toggle`
 
 ```bash
-hellsgate open [--tab overview|study|routine|vaults|commands|agents|plugins|settings] [--toggle] [--no-auto-start]
-hellsgate toggle [--tab ...] [--no-auto-start]
+hellsgate open [--tab overview|study|routine|vaults|commands|agents|plugins|settings] [--host H] [--port P] [--toggle] [--no-auto-start] [--no-install-service] [--startup]
+hellsgate toggle [--tab ...] [--host H] [--port P] [--no-auto-start] [--no-install-service]
 ```
 
-- Automatically verifies `/api/health` (`is_service_healthy`); if unreachable, installs/starts the user background daemon (`ensure_service_running`, falling back to a detached process in headless/container sessions or custom `--root` runs) so fresh accounts never hit connection refused (pass `--no-auto-start` to skip).
+- Automatically verifies `/api/health` (`is_service_healthy`); if unreachable, installs/starts the user background daemon (`ensure_service_running`, falling back to a detached process in headless/container sessions or custom `--root` runs) so fresh accounts never hit connection refused (pass `--no-auto-start` to skip, or `--no-install-service` to start detached without re-registering OS autostart).
 - Opens `http://<host>:<port>/#<tab>` in frameless Chromium `--app=` window chrome (respecting `browserProfile`, e.g., `"Profile 1"`), falling back to the OS default browser if no Chromium binary is detected.
-- `toggle` (ideal for OS keyboard shortcuts such as `Alt + Space`) minimizes existing active `127.0.0.1:8765` windows into `special:hellsgate` on Hyprland Linux and restores/focuses them on repeat press.
+- `toggle` minimizes active `127.0.0.1:8765` windows and restores/focuses them on repeat press on both **Linux Hyprland** (`Alt + Space` -> `special:hellsgate`) and **Windows 10/11** (default **`Ctrl+Alt+Shift+G`**, avoiding Windows' reserved `Alt+Space` System Menu).
+- `--startup` (used by the Windows Startup folder shortcut) starts the background server and opens the window only when `windowsOpenOnLogon` is enabled.
 
 ### `hellsgate doctor`
 
@@ -64,13 +65,13 @@ hellsgate doctor [--json]
 ### `hellsgate install-service` & `uninstall-service`
 
 ```bash
-hellsgate install-service [--host 127.0.0.1] [--port 8765]
+hellsgate install-service [--host 127.0.0.1] [--port 8765] [--hotkey Ctrl+Alt+Shift+G|none] [--no-open-on-logon] [--no-desktop-shortcut]
 hellsgate uninstall-service
 ```
 
 - **Linux:** Installs and enables `~/.config/systemd/user/hellgate.service` (`KillMode=process`).
 - **macOS:** Installs and loads `~/Library/LaunchAgents/io.madboy.hellgate.plist`.
-- **Windows:** Installs per-user Scheduled Task `HellGateDashboard` launched hidden via `pythonw.exe`.
+- **Windows:** Registers **`Hell'sGate.lnk`** in **Windows Startup apps** (`Startup\Hell'sGate.lnk`), **Start Menu** (`Programs\Hell'sGate.lnk` with global toggle hotkey, default **`Ctrl+Alt+Shift+G`**), and **Desktop** (`--no-desktop-shortcut` to skip) using `pythonw.exe` + `hellsgate.ico`, removes any legacy `HellGateDashboard` Scheduled Task, and starts the server immediately.
 
 ### `hellsgate migrate`
 

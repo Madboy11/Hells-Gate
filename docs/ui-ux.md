@@ -49,7 +49,8 @@ Opening a fresh Hell'sGate window plays the three-act **Split-Portal** reveal (~
 
 | Context | Key | Action |
 |---|---|---|
-| OS Global (when configured) | `Alt + Space` | Minimize/reopen single-instance Hell'sGate webapp (`hellsgate toggle`) |
+| OS Global (Linux Hyprland, configured) | `Alt + Space` | Minimize/reopen single-instance Hell'sGate webapp (`hellsgate toggle`) |
+| OS Global (Windows Start Menu shortcut) | `Ctrl + Alt + Shift + G` (configurable) | Focus/restore or minimize single-instance Hell'sGate window (avoids Windows `Alt + Space` System Menu & `AltGr`) |
 | **Study Hub** & **Commands** | `/` | Focus topic or command fuzzy search input cleanly |
 | Modal / Gate Intro / Fullscreen Reader / Fullscreen Graph / Package Detail | `Esc` | Skip intro veil, close `#cwd-modal` / `#acct-modal` / modals cleanly, exit Fullscreen mode, or return from `#pkg-detail-page` |
 | `#cwd-modal` path bar | `Enter` | Navigate directly to the entered folder path |

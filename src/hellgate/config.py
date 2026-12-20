@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -13,7 +14,55 @@ from typing import Any
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+DEFAULT_WINDOWS_HOTKEY = "Ctrl+Alt+Shift+G"
 TERMS_VERSION = "1.0"
+
+
+def normalize_windows_hotkey(raw: Any) -> str:
+    """Validate and canonicalize a Windows .lnk global shortcut hotkey ('' disables it)."""
+    txt = str(raw or "").strip()
+    if not txt or txt.lower() in ("none", "off", "disabled"):
+        return ""
+    parts = [p.strip() for p in txt.split("+") if p.strip()]
+    if len(parts) < 2:
+        raise ValueError(
+            "Windows shortcut hotkey must include Ctrl plus Alt or Shift and a key "
+            "(for example Ctrl+Alt+Shift+G)."
+        )
+    mod_aliases = {
+        "ctrl": "Ctrl",
+        "control": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+    }
+    mods: set[str] = set()
+    for token in parts[:-1]:
+        low = token.lower()
+        if low in ("win", "windows", "super", "meta", "cmd"):
+            raise ValueError(
+                "Windows Start Menu shortcuts (.lnk) do not support the Win key; "
+                "use Ctrl+Alt+Shift+G (recommended) or Ctrl+Alt+G."
+            )
+        mapped = mod_aliases.get(low)
+        if not mapped:
+            raise ValueError(f"Unsupported hotkey modifier '{token}'. Use Ctrl, Alt, and/or Shift.")
+        mods.add(mapped)
+
+    key_raw = parts[-1].upper()
+    if key_raw == "SPACE":
+        raise ValueError(
+            "Alt+Space / Ctrl+Space are reserved on Windows (System Menu / IME); "
+            "use Ctrl+Alt+Shift+G (recommended) or Ctrl+Alt+G."
+        )
+    if not re.fullmatch(r"(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))", key_raw):
+        raise ValueError(f"Unsupported hotkey key '{parts[-1]}'. Use A-Z, 0-9, or F1-F12.")
+    if "Ctrl" not in mods or len(mods) < 2:
+        raise ValueError(
+            "Windows shortcut hotkey must include Ctrl plus Alt or Shift "
+            "(for example Ctrl+Alt+Shift+G or Ctrl+Alt+G)."
+        )
+    ordered = [m for m in ("Ctrl", "Alt", "Shift") if m in mods]
+    return "+".join([*ordered, key_raw])
 
 
 @dataclass(frozen=True)
@@ -137,6 +186,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "webappIsolatedProfile": True,
     "browserProfile": "",
     "preferredTerminal": "auto",
+    "windowsOpenOnLogon": True,
+    "windowsHotkey": DEFAULT_WINDOWS_HOTKEY,
     "obsidianMode": False,
     "syncPathwaysToMarkdown": True,
     "askLaunchDirOnEveryLaunch": True,
@@ -182,6 +233,11 @@ def load_settings(paths: AppPaths) -> dict[str, Any]:
     except (OSError, ValueError):
         pass
     base["webappIsolatedProfile"] = bool(base.get("webappIsolatedProfile", True))
+    base["windowsOpenOnLogon"] = bool(base.get("windowsOpenOnLogon", True))
+    try:
+        base["windowsHotkey"] = normalize_windows_hotkey(base.get("windowsHotkey", DEFAULT_WINDOWS_HOTKEY))
+    except ValueError:
+        base["windowsHotkey"] = DEFAULT_WINDOWS_HOTKEY
     base["crashCollectionEnabled"] = bool(base.get("crashCollectionEnabled", True))
     base["autoSubmitCrashReports"] = bool(base.get("autoSubmitCrashReports", True))
     base["crashRelayUrl"] = str(base.get("crashRelayUrl") or os.environ.get("HELLGATE_CRASH_RELAY_URL", "")).strip()
@@ -243,6 +299,7 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             cur[k] = sorted({str(x).strip() for x in v if str(x).strip() in valid_tabs})
         elif k in (
             "webappIsolatedProfile",
+            "windowsOpenOnLogon",
             "crashCollectionEnabled",
             "autoSubmitCrashReports",
             "termsAccepted",
@@ -255,6 +312,8 @@ def save_settings(paths: AppPaths, updates: dict[str, Any]) -> dict[str, Any]:
             "autoQuotaReclaimOnReset",
         ):
             cur[k] = bool(v)
+        elif k == "windowsHotkey":
+            cur[k] = normalize_windows_hotkey(v)
         elif k in ("termsAcceptedAt", "termsVersion"):
             cur[k] = str(v or "").strip()[:48]
         elif k == "crashRelayUrl":

@@ -116,16 +116,22 @@ def spawn_detached(
     run_env = build_gui_env(env)
     workdir = str(cwd) if cwd and Path(cwd).is_dir() else str(Path.home())
     launch_cmd = _detach_linux_scope_cmd(cmd, run_env)
-    proc = subprocess_mod.Popen(
-        launch_cmd,
-        cwd=workdir,
-        env=run_env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        start_new_session=True,
-    )
+    popen_kwargs: dict[str, object] = {
+        "cwd": workdir,
+        "env": run_env,
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+    if _is_windows():
+        popen_kwargs["creationflags"] = (
+            getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+        )
+    else:
+        popen_kwargs["start_new_session"] = True
+    proc = subprocess_mod.Popen(launch_cmd, **popen_kwargs)
     _reap_later(proc)
     return proc
 

@@ -37,9 +37,9 @@ Global flag before any subcommand: `--root <dir>` isolates config, SQLite DB, pr
 
 ```bash
 hellsgate doctor [--json]                        # Verify Python, DB, browser, terminal, CLIs & skills
-hellsgate install-service [--host 127.0.0.1 --port 8765]  # Install background daemon + sync bundled AI skills
-hellsgate open [--tab plugins] [--no-auto-start] # Auto-start daemon if needed & open standalone webapp window
-hellsgate toggle [--tab ...] [--no-auto-start]   # Auto-start daemon if needed, minimize active webapp or reopen cleanly
+hellsgate install-service [--host 127.0.0.1 --port 8765] [--hotkey Ctrl+Alt+Shift+G|none] [--no-open-on-logon] [--no-desktop-shortcut]  # Install daemon / Windows Startup app & shortcuts + sync bundled AI skills
+hellsgate open [--tab plugins] [--host H] [--port P] [--no-auto-start] [--no-install-service] [--startup] # Auto-start daemon if needed & open/focus standalone webapp window
+hellsgate toggle [--tab ...] [--host H] [--port P] [--no-auto-start] [--no-install-service]   # Auto-start daemon if needed, minimize active webapp or reopen cleanly (Hyprland Alt+Space / Windows Ctrl+Alt+Shift+G)
 
 hellsgate agent list | connect <id> | disconnect <id>
 hellsgate agent add <platform> <acct> [--email E] [--no-login] [--no-browser]

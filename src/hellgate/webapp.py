@@ -17,6 +17,10 @@ from typing import Any
 from .terminal import spawn_detached
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def find_chromium_browser() -> str | None:
     """Locate Brave, Chrome, Chromium, or Edge across Linux, macOS, and Windows."""
     if sys.platform.startswith("linux"):
@@ -179,6 +183,7 @@ def _toggle_hyprland_webapp(
     user_data_dir: Path | str | None,
     browser_fallback: bool,
     launch_cooldown: float,
+    minimize_if_active: bool = True,
 ) -> str:
     parsed = urllib.parse.urlparse(url)
     host = parsed.hostname or "127.0.0.1"
@@ -200,6 +205,9 @@ def _toggle_hyprland_webapp(
         is_visible = (active_ws_id > 0 and win_ws_id == active_ws_id) or (bool(open_special) and win_ws_name == open_special)
 
         if is_visible:
+            if not minimize_if_active:
+                _hypr_dispatch(f'hl.dsp.focus({{ window = "address:{addr}" }})')
+                return "reopened"
             _hypr_dispatch(f'hl.dsp.window.move({{ workspace = "special:hellsgate", window = "address:{addr}", silent = true }})')
             after_mons = _hypr_query("monitors")
             after_focused = next((m for m in after_mons if m.get("focused")), {})
@@ -233,6 +241,168 @@ def _toggle_hyprland_webapp(
     return f"launched:{launcher}"
 
 
+_WIN_BROWSER_TAB_SUFFIXES = (
+    " - google chrome",
+    " - brave",
+    " - microsoft\u200b edge",
+    " - microsoft edge",
+    " - chromium",
+    " - vivaldi",
+    " - mozilla firefox",
+)
+
+
+def _matching_windows_webapp_entries(windows: list[dict[str, Any]], host: str) -> list[dict[str, Any]]:
+    """Filter top-level Windows handles down to standalone Chromium --app= Hell'sGate windows."""
+    host_l = (host or "127.0.0.1").lower()
+    matches: list[dict[str, Any]] = []
+    for w in windows:
+        cls = str(w.get("class") or "").lower()
+        title = str(w.get("title") or "").strip().lower()
+        if not cls.startswith("chrome_widgetwin_") or not title:
+            continue
+        if any(title.endswith(sfx) for sfx in _WIN_BROWSER_TAB_SUFFIXES):
+            continue
+        if title in ("hell'sgate", "hellgate") or title.startswith(f"{host_l}:") or title.startswith(f"{host_l}/"):
+            matches.append(w)
+    return matches
+
+
+def _windows_query_webapp_windows() -> tuple[list[dict[str, Any]], int]:
+    """Enumerate visible top-level Chromium windows and the current foreground HWND on Windows."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [EnumWindowsProc, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.IsIconic.restype = wintypes.BOOL
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.GetForegroundWindow.argtypes = []
+    user32.GetForegroundWindow.restype = wintypes.HWND
+
+    fg_hwnd = int(user32.GetForegroundWindow() or 0)
+    results: list[dict[str, Any]] = []
+
+    def _callback(hwnd: int, _lparam: int) -> bool:
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        cls_buf = ctypes.create_unicode_buffer(128)
+        user32.GetClassNameW(hwnd, cls_buf, 128)
+        cls_name = cls_buf.value
+        if not cls_name.lower().startswith("chrome_widgetwin_"):
+            return True
+        t_len = int(user32.GetWindowTextLengthW(hwnd))
+        if t_len <= 0:
+            return True
+        title_buf = ctypes.create_unicode_buffer(t_len + 1)
+        user32.GetWindowTextW(hwnd, title_buf, t_len + 1)
+        results.append(
+            {
+                "hwnd": int(hwnd),
+                "class": cls_name,
+                "title": title_buf.value,
+                "minimized": bool(user32.IsIconic(hwnd)),
+            }
+        )
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(_callback), 0)
+    return results, fg_hwnd
+
+
+def _windows_window_action(hwnd: int, action: str) -> None:
+    """Minimize or restore/focus a matched Windows HWND cleanly."""
+    import ctypes
+    from ctypes import wintypes
+
+    SW_MINIMIZE = 6
+    SW_RESTORE = 9
+
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.IsIconic.restype = wintypes.BOOL
+    user32.GetForegroundWindow.argtypes = []
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetForegroundWindow.restype = wintypes.BOOL
+    user32.BringWindowToTop.argtypes = [wintypes.HWND]
+    user32.BringWindowToTop.restype = wintypes.BOOL
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+    user32.AttachThreadInput.restype = wintypes.BOOL
+    kernel32.GetCurrentThreadId.argtypes = []
+    kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+
+    target = wintypes.HWND(int(hwnd))
+    if action == "minimize":
+        user32.ShowWindow(target, SW_MINIMIZE)
+        return
+
+    if user32.IsIconic(target):
+        user32.ShowWindow(target, SW_RESTORE)
+    fg = user32.GetForegroundWindow()
+    cur_tid = kernel32.GetCurrentThreadId()
+    fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+    attached = False
+    try:
+        if fg_tid and fg_tid != cur_tid:
+            attached = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
+        user32.BringWindowToTop(target)
+        user32.SetForegroundWindow(target)
+    finally:
+        if attached:
+            user32.AttachThreadInput(cur_tid, fg_tid, False)
+
+
+def _toggle_windows_webapp(
+    url: str,
+    *,
+    profile_directory: str,
+    user_data_dir: Path | str | None,
+    browser_fallback: bool,
+    launch_cooldown: float,
+    minimize_if_active: bool = True,
+) -> str:
+    parsed = urllib.parse.urlparse(url)
+    host = parsed.hostname or "127.0.0.1"
+    windows, fg_hwnd = _windows_query_webapp_windows()
+    matches = _matching_windows_webapp_entries(windows, host)
+    if matches:
+        win = next((w for w in matches if int(w.get("hwnd") or 0) == fg_hwnd), matches[0])
+        hwnd = int(win.get("hwnd") or 0)
+        is_min = bool(win.get("minimized"))
+        is_fg = hwnd == fg_hwnd
+        if minimize_if_active and is_fg and not is_min:
+            _windows_window_action(hwnd, "minimize")
+            return "minimized"
+        _windows_window_action(hwnd, "focus")
+        return "reopened"
+
+    if not _acquire_launch_cooldown(launch_cooldown):
+        return "debounced"
+    launcher = open_webapp(
+        url,
+        profile_directory=profile_directory,
+        user_data_dir=user_data_dir,
+        browser_fallback=browser_fallback,
+    )
+    return f"launched:{launcher}"
+
+
 def toggle_webapp(
     url: str,
     *,
@@ -240,8 +410,9 @@ def toggle_webapp(
     user_data_dir: Path | str | None = None,
     browser_fallback: bool = True,
     launch_cooldown: float = 3.0,
+    minimize_if_active: bool = True,
 ) -> str:
-    """Single-instance window toggle: minimize if open on current workspace, reopen if hidden, else launch once."""
+    """Single-instance window toggle: minimize if active, restore/focus if hidden, else launch once."""
     if sys.platform.startswith("linux") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
         try:
             return _toggle_hyprland_webapp(
@@ -250,6 +421,20 @@ def toggle_webapp(
                 user_data_dir=user_data_dir,
                 browser_fallback=browser_fallback,
                 launch_cooldown=launch_cooldown,
+                minimize_if_active=minimize_if_active,
+            )
+        except Exception:
+            pass
+
+    if _is_windows():
+        try:
+            return _toggle_windows_webapp(
+                url,
+                profile_directory=profile_directory,
+                user_data_dir=user_data_dir,
+                browser_fallback=browser_fallback,
+                launch_cooldown=launch_cooldown,
+                minimize_if_active=minimize_if_active,
             )
         except Exception:
             pass

@@ -39,7 +39,7 @@ Hells-Gate/
 │   └── community-plugins.json     # Public Community Plugin Store index (GitHub PR submissions, 5 packs)
 ├── scripts/
 │   ├── install.sh                 # Zero-dependency 1-command Linux/macOS bootstrapper (Terms, uv, Python 3.12, PATH, daemon)
-│   ├── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Scheduled Task)
+│   ├── install.ps1                # Zero-dependency 1-command Windows PowerShell bootstrapper (Terms, uv, Python 3.12, PATH, Startup app & shortcuts)
 │   ├── build_website.py           # Generates all 14 multi-page website/ HTML files from scripts/site_content.py
 │   └── site_content.py            # Single source of truth for website docs, FAQs & navigation
 ├── workers/
@@ -65,8 +65,8 @@ Hells-Gate/
 | `config.py` | OS-native `AppPaths` (`resolve_paths`), `--root` and env var overrides (`HELLGATE_CONFIG_DIR`, `HELLGATE_DATA_DIR`, `HELLGATE_CACHE_DIR`, `HELLGATE_HOST`, `HELLGATE_PORT`), atomic writes & validated `settings.json` (`default_settings`) |
 | `db.py` | Thread-safe SQLite manager (`Database`), full relational schema (14 tables), initial `DEFAULT_PLATFORMS` & `DEFAULT_TASK_ROUTES` defaults |
 | `server.py` | Loopback `ThreadingHTTPServer`, CORS & `Origin` / `Sec-Fetch-Site` mutation protection, CSP/security headers, background `JobRunner` & AGY failover watcher, JSON endpoints & bundled static delivery |
-| `service.py` | Cross-platform user daemon installer (`systemd --user`, `LaunchAgent`, Scheduled Task via `pythonw.exe`), `is_service_healthy()` & `ensure_service_running()` auto-start/detached fallback |
-| `webapp.py` | Chromium/Brave/Chrome/Edge `--app=` launcher and single-instance `toggle_webapp()` (Hyprland `special:hellsgate` minimize/restore + cross-OS window detection) |
+| `service.py` | Cross-platform user daemon & autostart installer (`systemd --user`, `LaunchAgent`, Windows Startup app + Start Menu/Desktop `.lnk` shortcuts via `pythonw.exe`), `is_service_healthy()` & `ensure_service_running()` auto-start/detached fallback |
+| `webapp.py` | Chromium/Brave/Chrome/Edge `--app=` launcher and single-instance `toggle_webapp()` (Hyprland `special:hellsgate` + Windows Win32 `ctypes` minimize/restore/focus) |
 | `terminal.py` | Detached interactive terminal launcher (`systemd-run --user --scope` on Linux, `osascript` on macOS, `wt.exe`/`pwsh`/`cmd` on Windows) with clean GUI vs `PROFILE_ENV_KEYS` separation |
 | `secrets.py` | Native OS keyring integration (`secret-tool`, macOS `security`, Windows DPAPI `ProtectedData`) + `0600` fallback file + `mask_secret()` |
 

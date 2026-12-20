@@ -2906,6 +2906,249 @@ class HellGateTests(unittest.TestCase):
         handler.wfile.write.side_effect = BrokenPipeError(32, "Broken pipe")
         handler._send_json(200, {"ok": True})
 
+    def test_windows_startup_apps_shortcuts_hotkey_and_window_toggle(self) -> None:
+        import base64
+
+        from hellgate import service as hg_service
+        from hellgate import terminal, webapp
+        from hellgate.config import DEFAULT_WINDOWS_HOTKEY, load_settings, normalize_windows_hotkey, save_settings
+
+        # 1) Hotkey validation & canonicalization (blocks Alt+Space / Win+ / single-modifier / non-key)
+        self.assertEqual(DEFAULT_WINDOWS_HOTKEY, "Ctrl+Alt+Shift+G")
+        self.assertEqual(normalize_windows_hotkey("shift + control + alt + g"), "Ctrl+Alt+Shift+G")
+        self.assertEqual(normalize_windows_hotkey("ctrl+alt+f9"), "Ctrl+Alt+F9")
+        self.assertEqual(normalize_windows_hotkey("none"), "")
+        self.assertEqual(normalize_windows_hotkey(""), "")
+        for bad in ("Alt+Space", "Ctrl+Space", "Win+G", "Alt+G", "Ctrl+G", "Ctrl+Alt+Enter", "Ctrl+Alt+", "Shift+Alt+G"):
+            with self.assertRaises(ValueError, msg=f"Expected ValueError for hotkey '{bad}'"):
+                normalize_windows_hotkey(bad)
+        with self.assertRaises(ValueError):
+            save_settings(self.paths, {"windowsHotkey": "Alt+Space"})
+        saved_cfg = save_settings(self.paths, {"windowsHotkey": "ctrl + alt + h", "windowsOpenOnLogon": False})
+        self.assertEqual(saved_cfg["windowsHotkey"], "Ctrl+Alt+H")
+        self.assertFalse(saved_cfg["windowsOpenOnLogon"])
+        save_settings(self.paths, {"windowsHotkey": DEFAULT_WINDOWS_HOTKEY, "windowsOpenOnLogon": True})
+
+        # 2) PowerShell shortcut script escaping & properties (safe against quotes like O'Brien / Hell'sGate)
+        ps_src = hg_service._build_windows_shortcut_ps(
+            Path(r"C:\Users\O'Brien\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Hell'sGate.lnk"),
+            target=r"C:\Users\O'Brien\uv\pythonw.exe",
+            arguments="-m hellgate toggle --no-install-service --host 127.0.0.1 --port 8765",
+            working_dir=r"C:\Users\O'Brien",
+            description="Open Hell'sGate",
+            icon_path=r"C:\Users\O'Brien\hellsgate.ico",
+            hotkey="Ctrl+Alt+Shift+G",
+        )
+        self.assertIn("O''Brien", ps_src)
+        self.assertIn("Hell''sGate.lnk", ps_src)
+        self.assertIn("$s.WindowStyle = 7", ps_src)
+        self.assertIn("$s.Hotkey = 'Ctrl+Alt+Shift+G'", ps_src)
+        self.assertIn("hellsgate.ico,0", ps_src)
+
+        # 3) install_service on simulated Windows creates Startup/Start Menu/Desktop .lnk, clears legacy task & starts server
+        with tempfile.TemporaryDirectory() as td_win:
+            win_root = Path(td_win)
+            appdata = win_root / "AppData" / "Roaming"
+            desktop = win_root / "Desktop"
+            desktop.mkdir(parents=True, exist_ok=True)
+            created_calls: list[tuple[Path, str, str]] = []
+            task_cmds: list[list[str]] = []
+
+            def fake_create(link_path: Path, *, target: str, arguments: str, working_dir: str, description: str, icon_path: str = "", hotkey: str = "") -> None:
+                link_path.parent.mkdir(parents=True, exist_ok=True)
+                link_path.write_text(f"{target} {arguments} hk={hotkey}", encoding="utf-8")
+                created_calls.append((link_path, arguments, hotkey))
+
+            def fake_run(cmd: list[str], **_kwargs: object):
+                task_cmds.append(cmd)
+                return mock.Mock(returncode=0, stdout="", stderr="")
+
+            with mock.patch.dict(os.environ, {"APPDATA": str(appdata)}, clear=False), \
+                 mock.patch.object(hg_service.sys, "platform", "win32"), \
+                 mock.patch.object(hg_service, "_is_windows", return_value=True), \
+                 mock.patch.object(hg_service, "resolve_paths", return_value=self.paths), \
+                 mock.patch.object(hg_service, "install_bundled_skills"), \
+                 mock.patch.object(hg_service, "_windows_desktop_dir", return_value=desktop), \
+                 mock.patch.object(hg_service, "_create_windows_shortcut", side_effect=fake_create), \
+                 mock.patch.object(hg_service.subprocess, "run", side_effect=fake_run), \
+                 mock.patch.object(hg_service, "is_service_healthy", return_value=False), \
+                 mock.patch.object(hg_service, "_spawn_detached_server") as m_spawn:
+                msg = hg_service.install_service(host="127.0.0.1", port=8777, hotkey="Ctrl+Alt+G", open_on_logon=True)
+                self.assertIn("Startup app", msg)
+                self.assertIn("Ctrl+Alt+G", msg)
+                m_spawn.assert_called_once_with("127.0.0.1", 8777)
+
+                startup_lnk = hg_service.windows_startup_shortcut_path()
+                menu_lnk = hg_service.windows_start_menu_shortcut_path()
+                desk_lnk = desktop / hg_service.WINDOWS_SHORTCUT_NAME
+                self.assertTrue(startup_lnk.is_file())
+                self.assertTrue(menu_lnk.is_file())
+                self.assertTrue(desk_lnk.is_file())
+                self.assertTrue(any("/Delete" in c and "HellGateDashboard" in c for c in task_cmds))
+
+                by_path = {p: (args, hk) for p, args, hk in created_calls}
+                self.assertIn("--startup", by_path[startup_lnk][0])
+                self.assertIn("--no-install-service", by_path[startup_lnk][0])
+                self.assertEqual(by_path[startup_lnk][1], "")
+                self.assertIn("toggle --no-install-service", by_path[menu_lnk][0])
+                self.assertEqual(by_path[menu_lnk][1], "Ctrl+Alt+G")
+                self.assertEqual(by_path[desk_lnk][1], "")  # no duplicate hotkey on Desktop .lnk
+
+                # Status reflects installed shortcuts & hotkey
+                st = hg_service.windows_startup_status()
+                self.assertTrue(st["startupExists"])
+                self.assertTrue(st["startMenuExists"])
+                self.assertTrue(st["desktopExists"])
+                self.assertEqual(st["hotkey"], "Ctrl+Alt+G")
+
+                # Hotkey sync updates ONLY Start Menu .lnk without rewriting Startup .lnk (preserves Task Manager toggle)
+                created_calls.clear()
+                sync_res = hg_service.sync_windows_shortcuts(
+                    host="127.0.0.1",
+                    port=8777,
+                    hotkey="Ctrl+Alt+Shift+G",
+                    desktop_shortcut=False,
+                    create_startup=False,
+                    only_if_installed=True,
+                )
+                self.assertTrue(sync_res["synced"])
+                self.assertEqual([p for p, _, _ in created_calls], [menu_lnk])
+                self.assertEqual(created_calls[0][2], "Ctrl+Alt+Shift+G")
+
+                # uninstall_service removes all three .lnk files and legacy task
+                task_cmds.clear()
+                rm_msg = hg_service.uninstall_service()
+                self.assertIn("Removed Windows Startup entry", rm_msg)
+                self.assertFalse(startup_lnk.exists())
+                self.assertFalse(menu_lnk.exists())
+                self.assertFalse(desk_lnk.exists())
+                self.assertTrue(any("/Delete" in c and "HellGateDashboard" in c for c in task_cmds))
+
+                # only_if_installed skips when shortcuts were uninstalled
+                created_calls.clear()
+                noop_res = hg_service.sync_windows_shortcuts(host="127.0.0.1", port=8777, hotkey="Ctrl+Alt+G", only_if_installed=True)
+                self.assertFalse(noop_res["synced"])
+                self.assertEqual(created_calls, [])
+
+        # Encoded PowerShell command helper decodes back to UTF-16LE cleanly
+        encoded = hg_service._encode_ps_script("Write-Output 'ok'")
+        self.assertEqual(base64.b64decode(encoded).decode("utf-16le"), "Write-Output 'ok'")
+
+        # 4) Windows single-instance window toggle matches app windows, ignores browser tabs, minimizes/reopens/launches
+        win_items = [
+            {"hwnd": 101, "class": "Chrome_WidgetWin_1", "title": "Hell'sGate - Google Chrome", "minimized": False},
+            {"hwnd": 102, "class": "CabinetWClass", "title": "Hell'sGate", "minimized": False},
+            {"hwnd": 103, "class": "Chrome_WidgetWin_1", "title": "Hell'sGate - Microsoft\u200b Edge", "minimized": False},
+            {"hwnd": 204, "class": "Chrome_WidgetWin_1", "title": "Hell'sGate", "minimized": False},
+        ]
+        matched = webapp._matching_windows_webapp_entries(win_items, "127.0.0.1")
+        self.assertEqual([m["hwnd"] for m in matched], [204])
+
+        actions: list[tuple[int, str]] = []
+        with mock.patch.object(webapp.sys, "platform", "win32"), \
+             mock.patch.object(webapp, "_is_windows", return_value=True), \
+             mock.patch.object(webapp, "_windows_query_webapp_windows", return_value=(win_items, 204)), \
+             mock.patch.object(webapp, "_windows_window_action", side_effect=lambda h, a: actions.append((h, a))):
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/"), "minimized")
+            self.assertEqual(actions, [(204, "minimize")])
+
+            actions.clear()
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", minimize_if_active=False), "reopened")
+            self.assertEqual(actions, [(204, "focus")])
+
+        actions.clear()
+        win_bg = [{"hwnd": 204, "class": "Chrome_WidgetWin_1", "title": "Hell'sGate", "minimized": True}]
+        with mock.patch.object(webapp.sys, "platform", "win32"), \
+             mock.patch.object(webapp, "_is_windows", return_value=True), \
+             mock.patch.object(webapp, "_windows_query_webapp_windows", return_value=(win_bg, 999)), \
+             mock.patch.object(webapp, "_windows_window_action", side_effect=lambda h, a: actions.append((h, a))):
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/"), "reopened")
+            self.assertEqual(actions, [(204, "focus")])
+
+        with mock.patch.object(webapp.sys, "platform", "win32"), \
+             mock.patch.object(webapp, "_is_windows", return_value=True), \
+             mock.patch.object(webapp, "_windows_query_webapp_windows", return_value=([], 0)), \
+             mock.patch.object(webapp.tempfile, "gettempdir", return_value=str(self.root)), \
+             mock.patch.object(webapp, "open_webapp", return_value="msedge.exe") as m_open:
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", launch_cooldown=5.0), "launched:msedge.exe")
+            self.assertEqual(webapp.toggle_webapp("http://127.0.0.1:8765/", launch_cooldown=5.0), "debounced")
+            m_open.assert_called_once()
+
+        # 5) terminal.spawn_detached uses DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP on Windows
+        with mock.patch.object(terminal, "_is_windows", return_value=True), \
+             mock.patch.object(terminal.subprocess, "Popen") as m_popen:
+            terminal.spawn_detached(["msedge.exe", "--app=http://127.0.0.1:8765/"], cwd=self.root)
+            kw = m_popen.call_args.kwargs
+            self.assertNotIn("start_new_session", kw)
+            self.assertTrue(kw.get("creationflags", 0) & getattr(terminal.subprocess, "DETACHED_PROCESS", 0x00000008))
+
+        # 6) CLI --startup honors windowsOpenOnLogon, uses --no-install-service, and rejects Alt+Space on install-service
+        save_settings(self.paths, {"windowsOpenOnLogon": False})
+        with mock.patch.object(cli, "ensure_service_running", return_value={"ok": True}) as m_ens, \
+             mock.patch.object(cli, "toggle_webapp") as m_tog, \
+             mock.patch("sys.stdout"):
+            rc = cli.main(["--root", str(self.root), "open", "--startup", "--no-install-service", "--host", "127.0.0.1", "--port", "8799"])
+            self.assertEqual(rc, 0)
+            m_ens.assert_called_once_with("127.0.0.1", 8799, root=str(self.root), allow_install_service=False, timeout=15.0)
+            m_tog.assert_not_called()
+
+        save_settings(self.paths, {"windowsOpenOnLogon": True})
+        with mock.patch.object(cli, "ensure_service_running", return_value={"ok": True}), \
+             mock.patch.object(cli, "toggle_webapp", return_value="launched:msedge.exe") as m_tog, \
+             mock.patch("sys.stdout"):
+            rc = cli.main(["--root", str(self.root), "open", "--startup", "--no-install-service", "--host", "127.0.0.1", "--port", "8799"])
+            self.assertEqual(rc, 0)
+            self.assertFalse(m_tog.call_args.kwargs.get("minimize_if_active", True))
+
+        with mock.patch("sys.stderr"), \
+             mock.patch.object(hg_service, "install_bundled_skills"), \
+             mock.patch.object(hg_service.subprocess, "run") as m_sub:
+            self.assertEqual(cli.main(["--root", str(self.root), "install-service", "--hotkey", "Alt+Space"]), 2)
+            m_sub.assert_not_called()
+
+        # _open_when_healthy waits for /api/health before opening browser
+        with mock.patch.object(cli, "is_service_healthy", side_effect=[False, True]) as m_hlth, \
+             mock.patch.object(cli, "open_webapp", return_value="brave") as m_open, \
+             mock.patch.object(cli.time, "sleep"):
+            cli._open_when_healthy("127.0.0.1", 8765, "http://127.0.0.1:8765/", {}, timeout=2.0)
+            self.assertEqual(m_hlth.call_count, 2)
+            m_open.assert_called_once()
+
+        # 7) install.ps1 flags, doctor Windows check, and Settings UI controls
+        root_repo = Path(__file__).resolve().parents[1]
+        ps_txt = (root_repo / "scripts" / "install.ps1").read_text(encoding="utf-8")
+        for marker in ("[switch]$NoOpenOnLogon", "[switch]$NoDesktopShortcut", '[string]$Hotkey = ""', "Startup apps", "Ctrl+Alt+Shift+G"):
+            self.assertIn(marker, ps_txt)
+
+        buf = io.StringIO()
+        with mock.patch.object(cli, "_is_windows", return_value=True), \
+             mock.patch.object(cli, "windows_startup_status", return_value={"startupExists": True, "startMenuExists": True, "openOnLogon": True, "hotkey": "Ctrl+Alt+Shift+G"}), \
+             contextlib.redirect_stdout(buf):
+            self.assertEqual(cli.main(["--root", str(self.root), "doctor", "--json"]), 0)
+        doc_data = json.loads(buf.getvalue())
+        win_chk = next(c for c in doc_data["checks"] if c["name"] == "windows_startup")
+        self.assertTrue(win_chk["ok"])
+        self.assertIn("Ctrl+Alt+Shift+G", win_chk["detail"])
+
+        html = (root_repo / "src" / "hellgate" / "static" / "index.html").read_text(encoding="utf-8")
+        app_js = (root_repo / "src" / "hellgate" / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="set-windows-open-on-logon"', html)
+        self.assertIn('id="set-windows-hotkey"', html)
+        self.assertIn("set-windows-open-on-logon", app_js)
+        self.assertIn("set-windows-hotkey", app_js)
+        self.assertEqual(load_settings(self.paths)["windowsHotkey"], "Ctrl+Alt+G")
+
+    def test_bare_cli_invocation_defaults_to_serve_without_missing_host_error(self) -> None:
+        from hellgate import server as hg_server
+
+        with mock.patch.object(hg_server, "serve") as m_serve:
+            self.assertEqual(cli.main(["--root", str(self.root)]), 0)
+            m_serve.assert_called_once_with(host="127.0.0.1", port=8765, root=str(self.root))
+
+            m_serve.reset_mock()
+            self.assertEqual(cli.main(["--root", str(self.root), "serve", "--host", "127.0.0.1", "--port", "8799"]), 0)
+            m_serve.assert_called_once_with(host="127.0.0.1", port=8799, root=str(self.root))
+
 
 if __name__ == "__main__":
     unittest.main()

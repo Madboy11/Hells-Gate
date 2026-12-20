@@ -88,11 +88,13 @@ hellsgate toggle
 - **Secrets:** Native **macOS Keychain** (`security add-generic-password` / `find-generic-password`).
 - **Storage:** `~/Library/Application Support/HellGate` and `~/Library/Caches/HellGate`.
 
-### Windows 10 & 11 (PowerShell + Scheduled Task)
+### Windows 10 & 11 (Startup App, Start Menu & `Ctrl+Alt+Shift+G` Hotkey)
 ```powershell
-hellsgate install-service          # Registers logon Scheduled Task "HellGateDashboard" via pythonw.exe
-hellsgate open
+hellsgate install-service          # Adds Startup app, Start Menu/Desktop shortcuts & hotkey via pythonw.exe
+hellsgate install-service --hotkey Ctrl+Alt+G --no-open-on-logon
 ```
+- Appears directly in **Task Manager -> Startup apps** and **Windows Settings -> Apps -> Startup** as **`Hell'sGate`** (removes any legacy hidden `HellGateDashboard` Scheduled Task). Turn off **Open dashboard window on Windows logon** in **Settings** (or pass `--no-open-on-logon` / `-NoOpenOnLogon`) for silent server-only startup.
+- Press **`Ctrl+Alt+Shift+G`** (default; avoids Windows' reserved **`Alt+Space`** System Menu and international `AltGr` keys) or search **`Hell'sGate`** in the Start Menu to toggle the single-instance window without opening a terminal. Pass `--hotkey none` or edit **Settings -> Windows global toggle hotkey** to customize or disable.
 - If PowerShell cannot find `hellsgate`, run `uv tool update-shell`, verify `%USERPROFILE%\.local\bin` or Python's `Scripts\` folder is on User `PATH`, or invoke `python -m hellgate ...`.
 - **Terminals:** **Windows Terminal (`wt.exe`)**, **PowerShell 7 (`pwsh.exe`)**, **Windows PowerShell**, or `cmd.exe`.
 - **Secrets:** PowerShell **DPAPI CurrentUser** (`ProtectedData`) stored in `%LOCALAPPDATA%\HellGate\secrets.dpapi.json`.
