@@ -2,6 +2,11 @@
 
 Notable changes to **Hell'sGate** (`Madboy11/Hells-Gate`). Detailed subsystem guides live in [`docs/`](docs/README.md).
 
+## [0.2.2] - 2026-12-21
+
+### Fixed
+- **Windows Headless Background Startup & Console Flash Elimination (`config.py`, `service.py`, `updater.py`, `install.ps1`, `platforms.py`, `plugins.py`, `secrets.py`, `media.py`, `telemetry.py`, `server.py`):** Fixed `_hellgate_exec_argv(..., gui_python=True)` skipping `pythonw.exe` in favor of the console-subsystem `hellsgate.exe` shim when `root is None`, and replaced `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` with a shared `windows_no_window_kwargs()` helper (`CREATE_NO_WINDOW`, optional `CREATE_NEW_PROCESS_GROUP`, and `STARTUPINFO` `SW_HIDE`, never combined with `DETACHED_PROCESS`). Added versioned `pythonw3.x.exe` detection in `_windows_pythonw_bin()`, updated the `scripts/install.ps1` fallback to prefer `uv\tools\hellgate\Scripts\pythonw.exe`, and applied `windows_no_window_kwargs()` to all non-interactive background subprocess calls so Windows no longer opens or flashes a CMD terminal whose accidental closure stops Hell'sGate.
+
 ## [0.2.1] - 2026-12-20
 
 ### Added

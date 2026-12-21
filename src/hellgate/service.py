@@ -23,10 +23,10 @@ from .config import (
     normalize_windows_hotkey,
     resolve_paths,
     save_settings,
+    windows_no_window_kwargs,
 )
 from .skills import install_bundled_skills
 
-_CREATE_NO_WINDOW = 0x08000000
 WINDOWS_SHORTCUT_NAME = "Hell'sGate.lnk"
 
 
@@ -42,15 +42,14 @@ def _client_host(host: str) -> str:
 
 
 def _hellgate_exec_argv(host: str, port: int, *, root: str | None = None, gui_python: bool = False) -> list[str]:
-    if root is None:
+    win_gui = bool(gui_python and _is_windows())
+    # Never invoke hellsgate.exe / hellgate.exe when spawning the background daemon on Windows:
+    # console-script shims are CUI executables that launch python.exe and open a visible cmd window.
+    if not win_gui and root is None:
         exe = shutil.which("hellsgate") or shutil.which("hellgate")
         if exe:
             return [exe, "serve", "--host", host, "--port", str(port)]
-    py = sys.executable
-    if gui_python and _is_windows():
-        pythonw = Path(sys.executable).with_name("pythonw.exe")
-        if pythonw.is_file():
-            py = str(pythonw)
+    py = _windows_pythonw_bin() if win_gui else sys.executable
     argv = [py, "-m", "hellgate"]
     if root is not None:
         argv.extend(["--root", str(root)])
@@ -82,10 +81,7 @@ def _spawn_detached_server(host: str, port: int, *, root: str | None = None) -> 
         "close_fds": True,
     }
     if _is_windows():
-        kwargs["creationflags"] = (
-            getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-        )
+        kwargs.update(windows_no_window_kwargs(new_process_group=True, enabled=True))
     else:
         kwargs["start_new_session"] = True
     return subprocess.Popen(argv, **kwargs)
@@ -200,7 +196,7 @@ def _windows_desktop_dir() -> Path:
                     text=True,
                     timeout=5.0,
                     check=False,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW),
+                    **windows_no_window_kwargs(enabled=True),
                 )
                 out = (res.stdout or "").strip()
                 if res.returncode == 0 and out:
@@ -215,8 +211,18 @@ def windows_desktop_shortcut_path() -> Path:
 
 
 def _windows_pythonw_bin() -> str:
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    return str(pythonw if pythonw.is_file() else sys.executable)
+    exe = Path(sys.executable)
+    candidates = [exe.with_name("pythonw.exe")]
+    stem = exe.stem.lower()
+    if stem.startswith("python") and not stem.startswith("pythonw"):
+        ver_name = f"pythonw{exe.stem[len('python'):]}{exe.suffix or '.exe'}"
+        cand = exe.with_name(ver_name)
+        if cand not in candidates:
+            candidates.append(cand)
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return str(exe)
 
 
 def _windows_icon_path() -> str:
@@ -285,16 +291,22 @@ def _create_windows_shortcut(
         icon_path=icon_path,
         hotkey=hotkey,
     )
-    kwargs: dict[str, Any] = {"capture_output": True, "text": True, "timeout": 15.0, "check": True}
-    if _is_windows():
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW)
+    kwargs: dict[str, Any] = {
+        "capture_output": True,
+        "text": True,
+        "timeout": 15.0,
+        "check": True,
+        **windows_no_window_kwargs(enabled=_is_windows()),
+    }
     subprocess.run([ps, "-NoProfile", "-NonInteractive", "-EncodedCommand", _encode_ps_script(script)], **kwargs)
 
 
 def _remove_legacy_windows_task() -> None:
-    kwargs: dict[str, Any] = {"capture_output": True, "check": False}
-    if _is_windows():
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW)
+    kwargs: dict[str, Any] = {
+        "capture_output": True,
+        "check": False,
+        **windows_no_window_kwargs(enabled=_is_windows()),
+    }
     subprocess.run(["schtasks", "/End", "/TN", windows_task_name()], **kwargs)
     subprocess.run(["schtasks", "/Delete", "/TN", windows_task_name(), "/F"], **kwargs)
 

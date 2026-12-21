@@ -131,10 +131,10 @@ DOC_PAGES: list[dict[str, Any]] = [
                     "label": "Installer flags (scripts/install.sh & scripts/install.ps1)",
                     "text": "\n".join([
                         "# Install from a built wheel or local clone cleanly:",
-                        "./scripts/install.sh --from ./dist/hellgate-0.2.1-py3-none-any.whl --no-open",
+                        "./scripts/install.sh --from ./dist/hellgate-0.2.2-py3-none-any.whl --no-open",
                         "",
                         "# Windows PowerShell options:",
-                        ".\\scripts\\install.ps1 -From .\\hellgate-0.2.1-py3-none-any.whl -Port 8765 -NoOpen",
+                        ".\\scripts\\install.ps1 -From .\\hellgate-0.2.2-py3-none-any.whl -Port 8765 -NoOpen",
                     ]),
                 },
             },

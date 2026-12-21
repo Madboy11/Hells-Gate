@@ -33,6 +33,7 @@ from .config import (
     record_recent_launch_cwd,
     resolve_paths,
     save_settings,
+    windows_no_window_kwargs,
 )
 from .db import Database
 from .graph import build_knowledge_and_agent_graph
@@ -109,6 +110,7 @@ class JobRunner:
                     stderr=subprocess.STDOUT,
                     text=True,
                     bufsize=1,
+                    **windows_no_window_kwargs(),
                 )
                 assert proc.stdout is not None
                 for ln in proc.stdout:
@@ -1836,7 +1838,7 @@ class HellGateRequestHandler(BaseHTTPRequestHandler):
         if act == "switch":
             if not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", account):
                 raise ValueError("Valid account name is required.")
-            proc = subprocess.run([mgr, "switch", account], capture_output=True, text=True, timeout=20, check=False)
+            proc = subprocess.run([mgr, "switch", account], capture_output=True, text=True, timeout=20, check=False, **windows_no_window_kwargs())
             if proc.returncode != 0:
                 raise RuntimeError((proc.stderr or proc.stdout or f"switch exited {proc.returncode}").strip())
             self._send_json(200, {"ok": True, "agy": self.app.platforms.agy_manager_status(include_doctor=True)})

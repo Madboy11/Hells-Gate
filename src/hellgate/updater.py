@@ -18,7 +18,14 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import AppPaths, atomic_write_text, ensure_app_dirs, load_settings, save_settings
+from .config import (
+    AppPaths,
+    atomic_write_text,
+    ensure_app_dirs,
+    load_settings,
+    save_settings,
+    windows_no_window_kwargs,
+)
 
 PYPI_JSON_URL = "https://pypi.org/pypi/hellgate/json"
 GITHUB_RELEASE_URL = "https://api.github.com/repos/Madboy11/Hells-Gate/releases/latest"
@@ -29,8 +36,6 @@ GITHUB_MAIN_TAR = "https://github.com/Madboy11/Hells-Gate/archive/refs/heads/mai
 
 _LOCK_TTL_SECONDS = 600.0
 _MAX_JSON_BYTES = 2 * 1024 * 1024
-_CREATE_NO_WINDOW = 0x08000000
-_CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:(a|b|rc|\.?post|\.?dev)(\d+))?$", re.IGNORECASE)
 _STRICT_VER_RE = re.compile(r"^\d+\.\d+\.\d+(?:(?:a|b|rc)\d+|\.post\d+|\.dev\d+)?$")
@@ -742,8 +747,7 @@ def apply_update_detached(
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 close_fds=True,
-                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", _CREATE_NEW_PROCESS_GROUP)
-                | getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW),
+                **windows_no_window_kwargs(new_process_group=True, enabled=_is_windows()),
             )
         else:
             fd, tmp_script = tempfile.mkstemp(prefix="hellsgate-update-", suffix=".sh")

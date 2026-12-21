@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import TERMS_VERSION, AppPaths, load_settings
+from .config import TERMS_VERSION, AppPaths, load_settings, windows_no_window_kwargs
 from .db import Database, utc_iso
 
 GITHUB_REPO = "Madboy11/Hells-Gate"
@@ -413,6 +413,7 @@ class CrashReporter:
             text=True,
             timeout=25,
             check=False,
+            **windows_no_window_kwargs(),
         )
         if proc.returncode != 0:
             # Retry without label if repo doesn't have custom label yet
@@ -424,6 +425,7 @@ class CrashReporter:
                     text=True,
                     timeout=25,
                     check=False,
+                    **windows_no_window_kwargs(),
                 )
         if proc.returncode != 0:
             raise RuntimeError((proc.stderr or proc.stdout or f"gh issue create exited {proc.returncode}").strip())
@@ -595,7 +597,7 @@ class CrashReporter:
     @staticmethod
     def _gh_is_authenticated(gh: str) -> bool:
         try:
-            proc = subprocess.run([gh, "auth", "status"], capture_output=True, text=True, timeout=5, check=False)
+            proc = subprocess.run([gh, "auth", "status"], capture_output=True, text=True, timeout=5, check=False, **windows_no_window_kwargs())
             return proc.returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
@@ -611,6 +613,7 @@ class CrashReporter:
                 text=True,
                 timeout=8,
                 check=False,
+                **windows_no_window_kwargs(),
             )
             if proc.returncode != 0 or not proc.stdout.strip():
                 return ""

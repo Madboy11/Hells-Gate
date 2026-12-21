@@ -171,7 +171,7 @@ def render_shell(
     <a class="brand-link" href="{prefix}/index.html">
       {BRAND_MARK_SVG.format(size=26)}
       <span class="brand-name">Hell'sGate</span>
-      <span class="brand-version">v0.2.1</span>
+      <span class="brand-version">v0.2.2</span>
     </a>
 
     <div class="header-controls">

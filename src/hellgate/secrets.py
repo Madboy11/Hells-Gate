@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from .config import AppPaths, atomic_write_text
+from .config import AppPaths, atomic_write_text, windows_no_window_kwargs
 
 
 def mask_secret(value: str) -> str:
@@ -110,7 +110,15 @@ class SecretStore:
                 "ConvertFrom-SecureString $sec"
             )
             env = dict(os.environ, HG_SEC_IN=clean)
-            proc = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True, text=True, timeout=8, check=False)
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+                **windows_no_window_kwargs(),
+            )
             if proc.returncode == 0 and proc.stdout.strip():
                 store[key_id] = "dpapi:" + proc.stdout.strip()
                 self._write_file_store(store)
@@ -160,7 +168,15 @@ class SecretStore:
                     "[Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))"
                 )
                 env = dict(os.environ, HG_SEC_ENC=enc)
-                proc = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True, text=True, timeout=8, check=False)
+                proc = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", ps],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=8,
+                    check=False,
+                    **windows_no_window_kwargs(),
+                )
                 if proc.returncode == 0 and proc.stdout.strip():
                     return proc.stdout.strip()
             raise RuntimeError(f"Unable to decrypt DPAPI-protected secret for '{key_id}'.")
