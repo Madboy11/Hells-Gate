@@ -16,6 +16,38 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 DEFAULT_WINDOWS_HOTKEY = "Ctrl+Alt+Shift+G"
 TERMS_VERSION = "1.0"
+_WIN_CREATE_NO_WINDOW = 0x08000000
+_WIN_CREATE_NEW_PROCESS_GROUP = 0x00000200
+_WIN_STARTF_USESHOWWINDOW = 0x00000001
+_WIN_SW_HIDE = 0
+
+
+def windows_no_window_kwargs(
+    *,
+    new_process_group: bool = False,
+    enabled: bool | None = None,
+) -> dict[str, Any]:
+    """Return subprocess kwargs that keep console windows hidden on Windows.
+
+    Uses CREATE_NO_WINDOW (never combined with DETACHED_PROCESS, which causes
+    Windows to ignore CREATE_NO_WINDOW and pop up visible consoles for children).
+    """
+    active = _is_windows() if enabled is None else bool(enabled)
+    if not active:
+        return {}
+    import subprocess
+
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", _WIN_CREATE_NO_WINDOW)
+    if new_process_group:
+        flags |= getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", _WIN_CREATE_NEW_PROCESS_GROUP)
+    kwargs: dict[str, Any] = {"creationflags": flags}
+    startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
+    if startupinfo_cls is not None:
+        si = startupinfo_cls()
+        si.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", _WIN_STARTF_USESHOWWINDOW)
+        si.wShowWindow = getattr(subprocess, "SW_HIDE", _WIN_SW_HIDE)
+        kwargs["startupinfo"] = si
+    return kwargs
 
 
 def normalize_windows_hotkey(raw: Any) -> str:

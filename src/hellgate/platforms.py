@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .config import AppPaths, load_settings, save_settings
+from .config import AppPaths, load_settings, save_settings, windows_no_window_kwargs
 from .db import Database, utc_iso
 from .terminal import spawn_terminal
 
@@ -150,7 +150,7 @@ def _summarize_agy_pool(accounts: list[dict[str, Any]], *, short_thresh: float =
 def _run_mgr_cmd(argv: list[str], *, label: str, timeout: int = 25) -> subprocess.CompletedProcess[str]:
     """Run an agy-cli-manager command and turn timeouts / OS launch errors into RuntimeError."""
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, **windows_no_window_kwargs())
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(
             f"agy-cli-manager {label} timed out after {timeout}s — check for keyring prompts or active locks and retry."
@@ -161,7 +161,7 @@ def _run_mgr_cmd(argv: list[str], *, label: str, timeout: int = 25) -> subproces
 
 def _run_mgr_json(argv: list[str], *, timeout: int = 12) -> dict[str, Any] | None:
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, **windows_no_window_kwargs())
         if proc.returncode == 0 and proc.stdout.strip():
             data = json.loads(proc.stdout)
             return data if isinstance(data, dict) else None
@@ -553,7 +553,7 @@ class PlatformManager:
             if refresh:
                 args.append("--refresh")
             args.append("--json")
-            proc = subprocess.run(args, capture_output=True, text=True, timeout=45 if refresh else 12, check=False)
+            proc = subprocess.run(args, capture_output=True, text=True, timeout=45 if refresh else 12, check=False, **windows_no_window_kwargs())
             if proc.returncode != 0:
                 return {**base_unavailable, "error": (proc.stderr or proc.stdout).strip()}
             listing = json.loads(proc.stdout)
@@ -798,7 +798,7 @@ class PlatformManager:
         auto_args.append("--json")
 
         try:
-            proc = subprocess.run(auto_args, capture_output=True, text=True, timeout=60, check=False)
+            proc = subprocess.run(auto_args, capture_output=True, text=True, timeout=60, check=False, **windows_no_window_kwargs())
         except Exception as exc:
             return {
                 "ok": False,
@@ -895,7 +895,7 @@ class PlatformManager:
                 ready, needs_refresh = self._is_agy_account_eligible_for_reclaim(cand, short_thresh=short_thresh, now=datetime.now(UTC))
                 if not ready and needs_refresh:
                     try:
-                        subprocess.run([mgr, "refresh-usage", str(cand["name"]), "--json"], capture_output=True, text=True, timeout=20, check=False)
+                        subprocess.run([mgr, "refresh-usage", str(cand["name"]), "--json"], capture_output=True, text=True, timeout=20, check=False, **windows_no_window_kwargs())
                     except (subprocess.TimeoutExpired, OSError):
                         continue
                     status_after = self.agy_manager_status(refresh=False, include_doctor=False)
@@ -905,7 +905,7 @@ class PlatformManager:
                 if not ready:
                     continue
                 try:
-                    sw_proc = subprocess.run([mgr, "switch", str(cand["name"])], capture_output=True, text=True, timeout=20, check=False)
+                    sw_proc = subprocess.run([mgr, "switch", str(cand["name"])], capture_output=True, text=True, timeout=20, check=False, **windows_no_window_kwargs())
                 except (subprocess.TimeoutExpired, OSError):
                     continue
                 if sw_proc.returncode == 0:
@@ -1314,7 +1314,7 @@ class PlatformManager:
         self.get_platform(pid)
         mgr = self.agy_manager_bin() if pid == "agy" else ""
         if pid == "agy" and mgr:
-            proc = subprocess.run([mgr, "import-current", pname], capture_output=True, text=True, timeout=25, check=False)
+            proc = subprocess.run([mgr, "import-current", pname], capture_output=True, text=True, timeout=25, check=False, **windows_no_window_kwargs())
             if proc.returncode != 0:
                 err = (proc.stderr or proc.stdout or "Failed to import current AGY login.").strip()
                 raise RuntimeError(err)
@@ -1390,7 +1390,7 @@ class PlatformManager:
 
         rc = subprocess.run(argv, cwd=str(profile_dir), env=env, check=False).returncode
         if pid == "agy":
-            st = subprocess.run([argv[0], "login", "--status"], cwd=str(profile_dir), env=env, capture_output=True, text=True, check=False)
+            st = subprocess.run([argv[0], "login", "--status"], cwd=str(profile_dir), env=env, capture_output=True, text=True, check=False, **windows_no_window_kwargs())
             auth = _inspect_profile_auth("agy", profile_dir)
             if st.returncode == 0 or auth["authenticated"]:
                 self.create_profile(
@@ -1666,6 +1666,7 @@ class PlatformManager:
             text=True,
             timeout=timeout,
             check=False,
+            **windows_no_window_kwargs(),
         )
         out = (proc.stdout or "").strip()
         if proc.returncode != 0:

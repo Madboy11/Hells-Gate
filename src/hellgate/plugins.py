@@ -21,7 +21,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from .config import AppPaths
+from .config import AppPaths, windows_no_window_kwargs
 from .db import Database, utc_iso
 
 DEFAULT_PLUGIN_REGISTRY_URL = "https://raw.githubusercontent.com/Madboy11/Hells-Gate/main/registry/community-plugins.json"
@@ -424,6 +424,7 @@ def _exec_isolated_plugin_python(
         env=clean_env,
         timeout=5,
         check=False,
+        **windows_no_window_kwargs(),
     )
     if proc.returncode != 0:
         err = (proc.stderr or proc.stdout or f"Plugin exited {proc.returncode}").strip()
@@ -751,6 +752,7 @@ def _extract_github_or_archive(url: str, stage_dir: Path) -> None:
                     text=True,
                     timeout=25,
                     check=False,
+                    **windows_no_window_kwargs(),
                 )
                 if proc.returncode == 0 and (stage_dir / repo).is_dir():
                     return

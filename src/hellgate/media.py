@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from .config import windows_no_window_kwargs
+
 
 class MediaExtractor:
     """Handles `/api/yt-transcript` using yt-dlp -> optional local-transcribe -> opt-in AI."""
@@ -73,7 +75,7 @@ class MediaExtractor:
                     cmd += ["--js-runtimes", "node"]
                 cmd += ["--write-auto-sub", "--write-sub", "--sub-lang", "en.*,en", "--skip-download", "--sub-format", "vtt", "-o", out_tmpl, clean_url]
                 try:
-                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
+                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False, **windows_no_window_kwargs())
                     vtts = glob.glob(os.path.join(tmpd, "*.vtt"))
                     if vtts:
                         lines, seen = [], set()
@@ -105,7 +107,7 @@ class MediaExtractor:
                 if hint:
                     cmd += ["--prompt", hint]
                 cmd.append(clean_url)
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=420, check=False)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=420, check=False, **windows_no_window_kwargs())
                 lines = (proc.stdout or "").strip().splitlines()
                 if lines:
                     data = json.loads(lines[-1])

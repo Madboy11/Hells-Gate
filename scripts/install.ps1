@@ -409,7 +409,12 @@ try {
         & $hellsgateBin @svcArgs
         if ($LASTEXITCODE -ne 0) {
             Write-Note "Windows Startup shortcut setup failed - launching detached background server..."
-            Start-Process -FilePath $hellsgateBin -ArgumentList @("serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
+            $uvPyw = Join-Path $env:APPDATA "uv\tools\hellgate\Scripts\pythonw.exe"
+            if (Test-Path -LiteralPath $uvPyw) {
+                Start-Process -FilePath $uvPyw -ArgumentList @("-m", "hellgate", "serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
+            } else {
+                Start-Process -FilePath $hellsgateBin -ArgumentList @("serve", "--host", $BindHost, "--port", "$Port") -WindowStyle Hidden
+            }
         }
         [void](Wait-Health $clientHost $Port)
     } else {

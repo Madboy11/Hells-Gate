@@ -2245,8 +2245,56 @@ class HellGateTests(unittest.TestCase):
              mock.patch.object(hg_service, "_is_windows", return_value=True):
             hg_service._spawn_detached_server("127.0.0.1", 8799, root=str(self.root))
             flags = m_popen.call_args.kwargs.get("creationflags", 0)
-            self.assertTrue(flags & getattr(hg_service.subprocess, "DETACHED_PROCESS", 0x00000008))
+            self.assertTrue(flags & getattr(hg_service.subprocess, "CREATE_NO_WINDOW", 0x08000000))
+            self.assertTrue(flags & getattr(hg_service.subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200))
+            self.assertFalse(flags & getattr(hg_service.subprocess, "DETACHED_PROCESS", 0x00000008))
             self.assertIn("--root", m_popen.call_args[0][0])
+
+        # 3b) Windows detached server with root=None skips hellsgate.exe shim and uses pythonw.exe (no cmd window)
+        with tempfile.TemporaryDirectory() as td_py:
+            py_dir = Path(td_py)
+            fake_py = py_dir / "python.exe"
+            fake_pyw = py_dir / "pythonw.exe"
+            fake_py.write_bytes(b"")
+            fake_pyw.write_bytes(b"")
+            with mock.patch.object(hg_service, "_is_windows", return_value=True), \
+                 mock.patch.object(hg_service.sys, "executable", str(fake_py)), \
+                 mock.patch.object(hg_service.shutil, "which", return_value=r"C:\Users\demo\.local\bin\hellsgate.exe"), \
+                 mock.patch.object(hg_service.subprocess, "Popen") as m_popen:
+                hg_service._spawn_detached_server("127.0.0.1", 8765)
+                argv = m_popen.call_args[0][0]
+                self.assertEqual(argv[:3], [str(fake_pyw), "-m", "hellgate"])
+                self.assertEqual(argv[3:], ["serve", "--host", "127.0.0.1", "--port", "8765"])
+                flags = m_popen.call_args.kwargs.get("creationflags", 0)
+                self.assertTrue(flags & 0x08000000)  # CREATE_NO_WINDOW
+                self.assertTrue(flags & 0x00000200)  # CREATE_NEW_PROCESS_GROUP
+                self.assertFalse(flags & 0x00000008)  # never DETACHED_PROCESS
+
+            # Versioned Microsoft Store style python3.12.exe -> pythonw3.12.exe
+            fake_py_ver = py_dir / "python3.12.exe"
+            fake_pyw_ver = py_dir / "pythonw3.12.exe"
+            fake_py_ver.write_bytes(b"")
+            fake_pyw_ver.write_bytes(b"")
+            fake_pyw.unlink()
+            with mock.patch.object(hg_service, "_is_windows", return_value=True), \
+                 mock.patch.object(hg_service.sys, "executable", str(fake_py_ver)):
+                self.assertEqual(hg_service._windows_pythonw_bin(), str(fake_pyw_ver))
+
+            # Fallback when no pythonw.exe exists still uses sys.executable -m hellgate (protected by CREATE_NO_WINDOW)
+            fake_pyw_ver.unlink()
+            with mock.patch.object(hg_service, "_is_windows", return_value=True), \
+                 mock.patch.object(hg_service.sys, "executable", str(fake_py)), \
+                 mock.patch.object(hg_service.shutil, "which", return_value=r"C:\Users\demo\.local\bin\hellsgate.exe"):
+                argv_fb = hg_service._hellgate_exec_argv("127.0.0.1", 8765, gui_python=True)
+                self.assertEqual(argv_fb[:3], [str(fake_py), "-m", "hellgate"])
+
+            # Non-GUI (Linux/macOS systemd/LaunchAgent) still prefers hellsgate CLI binary
+            with mock.patch.object(hg_service, "_is_windows", return_value=False), \
+                 mock.patch.object(hg_service.shutil, "which", return_value="/usr/local/bin/hellsgate"):
+                self.assertEqual(
+                    hg_service._hellgate_exec_argv("127.0.0.1", 8765, gui_python=True),
+                    ["/usr/local/bin/hellsgate", "serve", "--host", "127.0.0.1", "--port", "8765"],
+                )
 
         # 4) Custom --root never calls install_service (protects personal service/DB)
         with mock.patch.object(hg_service, "is_service_healthy", side_effect=[False, True]), \
@@ -2919,7 +2967,38 @@ class HellGateTests(unittest.TestCase):
 
         from hellgate import service as hg_service
         from hellgate import terminal, webapp
-        from hellgate.config import DEFAULT_WINDOWS_HOTKEY, load_settings, normalize_windows_hotkey, save_settings
+        from hellgate.config import (
+            DEFAULT_WINDOWS_HOTKEY,
+            load_settings,
+            normalize_windows_hotkey,
+            save_settings,
+            windows_no_window_kwargs,
+        )
+
+        # 0) Shared Windows no-window helper sets CREATE_NO_WINDOW without DETACHED_PROCESS
+        self.assertEqual(windows_no_window_kwargs(enabled=False), {})
+        win_kw = windows_no_window_kwargs(new_process_group=True, enabled=True)
+        self.assertTrue(win_kw["creationflags"] & 0x08000000)
+        self.assertTrue(win_kw["creationflags"] & 0x00000200)
+        self.assertFalse(win_kw["creationflags"] & 0x00000008)
+
+        # Background subprocess helpers suppress console flashes on Windows (platforms / secrets)
+        from hellgate import platforms as hg_platforms
+        from hellgate.secrets import SecretStore
+
+        with mock.patch("hellgate.config._is_windows", return_value=True), \
+             mock.patch.object(hg_platforms.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="{}", stderr="")) as m_run:
+            hg_platforms._run_mgr_cmd(["agy-cli-manager", "status"], label="status")
+            self.assertTrue(m_run.call_args.kwargs.get("creationflags", 0) & 0x08000000)
+        with mock.patch("hellgate.config._is_windows", return_value=True), \
+             mock.patch("hellgate.secrets.os.name", "nt"), \
+             mock.patch("hellgate.secrets.sys.platform", "win32"), \
+             mock.patch("hellgate.secrets.shutil.which", return_value="powershell.exe"), \
+             mock.patch("hellgate.secrets.subprocess.run", return_value=mock.Mock(returncode=0, stdout="enc123\n", stderr="")) as m_ps:
+            backend = SecretStore(self.paths, allow_os_keyring=True).set_secret("k1", "super-secret-value")
+            self.assertEqual(backend, "windows-dpapi")
+            self.assertEqual(m_ps.call_args[0][0][0], "powershell")
+            self.assertTrue(m_ps.call_args.kwargs.get("creationflags", 0) & 0x08000000)
 
         # 1) Hotkey validation & canonicalization (blocks Alt+Space / Win+ / single-modifier / non-key)
         self.assertEqual(DEFAULT_WINDOWS_HOTKEY, "Ctrl+Alt+Shift+G")
@@ -3125,7 +3204,7 @@ class HellGateTests(unittest.TestCase):
         # 7) install.ps1 flags, doctor Windows check, and Settings UI controls
         root_repo = Path(__file__).resolve().parents[1]
         ps_txt = (root_repo / "scripts" / "install.ps1").read_text(encoding="utf-8")
-        for marker in ("[switch]$NoOpenOnLogon", "[switch]$NoDesktopShortcut", '[string]$Hotkey = ""', "Startup apps", "Ctrl+Alt+Shift+G"):
+        for marker in ("[switch]$NoOpenOnLogon", "[switch]$NoDesktopShortcut", '[string]$Hotkey = ""', "Startup apps", "Ctrl+Alt+Shift+G", r"uv\tools\hellgate\Scripts\pythonw.exe"):
             self.assertIn(marker, ps_txt)
 
         buf = io.StringIO()
